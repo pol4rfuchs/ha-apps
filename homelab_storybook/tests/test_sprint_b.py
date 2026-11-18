@@ -129,7 +129,7 @@ def test_notes_survive_regeneration_and_locking(db_path, run):
     docs.generate(db_path)
     doc_id = scalar(db_path, "SELECT id FROM documents WHERE slug='device-dev1'")
     etag = scalar(db_path, "SELECT updated_at FROM documents WHERE id=?", (doc_id,))
-    new_etag = api._save_notes(db_path, doc_id, "my **notes**\n\nä ö ü", etag)
+    new_etag = api._save_notes(db_path, doc_id, "my **notes**\n\n\u00e4 \u00f6 \u00fc", etag)
     before = scalar(db_path, "SELECT user_markdown FROM documents WHERE id=?", (doc_id,)).encode()
     docs.generate(db_path)
     docs.generate(db_path)
