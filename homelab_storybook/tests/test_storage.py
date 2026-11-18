@@ -11,8 +11,8 @@ from storybook.storage import db  # noqa: E402
 
 def test_migrate_creates_schema_and_is_idempotent(tmp_path):
     path = tmp_path / "storybook.db"
-    assert db.migrate(path) == 1
-    assert db.migrate(path) == 1
+    assert db.migrate(path) == 2
+    assert db.migrate(path) == 2
     conn = db.connect(path)
     try:
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
@@ -45,3 +45,22 @@ def test_newer_schema_is_refused(tmp_path):
     conn.close()
     with pytest.raises(RuntimeError):
         db.migrate(path)
+
+
+def test_upgrade_from_v1_keeps_data_and_makes_backup(tmp_path, monkeypatch):
+    path = tmp_path / "storybook.db"
+    full = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", full[:1])
+    assert db.migrate(path) == 1
+    conn = db.connect(path)
+    conn.execute("INSERT INTO sources(kind, display_name) VALUES ('core_rest', 'Core REST')")
+    conn.close()
+    monkeypatch.setattr(db, "MIGRATIONS", full)
+    assert db.migrate(path) == 2
+    assert (tmp_path / "storybook.db.bak-v1").exists()
+    conn = db.connect(path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0] == 1
+        assert conn.execute("SELECT state FROM onboarding_progress").fetchone()[0] == "new"
+    finally:
+        conn.close()

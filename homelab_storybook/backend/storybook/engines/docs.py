@@ -1,0 +1,85 @@
+"""Deterministic page generation. Generated text and user notes are stored separately."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ..storage import db
+from .capability import now_iso
+
+TEMPLATE_VERSION = 1
+
+
+def _latest(conn, kind: str) -> list[tuple[int, dict]]:
+    rows = conn.execute(
+        "SELECT o.id, v.redacted_json FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id "
+        "WHERE o.kind=? AND o.deleted_at IS NULL AND v.snapshot_id=(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) "
+        "ORDER BY o.display_name, o.stable_key", (kind,)).fetchall()
+    return [(r[0], json.loads(r[1])) for r in rows]
+
+
+def _cell(value) -> str:
+    return str(value if value not in (None, "") else "not available").replace("|", "\\|").replace("\n", " ")
+
+
+def _upsert(conn, slug: str, doc_type: str, title: str, markdown: str, object_id: int | None) -> None:
+    stamp = now_iso()
+    # user_markdown is deliberately not part of the UPDATE: notes are never overwritten.
+    conn.execute(
+        "INSERT INTO documents(object_id, doc_type, title, slug, generated_markdown, template_version, generated_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET "
+        "title=excluded.title, generated_markdown=excluded.generated_markdown, template_version=excluded.template_version, "
+        "generated_at=excluded.generated_at, object_id=excluded.object_id",  # updated_at only tracks note edits
+        (object_id, doc_type, title, slug, markdown, TEMPLATE_VERSION, stamp, stamp))
+
+
+def generate(db_path: Path) -> dict:
+    conn = db.connect(db_path)
+    try:
+        areas = {a["id"]: a for _, a in _latest(conn, "area")}
+        devices = _latest(conn, "device")
+        entities = [e for _, e in _latest(conn, "entity")]
+        by_device: dict[str, list[dict]] = {}
+        for entity in entities:
+            if entity.get("device_id"):
+                by_device.setdefault(entity["device_id"], []).append(entity)
+        core = conn.execute("SELECT value_redacted_json FROM settings WHERE key='core_info'").fetchone()
+        excluded = conn.execute("SELECT value_redacted_json FROM settings WHERE key='counts:entity'").fetchone()
+        core_info = json.loads(core[0]) if core else {}
+        excluded_count = json.loads(excluded[0]).get("excluded_sensitive") if excluded else None
+
+        conn.execute("BEGIN")
+        system = [
+            "# System overview", "",
+            f"- Home Assistant Core version: {_cell(core_info.get('version'))}",
+            f"- Devices (stored): {len(devices)}",
+            f"- Entities (stored): {len(entities)}",
+            f"- Areas: {len(areas)}",
+            f"- Entities excluded as sensitive (not stored): {_cell(excluded_count)}",
+            "", "Source: Home Assistant WebSocket registries. Missing values mean the source did not provide them.",
+        ]
+        _upsert(conn, "system", "system", "System overview", "\n".join(system), None)
+
+        for object_id, device in devices:
+            area = areas.get(device.get("area_id") or "", {})
+            lines = [
+                f"# {_cell(device.get('name'))}", "",
+                f"- Manufacturer / model: {_cell(device.get('manufacturer'))} / {_cell(device.get('model'))}",
+                f"- Home Assistant device ID: {device['id']}",
+                f"- Area: {_cell(area.get('name'))}",
+                f"- Disabled by: {_cell(device.get('disabled_by'))}",
+                "", "## Entities", "", "| Entity | Integration | Disabled |", "|---|---|---|",
+            ]
+            for entity in sorted(by_device.get(device["id"], []), key=lambda e: e["id"]):
+                lines.append(f"| {_cell(entity['id'])} | {_cell(entity.get('platform'))} | {_cell(entity.get('disabled_by'))} |")
+            if not by_device.get(device["id"]):
+                lines.append("| not available | | |")
+            _upsert(conn, f"device-{device['id']}", "device", _cell(device.get("name")), "\n".join(lines), object_id)
+        conn.execute("COMMIT")
+        total = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
+    return {"documents": total, "devices": len(devices), "entities": len(entities)}

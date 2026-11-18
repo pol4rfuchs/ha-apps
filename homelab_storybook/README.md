@@ -11,9 +11,12 @@
 Experimental. A single Home Assistant app that will document the installation automatically: inventory,
 generated pages, change journal and your own notes, stored locally in SQLite.
 
-**Current state: foundation build (Sprint A).** The app starts, serves a placeholder page through Ingress,
-creates its database and contains the read-only transport. Inventory collection, the nine UI modules,
-export/restore and notifications are not implemented yet and nothing here has been tested on real Home Assistant.
+**Current state: Sprint B.** The app probes what the installation allows (capability matrix), runs a
+resumable onboarding with a baseline snapshot of areas, floors, labels, devices and entities (sensitive entities
+excluded, secrets and network identifiers redacted), and generates system and device pages. Your own notes on a
+page are stored separately and never overwritten. There is no UI for this yet (placeholder page, API only);
+change journal, relationships, the nine UI modules, export/restore and notifications are not implemented.
+Tested in a Home Assistant test environment in Docker, not yet on real hardware.
 
 Design rules that are already enforced in code:
 

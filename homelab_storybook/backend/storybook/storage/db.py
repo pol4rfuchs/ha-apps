@@ -50,6 +50,60 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )""",
         ),
     ),
+    (
+        2,
+        (
+            """CREATE TABLE snapshots (
+                id INTEGER PRIMARY KEY,
+                domain TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('baseline','scheduled','manual')),
+                started_at TEXT NOT NULL,
+                completed_at TEXT,
+                status TEXT NOT NULL CHECK (status IN ('running','completed','failed')),
+                item_count INTEGER NOT NULL DEFAULT 0,
+                error_code TEXT
+            )""",
+            """CREATE TABLE inventory_objects (
+                id INTEGER PRIMARY KEY,
+                stable_key TEXT NOT NULL UNIQUE,
+                kind TEXT NOT NULL,
+                display_name TEXT,
+                first_seen_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL,
+                deleted_at TEXT
+            )""",
+            "CREATE INDEX idx_inventory_objects_kind ON inventory_objects(kind)",
+            """CREATE TABLE inventory_versions (
+                id INTEGER PRIMARY KEY,
+                object_id INTEGER NOT NULL REFERENCES inventory_objects(id) ON DELETE CASCADE,
+                snapshot_id INTEGER NOT NULL REFERENCES snapshots(id) ON DELETE CASCADE,
+                schema_version INTEGER NOT NULL,
+                redacted_json TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                UNIQUE (object_id, snapshot_id)
+            )""",
+            """CREATE TABLE documents (
+                id INTEGER PRIMARY KEY,
+                object_id INTEGER REFERENCES inventory_objects(id) ON DELETE SET NULL,
+                doc_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                slug TEXT NOT NULL UNIQUE,
+                generated_markdown TEXT NOT NULL DEFAULT '',
+                user_markdown TEXT NOT NULL DEFAULT '',
+                template_version INTEGER NOT NULL,
+                generated_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE onboarding_progress (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                state TEXT NOT NULL,
+                step TEXT,
+                failure_code TEXT,
+                updated_at TEXT NOT NULL
+            )""",
+            "INSERT INTO onboarding_progress(id, state, step, updated_at) VALUES (1, 'new', NULL, '1970-01-01T00:00:00Z')",
+        ),
+    ),
 )
 
 

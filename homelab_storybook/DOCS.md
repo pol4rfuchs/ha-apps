@@ -29,6 +29,25 @@ All data lives in `/data/storybook.db` (SQLite, WAL). The app uses `backup: cold
 before copying `/data`, so the database is consistent. Before a schema migration the old database is copied
 next to it as `storybook.db.bak-v<N>`.
 
+## API (Sprint B, no UI yet)
+
+All calls go through Ingress. Mutating calls need the header `X-Storybook-Request: 1`.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/v1/capabilities/report` | Capability matrix: supported, permission_denied, unsupported, unavailable |
+| `GET /api/v1/onboarding` | Onboarding state |
+| `POST /api/v1/onboarding/advance` | `{"privacy_ack": true}` runs probe, baseline snapshot and page generation (resumable) |
+| `GET /api/v1/inventory?kind=device` | Stored objects (`device`, `entity`, `area`, `floor`, `label`) |
+| `GET /api/v1/documents`, `GET /api/v1/documents/{id}` | Generated pages with your notes |
+| `PATCH /api/v1/documents/{id}/notes` | Save your notes (optimistic locking with `etag`) |
+
+## What is stored
+
+Only allowlisted registry fields. Serial numbers, MAC addresses, identifiers and the Home Assistant location are not
+stored. Entities of the domains person, device_tracker, camera, alarm_control_panel, lock and geo_location are
+excluded and only counted. Names are scanned for tokens, passwords, IP and MAC addresses before they are saved.
+
 ## Status
 
-Foundation build. See the README for what is not implemented yet.
+Sprint B. See the README for what is not implemented yet.

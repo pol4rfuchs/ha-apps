@@ -10,6 +10,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api import router
+from .security.allowlist import ReadOnlyTransport
 from .settings import Settings
 from .storage.db import migrate
 from .version import VERSION
@@ -25,9 +27,12 @@ INGRESS_PEER = ipaddress.ip_address("172.30.32.2")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.schema_version = migrate(settings.data_dir / "storybook.db")
+    app.state.db_path = settings.data_dir / "storybook.db"
+    app.state.schema_version = migrate(app.state.db_path)
+    app.state.transport = ReadOnlyTransport()
     logger.info("Database ready, schema version %s", app.state.schema_version)
     yield
+    await app.state.transport.aclose()
 
 
 app = FastAPI(title="HomeLab Storybook", version=VERSION, lifespan=lifespan,
@@ -44,6 +49,9 @@ async def guard(request: Request, call_next):
         allowed = False
     if not allowed:
         return JSONResponse({"detail": "forbidden"}, status_code=403)
+    # CSRF guard for the app's own mutating routes: browsers cannot add this header cross-site without a preflight.
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("x-storybook-request") != "1":
+        return JSONResponse({"detail": "missing X-Storybook-Request header"}, status_code=403)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
@@ -59,10 +67,7 @@ async def health() -> dict:
     return {"status": "ok", "version": VERSION, "schema_version": app.state.schema_version}
 
 
-@app.get("/api/v1/capabilities")
-async def capabilities() -> dict:
-    # Sprint B adds the real probes. Until then nothing is reported as collected.
-    return {"sources": [], "status": "not_collected"}
+app.include_router(router)
 
 
 if FRONTEND_DIR.is_dir():

@@ -20,7 +20,7 @@ def test_write_methods_blocked(method):
 
 
 @pytest.mark.parametrize("path", ["/api/services/light/turn_on", "/api/states/x", "/api/config?x=1",
-                                   "/api/../api/config", "//api/config", "/backups"])
+                                   "/api/../api/config", "//api/config", "/apps/x/logs"])
 def test_unlisted_paths_blocked(path):
     with pytest.raises(ForbiddenRequest):
         check_http("core", "GET", path)
@@ -55,10 +55,7 @@ def test_allowed_get_uses_core_prefix(monkeypatch):
         seen["auth"] = request.headers["authorization"]
         return httpx.Response(200, json={})
 
-    real = httpx.AsyncClient
-    monkeypatch.setattr(httpx, "AsyncClient",
-                        lambda **k: real(transport=httpx.MockTransport(handler), **k))
-    transport = ReadOnlyTransport(token="secret")
+    transport = ReadOnlyTransport(token="secret", http_transport=httpx.MockTransport(handler))
     response = asyncio.run(transport.get("core", "/api/config"))
     assert response.status_code == 200
     assert seen["url"] == "http://supervisor/core/api/config"

@@ -24,6 +24,12 @@ _HTTP_ALLOWLIST: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("supervisor", "GET", re.compile(r"/supervisor/info")),
     ("supervisor", "GET", re.compile(r"/core/info")),
     ("supervisor", "GET", re.compile(r"/addons/self/info")),
+    # Capability probes only: expected to be denied with hassio_role default.
+    ("supervisor", "GET", re.compile(r"/addons")),
+    ("supervisor", "GET", re.compile(r"/backups")),
+    ("supervisor", "GET", re.compile(r"/host/info")),
+    ("supervisor", "GET", re.compile(r"/os/info")),
+    ("supervisor", "GET", re.compile(r"/network/info")),
 )
 
 # Read and subscribe commands only. Never call_service, fire_event, render_template,
@@ -67,15 +73,27 @@ def check_ws_command(message: dict[str, Any]) -> None:
 class ReadOnlyTransport:
     """Thin httpx wrapper around the Supervisor and the Core proxy, GET only."""
 
-    def __init__(self, token: str | None = None, timeout: float = 10.0) -> None:
+    def __init__(self, token: str | None = None, timeout: float = 10.0,
+                 base_url: str = SUPERVISOR_URL, http_transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._token = token if token is not None else os.environ.get("SUPERVISOR_TOKEN", "")
         self._timeout = timeout
+        self.base_url = base_url
+        self._http_transport = http_transport
         self._client: httpx.AsyncClient | None = None
+
+    @property
+    def token(self) -> str:
+        return self._token
+
+    @property
+    def ws_url(self) -> str:
+        return self.base_url.replace("https://", "wss://").replace("http://", "ws://") + "/core/websocket"
 
     def _client_or_create(self) -> httpx.AsyncClient:
         if self._client is None:
             self._client = httpx.AsyncClient(
-                base_url=SUPERVISOR_URL,
+                base_url=self.base_url,
+                transport=self._http_transport,
                 headers={"Authorization": f"Bearer {self._token}"},
                 timeout=self._timeout,
                 follow_redirects=False,
