@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
@@ -14,6 +14,10 @@ LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 class Settings:
     log_level: str = "INFO"
     data_dir: Path = Path("/data")
+    ntfy_enabled: bool = False
+    ntfy_url: str = ""
+    ntfy_topic: str = ""
+    ntfy_token: str = field(default="", repr=False)  # never logged, never stored in the database
 
     @classmethod
     def load(cls) -> "Settings":
@@ -27,7 +31,13 @@ class Settings:
         level = str(options.get("log_level", "INFO")).upper()
         if level not in LOG_LEVELS:
             level = "INFO"
-        return cls(log_level=level, data_dir=data_dir)
+        return cls(
+            log_level=level, data_dir=data_dir,
+            ntfy_enabled=options.get("ntfy_enabled") is True,
+            ntfy_url=str(options.get("ntfy_url") or "").strip(),
+            ntfy_topic=str(options.get("ntfy_topic") or "").strip(),
+            ntfy_token=str(options.get("ntfy_token") or ""),
+        )
 
     def configure_logging(self) -> None:
         logging.basicConfig(

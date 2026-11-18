@@ -14,7 +14,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from .engines import capability, health, relations
+from .engines import capability, health, relations, search
 from .engines import onboarding
 from .storage import db
 
@@ -54,12 +54,16 @@ def _write(db_path: Path, statements: list[tuple[str, tuple]], audit: tuple[str,
             conn.execute("INSERT INTO app_audit(action, object_type, object_id, timestamp) VALUES (?,?,?,?)",
                          (audit[0], audit[1], audit[2], _now()))
         conn.execute("COMMIT")
-        return last
     except Exception:
         conn.execute("ROLLBACK")
         raise
     finally:
         conn.close()
+    try:
+        search.reindex_user(db_path)  # keeps search results in step with edits and deletions
+    except Exception:  # noqa: BLE001 - the index is derived data, the write itself succeeded
+        pass
+    return last
 
 
 # ---------------------------------------------------------------- health, relations, overview

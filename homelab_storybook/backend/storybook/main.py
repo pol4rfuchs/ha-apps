@@ -15,6 +15,9 @@ import asyncio
 
 from .api import router
 from .api_extra import router as extra_router
+from .api_ops import router as ops_router
+from .engines import guard, notify, transfer
+from .engines.state import maintenance
 from .engines.rescan import RescanScheduler
 from .security.allowlist import ReadOnlyTransport
 from .settings import Settings
@@ -32,19 +35,41 @@ INGRESS_PEER = ipaddress.ip_address("172.30.32.2")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.data_dir = settings.data_dir
     app.state.db_path = settings.data_dir / "storybook.db"
+    transfer.cleanup_leftovers(settings.data_dir)
     app.state.schema_version = migrate(app.state.db_path)
     app.state.transport = ReadOnlyTransport()
+    notify.configure(notify.NtfyConfig(settings.ntfy_enabled, settings.ntfy_url, settings.ntfy_topic, settings.ntfy_token))
+    app.state.publisher = notify.Publisher(notify.CONFIG)
+    if notify.CONFIG.enabled:
+        logger.info("ntfy notifications are enabled for %s", notify.public_config(notify.CONFIG)["server"] or "an invalid target")
     logger.info("Database ready, schema version %s", app.state.schema_version)
     scheduler = RescanScheduler(app.state.transport, app.state.db_path)
-    task = None
+    tasks = []
     if os.environ.get("STORYBOOK_DISABLE_SCHEDULER") != "1":
-        task = asyncio.create_task(scheduler.run_forever())
+        tasks = [asyncio.create_task(scheduler.run_forever()), asyncio.create_task(_background(app))]
     yield
-    if task:
+    for task in tasks:
         task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+    await asyncio.gather(*tasks, return_exceptions=True)
     await app.state.transport.aclose()
+
+
+async def _background(app: FastAPI) -> None:
+    """Delivers queued notifications every 30 s and prunes old data once a day. Never runs during a restore."""
+    ticks = 0
+    while True:
+        await asyncio.sleep(30)
+        if maintenance.on:
+            continue
+        try:
+            await notify.flush(app.state.db_path, app.state.publisher)
+            ticks += 1
+            if ticks % 2880 == 1:
+                await asyncio.to_thread(guard.prune, app.state.db_path, app.state.data_dir)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Background step failed: %s", type(exc).__name__)
 
 
 app = FastAPI(title="HomeLab Storybook", version=VERSION, lifespan=lifespan,
@@ -64,7 +89,16 @@ async def guard(request: Request, call_next):
     # CSRF guard for the app's own mutating routes: browsers cannot add this header cross-site without a preflight.
     if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("x-storybook-request") != "1":
         return JSONResponse({"detail": "missing X-Storybook-Request header"}, status_code=403)
-    response = await call_next(request)
+    mutating = request.method not in ("GET", "HEAD", "OPTIONS")
+    if mutating and maintenance.on and not request.url.path.endswith("/apply"):
+        return JSONResponse({"detail": "maintenance", "reason": maintenance.reason}, status_code=503)
+    if mutating:
+        maintenance.inflight += 1
+    try:
+        response = await call_next(request)
+    finally:
+        if mutating:
+            maintenance.inflight -= 1
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Content-Security-Policy"] = (
@@ -81,6 +115,7 @@ async def health() -> dict:
 
 app.include_router(router)
 app.include_router(extra_router)
+app.include_router(ops_router)
 
 
 if FRONTEND_DIR.is_dir():

@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .engines import capability, health, onboarding, rescan as rescan_engine
+from .engines import capability, health, onboarding, rescan as rescan_engine, search
 from .storage import db
 
 router = APIRouter(prefix="/api/v1")
@@ -131,6 +131,7 @@ async def save_notes(request: Request, doc_id: int, body: NotesBody) -> dict:
     # Markdown is stored as plain text. The UI must render it sanitized (no raw HTML).
     etag = await asyncio.to_thread(_save_notes, _db(request), doc_id, body.user_markdown, body.etag)
     await asyncio.to_thread(health.recompute, _db(request))
+    await asyncio.to_thread(search.reindex_user, _db(request))
     return {"etag": etag}
 
 

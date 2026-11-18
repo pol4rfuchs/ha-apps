@@ -11,8 +11,8 @@ from pathlib import Path
 from ..collectors.core_ws import CoreWebSocket
 from ..security.allowlist import SUBSCRIBE_EVENTS, ReadOnlyTransport
 from ..storage import db
-from . import baseline, onboarding, post
-from .state import scan_lock
+from . import baseline, guard, notify, onboarding, post
+from .state import maintenance as state_maintenance, scan_lock
 
 log = logging.getLogger("storybook.rescan")
 
@@ -48,6 +48,10 @@ async def rescan(transport: ReadOnlyTransport, db_path: Path, reason: str = "man
     state = await asyncio.to_thread(onboarding.get_state, db_path)
     if state["state"] not in ("ready", "partial_ready"):
         raise RescanRefused("onboarding_incomplete")
+    if guard.free_bytes(db_path.parent) < guard.STOP_FREE:
+        raise RescanRefused("disk_low")
+    if state_maintenance.on:
+        raise RescanRefused("maintenance")
     if min_interval is None:
         min_interval = MANUAL_MIN_INTERVAL if reason == "manual" else 0
     if min_interval:
@@ -64,6 +68,10 @@ async def rescan(transport: ReadOnlyTransport, db_path: Path, reason: str = "man
         run_id, counts = conn.execute("SELECT id, counts_json FROM collection_runs ORDER BY id DESC LIMIT 1").fetchone()
     finally:
         conn.close()
+    try:
+        notify.after_scan(db_path, run_id)
+    except Exception as exc:  # noqa: BLE001 - a notification problem must never fail a scan
+        log.warning("Notification step failed: %s", type(exc).__name__)
     return {"run_id": run_id, "domains": outcome, "changes": json.loads(counts or "{}").get("changes", 0)}
 
 

@@ -215,6 +215,48 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )""",
         ),
     ),
+    (
+        5,
+        (
+            """CREATE TABLE notifications_outbox (
+                id INTEGER PRIMARY KEY,
+                event_key TEXT NOT NULL UNIQUE,
+                kind TEXT NOT NULL CHECK (kind IN ('critical','change','info','test')),
+                severity TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('pending','sent','failed','expired','suppressed')),
+                attempts INTEGER NOT NULL DEFAULT 0,
+                next_attempt_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                safe_payload_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                sent_at TEXT,
+                last_error TEXT
+            )""",
+            "CREATE INDEX idx_outbox_status ON notifications_outbox(status, next_attempt_at)",
+            """CREATE TABLE exports (
+                id INTEGER PRIMARY KEY,
+                format_version INTEGER NOT NULL,
+                mode TEXT NOT NULL CHECK (mode IN ('restricted','user_content')),
+                created_at TEXT NOT NULL,
+                finished_at TEXT,
+                status TEXT NOT NULL,
+                sha256 TEXT,
+                safe_size_bytes INTEGER,
+                filename TEXT
+            )""",
+            """CREATE TABLE imports (
+                id INTEGER PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                dry_run_at TEXT,
+                applied_at TEXT,
+                status TEXT NOT NULL,
+                report_redacted_json TEXT,
+                filename TEXT
+            )""",
+            "CREATE VIRTUAL TABLE search_index USING fts5(source UNINDEXED, kind UNINDEXED, key UNINDEXED, title, body, "
+            "tokenize='unicode61 remove_diacritics 2')",
+        ),
+    ),
 )
 
 
