@@ -4,16 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HomeLab Storybook</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; max-width: 60rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #8884; padding: 4px 8px; text-align: left; }
+    pre { white-space: pre-wrap; background: #8881; padding: 8px; }
+    .denied { color: #b45309; } .ok { color: #15803d; }
+  </style>
 </head>
 <body>
   <h1>HomeLab Storybook</h1>
-  <p>Foundation build (Sprint A). The UI modules follow in later sprints.</p>
+  <p>Sprint B test page. The real UI modules follow in later sprints.</p>
   <p id="status">Checking backend...</p>
-  <!-- Relative URL on purpose: Ingress serves the app under a sub path. -->
+  <p>
+    <label><input type="checkbox" id="ack"> I understand: the app only reads Home Assistant data and stores a redacted inventory locally.</label>
+  </p>
+  <p><button id="run">Run onboarding</button> <button id="refresh">Refresh</button></p>
+  <h2>Onboarding</h2><pre id="onboarding">-</pre>
+  <h2>Capability matrix</h2><p id="coverage"></p><table id="matrix"></table>
+  <h2>Pages</h2><ul id="docs"></ul><pre id="doc"></pre>
+  <!-- All URLs are relative on purpose: Ingress serves the app under a sub path. -->
   <script>
-    fetch("api/v1/health").then(function (r) { return r.json(); })
-      .then(function (d) { document.getElementById("status").textContent = "Backend " + d.status + ", version " + d.version; })
-      .catch(function () { document.getElementById("status").textContent = "Backend not reachable"; });
+    var H = { "X-Storybook-Request": "1", "Content-Type": "application/json" };
+    function get(p) { return fetch(p).then(function (r) { return r.json(); }); }
+    function cell(tr, text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); }
+    function render() {
+      get("api/v1/health").then(function (d) { document.getElementById("status").textContent = "Backend " + d.status + ", version " + d.version; })
+        .catch(function () { document.getElementById("status").textContent = "Backend not reachable"; });
+      get("api/v1/onboarding").then(function (d) { document.getElementById("onboarding").textContent = JSON.stringify(d, null, 1); });
+      get("api/v1/capabilities/report").then(function (m) {
+        document.getElementById("coverage").textContent = m.coverage_percent === null ? "Not probed yet." : "Discovery coverage: " + m.coverage_percent + " %";
+        var t = document.getElementById("matrix"); t.textContent = "";
+        m.capabilities.forEach(function (c) {
+          var tr = document.createElement("tr");
+          cell(tr, c.source); cell(tr, c.capability); cell(tr, c.status, c.status === "supported" ? "ok" : "denied"); cell(tr, c.detail);
+          t.appendChild(tr);
+        });
+      });
+      get("api/v1/documents").then(function (d) {
+        var ul = document.getElementById("docs"); ul.textContent = "";
+        d.items.forEach(function (i) {
+          var li = document.createElement("li"), a = document.createElement("a");
+          a.href = "#"; a.textContent = i.type + ": " + i.title;
+          a.onclick = function (e) { e.preventDefault(); get("api/v1/documents/" + i.id).then(function (x) { document.getElementById("doc").textContent = x.generated_markdown + (x.user_markdown ? "\n\n--- Your notes ---\n" + x.user_markdown : ""); }); };
+          li.appendChild(a); ul.appendChild(li);
+        });
+      });
+    }
+    document.getElementById("refresh").onclick = render;
+    document.getElementById("run").onclick = function () {
+      document.getElementById("onboarding").textContent = "Running...";
+      fetch("api/v1/onboarding/advance", { method: "POST", headers: H, body: JSON.stringify({ privacy_ack: document.getElementById("ack").checked }) })
+        .then(function (r) { return r.json(); }).then(render);
+    };
+    render();
   </script>
 </body>
 </html>
