@@ -8,10 +8,10 @@ from pathlib import Path
 from ..security.allowlist import ReadOnlyTransport
 from ..storage import db
 from . import baseline, capability, docs
+from .state import scan_lock
 
 log = logging.getLogger("storybook.onboarding")
 
-_lock = asyncio.Lock()  # one collection job at a time
 
 
 def get_state(db_path: Path) -> dict:
@@ -39,9 +39,9 @@ async def run(transport: ReadOnlyTransport, db_path: Path, privacy_ack: bool) ->
         return current
     if current["state"] == "new" and not privacy_ack:
         return {**current, "failure_code": "privacy_ack_required"}
-    if _lock.locked():
+    if scan_lock.locked():
         return {**current, "failure_code": "already_running"}
-    async with _lock:
+    async with scan_lock:
         _set_state(db_path, "capability_probe", "probe")
         results = await capability.run_probes(transport)
         await asyncio.to_thread(capability.save_probes, db_path, results)

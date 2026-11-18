@@ -104,6 +104,42 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "INSERT INTO onboarding_progress(id, state, step, updated_at) VALUES (1, 'new', NULL, '1970-01-01T00:00:00Z')",
         ),
     ),
+    (
+        3,
+        (
+            """CREATE TABLE collection_runs (
+                id INTEGER PRIMARY KEY,
+                reason TEXT NOT NULL,
+                state TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                counts_json TEXT
+            )""",
+            "ALTER TABLE snapshots ADD COLUMN run_id INTEGER REFERENCES collection_runs(id)",
+            "ALTER TABLE inventory_objects ADD COLUMN missing_scans INTEGER NOT NULL DEFAULT 0",
+            """CREATE TABLE changes (
+                id INTEGER PRIMARY KEY,
+                run_id INTEGER NOT NULL REFERENCES collection_runs(id),
+                snapshot_id INTEGER REFERENCES snapshots(id),
+                object_id INTEGER REFERENCES inventory_objects(id) ON DELETE SET NULL,
+                stable_key TEXT NOT NULL,
+                class TEXT NOT NULL CHECK (class IN ('inventory_change','configuration_change','runtime_event')),
+                type TEXT NOT NULL,
+                before_json TEXT,
+                after_json TEXT,
+                first_seen_at TEXT NOT NULL,
+                review_state TEXT NOT NULL DEFAULT 'proposed' CHECK (review_state IN ('proposed','confirmed','ignored')),
+                comment TEXT
+            )""",
+            "CREATE INDEX idx_changes_run ON changes(run_id)",
+            "CREATE INDEX idx_changes_review ON changes(review_state)",
+            # Existing baseline snapshots (from Sprint B) become run 1 so time travel has a first point.
+            """INSERT INTO collection_runs(reason, state, started_at, finished_at, counts_json)
+               SELECT 'baseline', 'completed', MIN(started_at), MAX(completed_at), '{}'
+               FROM snapshots WHERE status='completed' HAVING COUNT(*) > 0""",
+            "UPDATE snapshots SET run_id=(SELECT MIN(id) FROM collection_runs) WHERE status='completed' AND run_id IS NULL",
+        ),
+    ),
 )
 
 

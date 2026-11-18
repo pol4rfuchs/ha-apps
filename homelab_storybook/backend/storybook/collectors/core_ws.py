@@ -56,6 +56,18 @@ class CoreWebSocket:
             await self._ws.close()
             self._ws = None
 
+    async def subscribe(self, event_type: str) -> None:
+        await self.command("subscribe_events", event_type=event_type)
+
+    async def next_event(self, timeout: float) -> dict | None:
+        """Wait for one event message; None on timeout. Only call after all commands are done."""
+        try:
+            raw = await asyncio.wait_for(self._ws.recv(), timeout)
+        except asyncio.TimeoutError:
+            return None
+        message = json.loads(raw)
+        return message if message.get("type") == "event" else {}
+
     async def command(self, command: str, **fields: Any) -> Any:
         message = {"type": command, **fields}
         check_ws_command(message)  # raises before anything is sent

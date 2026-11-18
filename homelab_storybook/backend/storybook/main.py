@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,7 +11,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+import asyncio
+
 from .api import router
+from .engines.rescan import RescanScheduler
 from .security.allowlist import ReadOnlyTransport
 from .settings import Settings
 from .storage.db import migrate
@@ -31,7 +35,14 @@ async def lifespan(app: FastAPI):
     app.state.schema_version = migrate(app.state.db_path)
     app.state.transport = ReadOnlyTransport()
     logger.info("Database ready, schema version %s", app.state.schema_version)
+    scheduler = RescanScheduler(app.state.transport, app.state.db_path)
+    task = None
+    if os.environ.get("STORYBOOK_DISABLE_SCHEDULER") != "1":
+        task = asyncio.create_task(scheduler.run_forever())
     yield
+    if task:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
     await app.state.transport.aclose()
 
 

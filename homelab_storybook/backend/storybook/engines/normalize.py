@@ -83,6 +83,13 @@ def normalize_labels(payload: Any) -> list[dict]:
     return out
 
 
+def normalize_system(payload: Any) -> list[dict]:
+    """Core version only. Location, coordinates and similar fields are not kept."""
+    if not isinstance(payload, dict):
+        raise SchemaIncompatible("expected an object")
+    return [{"id": "core", "name": "Home Assistant Core", "version": redact_text(payload.get("version"))}]
+
+
 def normalize_devices(payload: Any) -> list[dict]:
     """Serial numbers, MAC connections and identifiers are intentionally not kept."""
     out = []

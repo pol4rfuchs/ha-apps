@@ -10,12 +10,13 @@ from .capability import now_iso
 TEMPLATE_VERSION = 1
 
 
-def _latest(conn, kind: str) -> list[tuple[int, dict]]:
+def _latest(conn, kind: str, deleted: bool = False) -> list[tuple[int, dict]]:
     rows = conn.execute(
-        "SELECT o.id, v.redacted_json FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id "
-        "WHERE o.kind=? AND o.deleted_at IS NULL AND v.snapshot_id=(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) "
+        "SELECT o.id, v.redacted_json, o.deleted_at FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id "
+        "WHERE o.kind=? AND o.deleted_at IS " + ("NOT NULL" if deleted else "NULL") + " AND "
+        "v.snapshot_id=(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) "
         "ORDER BY o.display_name, o.stable_key", (kind,)).fetchall()
-    return [(r[0], json.loads(r[1])) for r in rows]
+    return [(r[0], {**json.loads(r[1]), "_deleted_at": r[2]}) for r in rows]
 
 
 def _cell(value) -> str:
@@ -43,9 +44,9 @@ def generate(db_path: Path) -> dict:
         for entity in entities:
             if entity.get("device_id"):
                 by_device.setdefault(entity["device_id"], []).append(entity)
-        core = conn.execute("SELECT value_redacted_json FROM settings WHERE key='core_info'").fetchone()
+        core_objects = _latest(conn, "system")
         excluded = conn.execute("SELECT value_redacted_json FROM settings WHERE key='counts:entity'").fetchone()
-        core_info = json.loads(core[0]) if core else {}
+        core_info = core_objects[0][1] if core_objects else {}
         excluded_count = json.loads(excluded[0]).get("excluded_sensitive") if excluded else None
 
         conn.execute("BEGIN")
@@ -74,6 +75,12 @@ def generate(db_path: Path) -> dict:
                 lines.append(f"| {_cell(entity['id'])} | {_cell(entity.get('platform'))} | {_cell(entity.get('disabled_by'))} |")
             if not by_device.get(device["id"]):
                 lines.append("| not available | | |")
+            _upsert(conn, f"device-{device['id']}", "device", _cell(device.get("name")), "\n".join(lines), object_id)
+        for object_id, device in _latest(conn, "device", deleted=True):
+            lines = [f"# {_cell(device.get('name'))}", "",
+                     f"> Removed from Home Assistant (confirmed by repeated scans) on {_cell(device['_deleted_at'])}.",
+                     "", f"- Manufacturer / model: {_cell(device.get('manufacturer'))} / {_cell(device.get('model'))}",
+                     f"- Home Assistant device ID: {device['id']}"]
             _upsert(conn, f"device-{device['id']}", "device", _cell(device.get("name")), "\n".join(lines), object_id)
         conn.execute("COMMIT")
         total = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]

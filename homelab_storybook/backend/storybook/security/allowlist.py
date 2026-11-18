@@ -64,10 +64,26 @@ def check_http(target: str, method: str, path: str) -> None:
     raise ForbiddenRequest(f"{method} {target}:{path} is not on the read-only allowlist")
 
 
+# Registry/config events that only signal "something changed" (never state_changed or call_service).
+SUBSCRIBE_EVENTS: frozenset[str] = frozenset(
+    {
+        "entity_registry_updated",
+        "device_registry_updated",
+        "area_registry_updated",
+        "floor_registry_updated",
+        "label_registry_updated",
+        "core_config_updated",
+        "automation_reloaded",
+    }
+)
+
+
 def check_ws_command(message: dict[str, Any]) -> None:
     command = message.get("type")
     if not isinstance(command, str) or command not in WS_ALLOWLIST:
         raise ForbiddenRequest(f"WebSocket command not allowed: {command!r}")
+    if command == "subscribe_events" and message.get("event_type") not in SUBSCRIBE_EVENTS:
+        raise ForbiddenRequest(f"event subscription not allowed: {message.get('event_type')!r}")
 
 
 class ReadOnlyTransport:

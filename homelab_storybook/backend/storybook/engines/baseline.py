@@ -1,7 +1,12 @@
-"""Baseline snapshot: collect registries once, store normalized and redacted data.
+"""Collect registries, store normalized and redacted data, and detect changes.
 
-The first scan is a baseline: it creates inventory objects and versions but never any
-change entries. A failed domain keeps previously stored data untouched.
+A domain without any earlier completed snapshot is a baseline: objects and versions are
+created, but no change entries. Later scans compare against the stored state:
+
+- a new key is `added`, a different fingerprint yields typed changes;
+- an object missing from a successful full scan is only removed after
+  REMOVAL_CONFIRM_SCANS consecutive misses;
+- a failed domain changes nothing (no removals, no versions) and is recorded as failed.
 """
 from __future__ import annotations
 
@@ -16,14 +21,18 @@ from ..storage import db
 from . import normalize as n
 from .capability import now_iso
 
-log = logging.getLogger("storybook.baseline")
+log = logging.getLogger("storybook.scan")
+
+REMOVAL_CONFIRM_SCANS = 2
 
 DOMAINS = (
+    ("system", "get_config", n.normalize_system),
     ("floor", "config/floor_registry/list", n.normalize_floors),
     ("area", "config/area_registry/list", n.normalize_areas),
     ("label", "config/label_registry/list", n.normalize_labels),
     ("device", "config/device_registry/list", n.normalize_devices),
 )
+ALL_DOMAINS = tuple(d for d, *_ in DOMAINS) + ("entity",)
 
 
 def _failure_code(exc: BaseException) -> str:
@@ -36,39 +45,125 @@ def _failure_code(exc: BaseException) -> str:
     return "unavailable"
 
 
-def _baseline_done(conn, domain: str) -> bool:
-    return conn.execute(
-        "SELECT 1 FROM snapshots WHERE domain=? AND kind='baseline' AND status='completed'", (domain,)
-    ).fetchone() is not None
+def classify(domain: str, before: dict, after: dict) -> list[tuple[str, dict, dict]]:
+    """Typed changes between two normalized versions: [(type, before_fields, after_fields)]."""
+    out: list[tuple[str, dict, dict]] = []
+    used: set[str] = set()
+
+    def take(change_type: str, fields: tuple[str, ...]) -> None:
+        changed = [f for f in fields if before.get(f) != after.get(f)]
+        if changed:
+            out.append((change_type, {f: before.get(f) for f in changed}, {f: after.get(f) for f in changed}))
+            used.update(changed)
+
+    take("version_changed", ("version",))
+    take("renamed", ("name",))
+    take("moved_area", ("area_id",))
+    take("integration_changed", ("platform", "config_entry_ids", "primary_config_entry"))
+    take("entity_disabled", ("disabled_by", "hidden_by") if domain == "entity" else ())
+    take("relationship_changed", ("device_id", "parent_device_id"))
+    rest = [f for f in set(before) | set(after) if f not in used and before.get(f) != after.get(f)]
+    if rest:
+        out.append(("modified", {f: before.get(f) for f in sorted(rest)}, {f: after.get(f) for f in sorted(rest)}))
+    return out
 
 
-def _store(db_path: Path, domain: str, kind: str, items: list[dict], extra_count: dict | None = None) -> int:
+def create_run(db_path: Path, reason: str) -> int:
     conn = db.connect(db_path)
+    try:
+        return conn.execute("INSERT INTO collection_runs(reason, state, started_at) VALUES (?, 'running', ?)",
+                            (reason, now_iso())).lastrowid
+    finally:
+        conn.close()
+
+
+def finish_run(db_path: Path, run_id: int, outcome: dict) -> None:
+    conn = db.connect(db_path)
+    try:
+        counts = {"domains": outcome,
+                  "changes": conn.execute("SELECT COUNT(*) FROM changes WHERE run_id=?", (run_id,)).fetchone()[0]}
+        ok = any(o == "completed" for o in outcome.values())
+        conn.execute("UPDATE collection_runs SET state=?, finished_at=?, counts_json=? WHERE id=?",
+                     ("completed" if ok else "failed", now_iso(), json.dumps(counts), run_id))
+    finally:
+        conn.close()
+
+
+def _baseline_done(conn, domain: str) -> bool:
+    return conn.execute("SELECT 1 FROM snapshots WHERE domain=? AND status='completed'", (domain,)).fetchone() is not None
+
+
+def _apply(db_path: Path, domain: str, reason: str, run_id: int, items: list[dict], extra: dict | None = None) -> int:
+    """Store one domain in a single transaction and record changes. Returns the number of changes."""
+    conn = db.connect(db_path)
+    changes = 0
     try:
         stamp = now_iso()
         conn.execute("BEGIN")
+        baseline = not _baseline_done(conn, domain)
+        kind = "baseline" if baseline else ("manual" if reason == "manual" else "scheduled")
         snap = conn.execute(
-            "INSERT INTO snapshots(domain, kind, started_at, completed_at, status, item_count) VALUES (?,?,?,?,?,?)",
-            (domain, kind, stamp, stamp, "completed", len(items))).lastrowid
+            "INSERT INTO snapshots(domain, kind, started_at, completed_at, status, item_count, run_id) "
+            "VALUES (?,?,?,?,'completed',?,?)", (domain, kind, stamp, stamp, len(items), run_id)).lastrowid
+
+        existing = {}
+        for row in conn.execute(
+                "SELECT o.stable_key, o.id, o.missing_scans, o.deleted_at, v.fingerprint, v.redacted_json "
+                "FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
+                "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE o.kind=?", (domain,)):
+            existing[row[0]] = row[1:]
+
+        def record(key, object_id, change_type, before, after):
+            nonlocal changes
+            if baseline:
+                return
+            changes += 1
+            conn.execute(
+                "INSERT INTO changes(run_id, snapshot_id, object_id, stable_key, class, type, before_json, after_json, first_seen_at) "
+                "VALUES (?,?,?,?,'inventory_change',?,?,?,?)",
+                (run_id, snap, object_id, key, change_type,
+                 None if before is None else n.canonical_json(before), None if after is None else n.canonical_json(after), stamp))
+
+        seen = set()
         for item in items:
             key = f"ha:{domain}:{item['id']}"
-            conn.execute(
-                "INSERT INTO inventory_objects(stable_key, kind, display_name, first_seen_at, last_seen_at) "
-                "VALUES (?,?,?,?,?) ON CONFLICT(stable_key) DO UPDATE SET "
-                "last_seen_at=excluded.last_seen_at, display_name=excluded.display_name, deleted_at=NULL",
-                (key, domain, item.get("name"), stamp, stamp))
-            object_id = conn.execute("SELECT id FROM inventory_objects WHERE stable_key=?", (key,)).fetchone()[0]
-            conn.execute(
-                "INSERT INTO inventory_versions(object_id, snapshot_id, schema_version, redacted_json, fingerprint) "
-                "VALUES (?,?,?,?,?)",
-                (object_id, snap, n.SCHEMA_VERSION, n.canonical_json(item), n.fingerprint(item)))
-        if extra_count is not None:
-            conn.execute(
-                "INSERT INTO settings(key, value_redacted_json, updated_at) VALUES (?,?,?) "
-                "ON CONFLICT(key) DO UPDATE SET value_redacted_json=excluded.value_redacted_json, updated_at=excluded.updated_at",
-                (f"counts:{domain}", json.dumps(extra_count), stamp))
+            seen.add(key)
+            fp = n.fingerprint(item)
+            if key not in existing:
+                object_id = conn.execute(
+                    "INSERT INTO inventory_objects(stable_key, kind, display_name, first_seen_at, last_seen_at) VALUES (?,?,?,?,?)",
+                    (key, domain, item.get("name"), stamp, stamp)).lastrowid
+                conn.execute("INSERT INTO inventory_versions(object_id, snapshot_id, schema_version, redacted_json, fingerprint) "
+                             "VALUES (?,?,?,?,?)", (object_id, snap, n.SCHEMA_VERSION, n.canonical_json(item), fp))
+                record(key, object_id, "added", None, item)
+                continue
+            object_id, missing, deleted_at, old_fp, old_json = existing[key]
+            conn.execute("UPDATE inventory_objects SET last_seen_at=?, missing_scans=0, deleted_at=NULL, display_name=? WHERE id=?",
+                         (stamp, item.get("name"), object_id))
+            if deleted_at is not None:
+                record(key, object_id, "added", None, item)  # came back
+            if fp != old_fp:
+                conn.execute("INSERT INTO inventory_versions(object_id, snapshot_id, schema_version, redacted_json, fingerprint) "
+                             "VALUES (?,?,?,?,?)", (object_id, snap, n.SCHEMA_VERSION, n.canonical_json(item), fp))
+                if deleted_at is None:
+                    for change_type, before, after in classify(domain, json.loads(old_json), item):
+                        record(key, object_id, change_type, before, after)
+
+        for key, (object_id, missing, deleted_at, old_fp, old_json) in existing.items():
+            if key in seen or deleted_at is not None:
+                continue
+            if missing + 1 >= REMOVAL_CONFIRM_SCANS:
+                conn.execute("UPDATE inventory_objects SET deleted_at=?, missing_scans=? WHERE id=?", (stamp, missing + 1, object_id))
+                record(key, object_id, "removed", json.loads(old_json), None)
+            else:
+                conn.execute("UPDATE inventory_objects SET missing_scans=? WHERE id=?", (missing + 1, object_id))
+
+        if extra is not None:
+            conn.execute("INSERT INTO settings(key, value_redacted_json, updated_at) VALUES (?,?,?) "
+                         "ON CONFLICT(key) DO UPDATE SET value_redacted_json=excluded.value_redacted_json, updated_at=excluded.updated_at",
+                         (f"counts:{domain}", json.dumps(extra), stamp))
         conn.execute("COMMIT")
-        return snap
+        return changes
     except Exception:
         conn.execute("ROLLBACK")
         raise
@@ -76,25 +171,35 @@ def _store(db_path: Path, domain: str, kind: str, items: list[dict], extra_count
         conn.close()
 
 
-def _record_failure(db_path: Path, domain: str, kind: str, code: str) -> None:
+def _record_failure(db_path: Path, domain: str, reason: str, run_id: int, code: str) -> None:
     conn = db.connect(db_path)
     try:
         stamp = now_iso()
-        conn.execute("INSERT INTO snapshots(domain, kind, started_at, completed_at, status, error_code) "
-                     "VALUES (?,?,?,?,'failed',?)", (domain, kind, stamp, stamp, code))
+        conn.execute("INSERT INTO snapshots(domain, kind, started_at, completed_at, status, error_code, run_id) "
+                     "VALUES (?,?,?,?,'failed',?,?)",
+                     (domain, "manual" if reason == "manual" else ("baseline" if reason == "baseline" else "scheduled"),
+                      stamp, stamp, code, run_id))
     finally:
         conn.close()
 
 
 async def collect(transport: ReadOnlyTransport, db_path: Path, kind: str = "baseline") -> dict:
-    """Collect all domains. Returns {domain: 'completed'|'skipped'|<failure code>}."""
+    """Collect all domains. `kind` is the reason: baseline (skip finished domains), manual, scheduled.
+
+    Returns {domain: 'completed'|'skipped'|<failure code>}.
+    """
     outcome: dict[str, str] = {}
     conn = db.connect(db_path)
     try:
-        done = {d for d, *_ in DOMAINS} | {"entity"}
-        done = {d for d in done if kind == "baseline" and _baseline_done(conn, d)}
+        done = {d for d in ALL_DOMAINS if kind == "baseline" and _baseline_done(conn, d)}
     finally:
         conn.close()
+    run_id = await asyncio.to_thread(create_run, db_path, kind)
+
+    async def fail(domain: str, exc: BaseException) -> None:
+        outcome[domain] = _failure_code(exc)
+        await asyncio.to_thread(_record_failure, db_path, domain, kind, run_id, outcome[domain])
+
     try:
         async with CoreWebSocket(transport) as ws:
             for domain, command, normalizer in DOMAINS:
@@ -103,39 +208,23 @@ async def collect(transport: ReadOnlyTransport, db_path: Path, kind: str = "base
                     continue
                 try:
                     items = normalizer(await ws.command(command))
-                    await asyncio.to_thread(_store, db_path, domain, kind, items)
+                    await asyncio.to_thread(_apply, db_path, domain, kind, run_id, items)
                     outcome[domain] = "completed"
                 except Exception as exc:  # noqa: BLE001 - one domain failing must not stop the others
-                    outcome[domain] = _failure_code(exc)
-                    await asyncio.to_thread(_record_failure, db_path, domain, kind, outcome[domain])
+                    await fail(domain, exc)
             if "entity" in done:
                 outcome["entity"] = "skipped"
             else:
                 try:
                     kept, excluded = n.normalize_entities(await ws.command("config/entity_registry/list"))
-                    await asyncio.to_thread(_store, db_path, "entity", kind, kept, {"excluded_sensitive": excluded})
+                    await asyncio.to_thread(_apply, db_path, "entity", kind, run_id, kept, {"excluded_sensitive": excluded})
                     outcome["entity"] = "completed"
                 except Exception as exc:  # noqa: BLE001
-                    outcome["entity"] = _failure_code(exc)
-                    await asyncio.to_thread(_record_failure, db_path, "entity", kind, outcome["entity"])
-            try:
-                config = await ws.command("get_config")
-                info = {"version": str(config.get("version", "")), "components": len(config.get("components") or [])}
-                conn = db.connect(db_path)
-                try:
-                    conn.execute(
-                        "INSERT INTO settings(key, value_redacted_json, updated_at) VALUES ('core_info', ?, ?) "
-                        "ON CONFLICT(key) DO UPDATE SET value_redacted_json=excluded.value_redacted_json, updated_at=excluded.updated_at",
-                        (json.dumps(info), now_iso()))
-                finally:
-                    conn.close()
-            except Exception:  # noqa: BLE001 - optional enrichment
-                pass
+                    await fail("entity", exc)
     except Exception as exc:  # noqa: BLE001 - handshake failure
-        log.warning("Baseline collection could not connect: %s", type(exc).__name__)
-        code = _failure_code(exc)
-        for domain in [d for d, *_ in DOMAINS] + ["entity"]:
-            if domain not in done:
-                outcome[domain] = code
-                await asyncio.to_thread(_record_failure, db_path, domain, kind, code)
+        log.warning("Collection could not connect: %s", type(exc).__name__)
+        for domain in ALL_DOMAINS:
+            if domain not in outcome and domain not in done:
+                await fail(domain, exc)
+    await asyncio.to_thread(finish_run, db_path, run_id, outcome)
     return outcome

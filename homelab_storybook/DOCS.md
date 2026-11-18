@@ -41,6 +41,18 @@ All calls go through Ingress. Mutating calls need the header `X-Storybook-Reques
 | `GET /api/v1/inventory?kind=device` | Stored objects (`device`, `entity`, `area`, `floor`, `label`) |
 | `GET /api/v1/documents`, `GET /api/v1/documents/{id}` | Generated pages with your notes |
 | `PATCH /api/v1/documents/{id}/notes` | Save your notes (optimistic locking with `etag`) |
+| `POST /api/v1/collect` | Manual read-only rescan with change detection (once per 15 minutes, otherwise 429) |
+| `GET /api/v1/changes?cls=&review_state=` | Change journal (types: added, removed, renamed, moved_area, integration_changed, version_changed, entity_disabled, relationship_changed, modified) |
+| `PATCH /api/v1/changes/{id}/review` | `{"review_state": "confirmed"|"ignored", "comment": "..."}` |
+| `GET /api/v1/snapshots` | Successful scan runs (points in time) |
+| `GET /api/v1/diff?from_run=&to_run=` | Time travel between two runs; no history before the first scan exists |
+
+## Rescans
+
+The app subscribes to registry events (devices, entities, areas, floors, labels, core config). After 45 seconds
+without further events it scans once, at most every five minutes. A full scan also runs every 24 hours. Reconnecting
+never triggers a scan by itself, and an unchanged scan stores nothing. Entity state changes (`unavailable`) are not
+tracked, so a flapping device is not a configuration change.
 
 ## What is stored
 
@@ -50,4 +62,4 @@ excluded and only counted. Names are scanned for tokens, passwords, IP and MAC a
 
 ## Status
 
-Sprint B. See the README for what is not implemented yet.
+Sprint C. See the README for what is not implemented yet.

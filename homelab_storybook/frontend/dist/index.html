@@ -22,6 +22,10 @@
   <p><button id="run">Run onboarding</button> <button id="refresh">Refresh</button></p>
   <h2>Onboarding</h2><pre id="onboarding">-</pre>
   <h2>Capability matrix</h2><p id="coverage"></p><table id="matrix"></table>
+  <h2>Journal</h2>
+  <p><button id="rescan">Rescan now (read only, max once per 15 min)</button> <span id="rescanmsg"></span></p>
+  <p>Scan runs: <span id="runs">-</span></p>
+  <table id="changes"></table>
   <h2>Pages</h2><ul id="docs"></ul><pre id="doc"></pre>
   <!-- All URLs are relative on purpose: Ingress serves the app under a sub path. -->
   <script>
@@ -29,6 +33,7 @@
     function get(p) { return fetch(p).then(function (r) { return r.json(); }); }
     function cell(tr, text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); }
     function render() {
+      renderJournal();
       get("api/v1/health").then(function (d) { document.getElementById("status").textContent = "Backend " + d.status + ", version " + d.version; })
         .catch(function () { document.getElementById("status").textContent = "Backend not reachable"; });
       get("api/v1/onboarding").then(function (d) { document.getElementById("onboarding").textContent = JSON.stringify(d, null, 1); });
@@ -51,6 +56,34 @@
         });
       });
     }
+    function review(id, state) {
+      fetch("api/v1/changes/" + id + "/review", { method: "PATCH", headers: H, body: JSON.stringify({ review_state: state }) }).then(render);
+    }
+    function renderJournal() {
+      get("api/v1/snapshots").then(function (s) {
+        document.getElementById("runs").textContent = s.items.map(function (r) { return "#" + r.run_id + " " + r.reason + " (" + r.changes + " changes)"; }).join(", ") || "none";
+      });
+      get("api/v1/changes?limit=50").then(function (c) {
+        var t = document.getElementById("changes"); t.textContent = "";
+        c.items.forEach(function (i) {
+          var tr = document.createElement("tr");
+          cell(tr, "#" + i.run_id); cell(tr, i.type); cell(tr, i.key);
+          cell(tr, JSON.stringify(i.before) + " -> " + JSON.stringify(i.after)); cell(tr, i.review_state);
+          var td = document.createElement("td");
+          ["confirmed", "ignored"].forEach(function (st) {
+            var b = document.createElement("button"); b.textContent = st; b.onclick = function () { review(i.id, st); }; td.appendChild(b);
+          });
+          tr.appendChild(td); t.appendChild(tr);
+        });
+        if (!c.items.length) { var tr = document.createElement("tr"); cell(tr, "No changes recorded yet."); t.appendChild(tr); }
+      });
+    }
+    document.getElementById("rescan").onclick = function () {
+      var m = document.getElementById("rescanmsg"); m.textContent = "Scanning...";
+      fetch("api/v1/collect", { method: "POST", headers: H, body: "{}" }).then(function (r) {
+        return r.json().then(function (d) { m.textContent = r.ok ? "Done: " + d.changes + " change(s)" : "Refused: " + d.detail + (d.retry_after ? " (retry in " + d.retry_after + " s)" : ""); render(); });
+      });
+    };
     document.getElementById("refresh").onclick = render;
     document.getElementById("run").onclick = function () {
       document.getElementById("onboarding").textContent = "Running...";

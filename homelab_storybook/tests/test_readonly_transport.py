@@ -34,8 +34,9 @@ def test_ws_write_commands_blocked(command):
 
 
 def test_ws_read_commands_allowed():
-    for command in ("get_states", "config/device_registry/list", "subscribe_events"):
+    for command in ("get_states", "config/device_registry/list"):
         check_ws_command({"type": command})
+    check_ws_command({"type": "subscribe_events", "event_type": "entity_registry_updated"})
 
 
 def test_blocked_write_opens_no_connection(monkeypatch):

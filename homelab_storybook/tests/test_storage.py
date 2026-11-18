@@ -11,8 +11,8 @@ from storybook.storage import db  # noqa: E402
 
 def test_migrate_creates_schema_and_is_idempotent(tmp_path):
     path = tmp_path / "storybook.db"
-    assert db.migrate(path) == 2
-    assert db.migrate(path) == 2
+    assert db.migrate(path) == 3
+    assert db.migrate(path) == 3
     conn = db.connect(path)
     try:
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
@@ -56,11 +56,30 @@ def test_upgrade_from_v1_keeps_data_and_makes_backup(tmp_path, monkeypatch):
     conn.execute("INSERT INTO sources(kind, display_name) VALUES ('core_rest', 'Core REST')")
     conn.close()
     monkeypatch.setattr(db, "MIGRATIONS", full)
-    assert db.migrate(path) == 2
+    assert db.migrate(path) == 3
     assert (tmp_path / "storybook.db.bak-v1").exists()
     conn = db.connect(path)
     try:
         assert conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0] == 1
         assert conn.execute("SELECT state FROM onboarding_progress").fetchone()[0] == "new"
+    finally:
+        conn.close()
+
+
+def test_v2_baseline_becomes_first_run_in_v3(tmp_path, monkeypatch):
+    path = tmp_path / "storybook.db"
+    full = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", full[:2])
+    assert db.migrate(path) == 2
+    conn = db.connect(path)
+    conn.execute("INSERT INTO snapshots(domain, kind, started_at, completed_at, status) "
+                 "VALUES ('device','baseline','2026-01-01T00:00:00Z','2026-01-01T00:00:01Z','completed')")
+    conn.close()
+    monkeypatch.setattr(db, "MIGRATIONS", full)
+    assert db.migrate(path) == 3
+    conn = db.connect(path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM collection_runs WHERE reason='baseline'").fetchone()[0] == 1
+        assert conn.execute("SELECT run_id FROM snapshots").fetchone()[0] == 1
     finally:
         conn.close()

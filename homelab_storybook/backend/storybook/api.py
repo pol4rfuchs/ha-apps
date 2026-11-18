@@ -7,9 +7,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .engines import capability, docs as docs_engine, onboarding
+from .engines import capability, onboarding, rescan as rescan_engine
 from .storage import db
 
 router = APIRouter(prefix="/api/v1")
@@ -116,8 +117,106 @@ async def save_notes(request: Request, doc_id: int, body: NotesBody) -> dict:
 
 
 @router.post("/collect")
-async def collect(request: Request) -> dict:
-    state = await asyncio.to_thread(onboarding.get_state, _db(request))
-    if state["state"] not in ("ready", "partial_ready"):
-        raise HTTPException(409, "finish onboarding first")
-    return {"status": "not_implemented", "detail": "manual rescans with change detection arrive in Sprint C"}
+async def collect(request: Request):
+    """Manual read-only rescan with change detection (at most one per 15 minutes)."""
+    try:
+        return await rescan_engine.rescan(request.app.state.transport, _db(request), "manual")
+    except rescan_engine.RescanRefused as refusal:
+        status = {"rate_limited": 429, "already_running": 409}.get(refusal.reason, 409)
+        headers = {"Retry-After": str(refusal.retry_after)} if refusal.retry_after else None
+        return JSONResponse({"detail": refusal.reason, "retry_after": refusal.retry_after},
+                            status_code=status, headers=headers)
+
+
+def _change_row(r: tuple) -> dict:
+    return {"id": r[0], "run_id": r[1], "key": r[2], "class": r[3], "type": r[4],
+            "before": json.loads(r[5]) if r[5] else None, "after": json.loads(r[6]) if r[6] else None,
+            "first_seen_at": r[7], "review_state": r[8], "comment": r[9]}
+
+
+_CHANGE_COLS = "id, run_id, stable_key, class, type, before_json, after_json, first_seen_at, review_state, comment"
+_CLASSES = ("inventory_change", "configuration_change", "runtime_event")
+_REVIEW = ("proposed", "confirmed", "ignored")
+
+
+@router.get("/changes")
+async def changes(request: Request, cls: str | None = None, review_state: str | None = None,
+                  limit: int = 50, offset: int = 0) -> dict:
+    if (cls is not None and cls not in _CLASSES) or (review_state is not None and review_state not in _REVIEW):
+        raise HTTPException(422, "invalid filter")
+    where, args = [], []
+    if cls:
+        where.append("class=?")
+        args.append(cls)
+    if review_state:
+        where.append("review_state=?")
+        args.append(review_state)
+    clause = (" WHERE " + " AND ".join(where)) if where else ""
+    limit = max(1, min(limit, 200))
+    rows = await asyncio.to_thread(_rows, _db(request),
+                                   f"SELECT {_CHANGE_COLS} FROM changes{clause} ORDER BY id DESC LIMIT ? OFFSET ?",
+                                   (*args, limit, max(0, offset)))
+    total = (await asyncio.to_thread(_rows, _db(request), f"SELECT COUNT(*) FROM changes{clause}", tuple(args)))[0][0]
+    return {"total": total, "items": [_change_row(r) for r in rows]}
+
+
+class ReviewBody(BaseModel):
+    review_state: str
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+def _review(db_path: Path, change_id: int, state: str, comment: str | None) -> None:
+    conn = db.connect(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT 1 FROM changes WHERE id=?", (change_id,)).fetchone() is None:
+            conn.execute("ROLLBACK")
+            raise HTTPException(404, "change not found")
+        conn.execute("UPDATE changes SET review_state=?, comment=COALESCE(?, comment) WHERE id=?",
+                     (state, comment, change_id))
+        conn.execute("INSERT INTO app_audit(action, object_type, object_id, timestamp, safe_details_json) "
+                     "VALUES ('change_reviewed','change',?,?,?)",
+                     (str(change_id), capability.now_iso(), json.dumps({"state": state})))
+        conn.execute("COMMIT")
+    finally:
+        conn.close()
+
+
+@router.patch("/changes/{change_id}/review")
+async def review_change(request: Request, change_id: int, body: ReviewBody) -> dict:
+    if body.review_state not in _REVIEW:
+        raise HTTPException(422, "invalid review_state")
+    await asyncio.to_thread(_review, _db(request), change_id, body.review_state, body.comment)
+    return {"id": change_id, "review_state": body.review_state}
+
+
+@router.get("/snapshots")
+async def snapshots(request: Request, limit: int = 50) -> dict:
+    """Successful scan runs: the points in time that can be compared."""
+    rows = await asyncio.to_thread(
+        _rows, _db(request),
+        "SELECT r.id, r.reason, r.started_at, r.finished_at, r.state, "
+        "(SELECT COUNT(*) FROM changes c WHERE c.run_id=r.id) FROM collection_runs r "
+        "WHERE r.state='completed' ORDER BY r.id DESC LIMIT ?", (max(1, min(limit, 200)),))
+    return {"items": [{"run_id": r[0], "reason": r[1], "started_at": r[2], "finished_at": r[3],
+                       "state": r[4], "changes": r[5]} for r in rows]}
+
+
+@router.get("/diff")
+async def diff(request: Request, from_run: int, to_run: int) -> dict:
+    """Time travel (read only): changes recorded after `from_run` up to and including `to_run`."""
+    if from_run >= to_run:
+        raise HTTPException(422, "from_run must be older than to_run")
+    ids = await asyncio.to_thread(_rows, _db(request),
+                                  "SELECT id FROM collection_runs WHERE id IN (?, ?) AND state='completed'",
+                                  (from_run, to_run))
+    if len(ids) != 2:
+        raise HTTPException(404, "both runs must be successful scan runs")
+    rows = await asyncio.to_thread(_rows, _db(request),
+                                   f"SELECT {_CHANGE_COLS} FROM changes WHERE run_id>? AND run_id<=? ORDER BY id",
+                                   (from_run, to_run))
+    by_type: dict[str, int] = {}
+    for r in rows:
+        by_type[r[4]] = by_type.get(r[4], 0) + 1
+    return {"from_run": from_run, "to_run": to_run, "counts": by_type, "changes": [_change_row(r) for r in rows],
+            "note": "Only history since the first scan of this app is available."}

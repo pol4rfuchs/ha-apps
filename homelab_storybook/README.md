@@ -11,11 +11,14 @@
 Experimental. A single Home Assistant app that will document the installation automatically: inventory,
 generated pages, change journal and your own notes, stored locally in SQLite.
 
-**Current state: Sprint B.** The app probes what the installation allows (capability matrix), runs a
+**Current state: Sprint C.** The app probes what the installation allows (capability matrix), runs a
 resumable onboarding with a baseline snapshot of areas, floors, labels, devices and entities (sensitive entities
 excluded, secrets and network identifiers redacted), and generates system and device pages. Your own notes on a
-page are stored separately and never overwritten. There is no UI for this yet (placeholder page, API only);
-change journal, relationships, the nine UI modules, export/restore and notifications are not implemented.
+page are stored separately and never overwritten. Later scans (after registry events with a 45 s debounce, daily,
+or on demand) record typed changes in a journal with a review state, and two scan runs can be compared (time travel,
+read only). A removal is only recorded after two consecutive successful scans, and a denied source never removes
+anything. There is still no real UI (test page and API only); relationships, the nine UI modules, export/restore and
+notifications are not implemented.
 Tested in a Home Assistant test environment in Docker, not yet on real hardware.
 
 Design rules that are already enforced in code:

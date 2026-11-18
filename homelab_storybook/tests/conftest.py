@@ -1,4 +1,5 @@
 import asyncio
+import copy
 import json
 import os
 import sys
@@ -9,6 +10,7 @@ import httpx
 import pytest
 import websockets
 
+os.environ.setdefault("STORYBOOK_DISABLE_SCHEDULER", "1")
 os.environ.setdefault("APP_DATA_DIR", tempfile.mkdtemp(prefix="sb-data-"))
 os.environ.setdefault("APP_OPTIONS_PATH", os.path.join(os.environ["APP_DATA_DIR"], "options.json"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
@@ -36,6 +38,12 @@ class FakeCore:
     def __init__(self):
         self.errors: dict[str, str] = {}
         self.received: list[dict] = []
+        self.devices = copy.deepcopy(DEVICES)
+        self.entities = copy.deepcopy(ENTITIES)
+        self.areas = [{"area_id": "living", "name": "Living room", "floor_id": None},
+                      {"area_id": "kitchen", "name": "Kitchen", "floor_id": None}]
+        self.version = "2026.11.0"
+        self.subscribers: list[tuple] = []
         self.auth_ok = True
         self.server = None
         self.port = 0
@@ -52,20 +60,28 @@ class FakeCore:
             msg = json.loads(raw)
             self.received.append(msg)
             command = msg["type"]
+            if command == "subscribe_events":
+                self.subscribers.append((ws, msg["id"]))
+                await ws.send(json.dumps({"id": msg["id"], "type": "result", "success": True, "result": None}))
+                continue
             if command in self.errors:
                 reply = {"id": msg["id"], "type": "result", "success": False,
                          "error": {"code": self.errors[command], "message": "x"}}
             else:
                 result = {
-                    "get_config": {"version": "2026.11.0", "components": ["light", "person"], "location_name": "HOME-CANARY"},
-                    "config/area_registry/list": [{"area_id": "living", "name": "Living room", "floor_id": None}],
+                    "get_config": {"version": self.version, "components": ["light", "person"], "location_name": "HOME-CANARY"},
+                    "config/area_registry/list": self.areas,
                     "config/floor_registry/list": [],
                     "config/label_registry/list": [],
-                    "config/device_registry/list": DEVICES,
-                    "config/entity_registry/list": ENTITIES,
+                    "config/device_registry/list": self.devices,
+                    "config/entity_registry/list": self.entities,
                 }.get(command, [])
                 reply = {"id": msg["id"], "type": "result", "success": True, "result": result}
             await ws.send(json.dumps(reply))
+
+    async def push_event(self, event_type: str):
+        for ws, sub_id in list(self.subscribers):
+            await ws.send(json.dumps({"id": sub_id, "type": "event", "event": {"event_type": event_type, "data": {}}}))
 
     async def start(self):
         self.server = await websockets.serve(self._handler, "127.0.0.1", 0)
