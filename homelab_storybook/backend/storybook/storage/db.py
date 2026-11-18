@@ -140,6 +140,81 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "UPDATE snapshots SET run_id=(SELECT MIN(id) FROM collection_runs) WHERE status='completed' AND run_id IS NULL",
         ),
     ),
+    (
+        4,
+        (
+            "ALTER TABLE documents ADD COLUMN origin TEXT NOT NULL DEFAULT 'generated'",
+            "ALTER TABLE documents ADD COLUMN no_note_needed INTEGER NOT NULL DEFAULT 0",
+            """CREATE TABLE relationships (
+                id INTEGER PRIMARY KEY,
+                from_key TEXT NOT NULL,
+                to_key TEXT NOT NULL,
+                relation TEXT NOT NULL,
+                evidence_type TEXT NOT NULL,
+                confidence TEXT NOT NULL CHECK (confidence IN ('direct_registry','static_reference','heuristic','manual')),
+                first_seen_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL,
+                UNIQUE (from_key, to_key, relation)
+            )""",
+            "CREATE INDEX idx_rel_from ON relationships(from_key)",
+            "CREATE INDEX idx_rel_to ON relationships(to_key)",
+            """CREATE TABLE issues (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','resolved','closed')),
+                severity TEXT NOT NULL DEFAULT 'medium' CHECK (severity IN ('low','medium','high','critical')),
+                description_md TEXT NOT NULL DEFAULT '',
+                resolution_md TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                closed_at TEXT
+            )""",
+            """CREATE TABLE projects (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'idea' CHECK (status IN ('idea','active','paused','done')),
+                description_md TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE project_items (
+                id INTEGER PRIMARY KEY,
+                project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL CHECK (kind IN ('task','decision')),
+                title TEXT NOT NULL,
+                body_md TEXT NOT NULL DEFAULT '',
+                state TEXT NOT NULL DEFAULT 'todo' CHECK (state IN ('todo','doing','done')),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE links (
+                id INTEGER PRIMARY KEY,
+                source_kind TEXT NOT NULL CHECK (source_kind IN ('issue','project','document')),
+                source_id INTEGER NOT NULL,
+                target_key TEXT NOT NULL,
+                relation TEXT NOT NULL DEFAULT 'related_to_issue',
+                created_at TEXT NOT NULL,
+                UNIQUE (source_kind, source_id, target_key, relation)
+            )""",
+            """CREATE TABLE document_health (
+                id INTEGER PRIMARY KEY,
+                document_id INTEGER NOT NULL UNIQUE REFERENCES documents(id) ON DELETE CASCADE,
+                quality_score REAL NOT NULL,
+                factors_json TEXT NOT NULL,
+                computed_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE coverage_snapshots (
+                id INTEGER PRIMARY KEY,
+                collected_at TEXT NOT NULL,
+                supported INTEGER NOT NULL,
+                denied INTEGER NOT NULL,
+                unknown INTEGER NOT NULL,
+                unavailable INTEGER NOT NULL,
+                not_collected INTEGER NOT NULL,
+                score REAL
+            )""",
+        ),
+    ),
 )
 
 

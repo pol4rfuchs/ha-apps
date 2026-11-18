@@ -56,10 +56,11 @@ def generate(db_path: Path) -> dict:
             f"- Devices (stored): {len(devices)}",
             f"- Entities (stored): {len(entities)}",
             f"- Areas: {len(areas)}",
+            f"- Automations / scripts (stored): {len(_latest(conn, 'automation'))} / {len(_latest(conn, 'script'))}",
             f"- Entities excluded as sensitive (not stored): {_cell(excluded_count)}",
             "", "Source: Home Assistant WebSocket registries. Missing values mean the source did not provide them.",
         ]
-        _upsert(conn, "system", "system", "System overview", "\n".join(system), None)
+        _upsert(conn, "system", "system", "System overview", "\n".join(system), core_objects[0][0] if core_objects else None)
 
         for object_id, device in devices:
             area = areas.get(device.get("area_id") or "", {})
@@ -75,7 +76,28 @@ def generate(db_path: Path) -> dict:
                 lines.append(f"| {_cell(entity['id'])} | {_cell(entity.get('platform'))} | {_cell(entity.get('disabled_by'))} |")
             if not by_device.get(device["id"]):
                 lines.append("| not available | | |")
+            used_by = sorted({r[0] for r in conn.execute(
+                "SELECT from_key FROM relationships WHERE relation IN ('controls','triggers_from','reads_state_of') AND "
+                "(to_key=? OR to_key IN (SELECT to_key FROM relationships WHERE from_key=? AND relation='has_entity'))",
+                (f"ha:device:{device['id']}", f"ha:device:{device['id']}"))})
+            lines += ["", "## Used by automations (static references)", ""]
+            lines += [f"- {k.split(':', 2)[2]}" for k in used_by] or ["- none found (YAML automations are not readable)"]
             _upsert(conn, f"device-{device['id']}", "device", _cell(device.get("name")), "\n".join(lines), object_id)
+        for kind, label in (("automation", "Automation"), ("script", "Script")):
+            for object_id, item in _latest(conn, kind):
+                refs = item.get("refs", {})
+                lines = [f"# {_cell(item.get('name'))}", "", f"- {label} entity: {item['id']}",
+                         f"- Configuration: {_cell(item.get('config'))}"]
+                if item.get("config") == "collected":
+                    for section, title in (("trigger", "Triggers"), ("condition", "Conditions"), ("action", "Actions")):
+                        lines += ["", f"## {title} (entities)", ""] + ([f"- {e}" for e in refs.get(section, [])] or ["- none"])
+                    lines += ["", f"- Devices referenced: {len(item.get('devices', []))}",
+                              f"- Services used: {', '.join(item.get('services', [])) or 'none'}",
+                              f"- Dynamic references that could not be resolved: {item.get('unresolved', 0)}"]
+                else:
+                    lines += ["", "The configuration is not readable through the API (YAML based or not permitted). "
+                              "References are not collected, nothing is assumed."]
+                _upsert(conn, f"{kind}-{item['id']}", kind, _cell(item.get("name") or item["id"]), "\n".join(lines), object_id)
         for object_id, device in _latest(conn, "device", deleted=True):
             lines = [f"# {_cell(device.get('name'))}", "",
                      f"> Removed from Home Assistant (confirmed by repeated scans) on {_cell(device['_deleted_at'])}.",

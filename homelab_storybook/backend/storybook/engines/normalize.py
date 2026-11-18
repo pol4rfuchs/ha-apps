@@ -123,7 +123,10 @@ def normalize_entities(payload: Any) -> tuple[list[dict], int]:
         if entity_id.split(".", 1)[0] in SENSITIVE_ENTITY_DOMAINS:
             excluded += 1
             continue
+        platform = item.get("platform") or item.get("pl")
+        extra = {"unique_id": str(item["unique_id"])[:100]} if platform in ("automation", "script") and item.get("unique_id") else {}
         kept.append({
+            **extra,
             "id": entity_id,
             "platform": item.get("platform") or item.get("pl"),
             "device_id": item.get("device_id") or item.get("di"),

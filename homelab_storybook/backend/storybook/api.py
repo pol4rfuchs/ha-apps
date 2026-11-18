@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .engines import capability, onboarding, rescan as rescan_engine
+from .engines import capability, health, onboarding, rescan as rescan_engine
 from .storage import db
 
 router = APIRouter(prefix="/api/v1")
@@ -65,23 +65,36 @@ async def inventory(request: Request, kind: str, limit: int = 50, offset: int = 
 
 
 @router.get("/documents")
-async def documents(request: Request) -> dict:
-    rows = await asyncio.to_thread(_rows, _db(request),
-                                   "SELECT id, doc_type, title, slug, updated_at FROM documents ORDER BY doc_type, title")
-    return {"items": [{"id": r[0], "type": r[1], "title": r[2], "slug": r[3], "updated_at": r[4]} for r in rows]}
+async def documents(request: Request, type: str | None = None, origin: str | None = None) -> dict:
+    where, args = [], []
+    if type:
+        where.append("doc_type=?")
+        args.append(type)
+    if origin:
+        where.append("origin=?")
+        args.append(origin)
+    clause = (" WHERE " + " AND ".join(where)) if where else ""
+    rows = await asyncio.to_thread(
+        _rows, _db(request),
+        "SELECT d.id, d.doc_type, d.title, d.slug, d.updated_at, d.origin, h.quality_score FROM documents d "
+        f"LEFT JOIN document_health h ON h.document_id=d.id{clause} ORDER BY d.doc_type, d.title", tuple(args))
+    return {"items": [{"id": r[0], "type": r[1], "title": r[2], "slug": r[3], "updated_at": r[4], "origin": r[5],
+                       "quality": r[6]} for r in rows]}
 
 
 @router.get("/documents/{doc_id}")
 async def document(request: Request, doc_id: int) -> dict:
     rows = await asyncio.to_thread(
         _rows, _db(request),
-        "SELECT id, doc_type, title, slug, generated_markdown, user_markdown, generated_at, updated_at FROM documents WHERE id=?",
+        "SELECT id, doc_type, title, slug, generated_markdown, user_markdown, generated_at, updated_at, origin, no_note_needed, "
+        "(SELECT stable_key FROM inventory_objects WHERE id=documents.object_id) FROM documents WHERE id=?",
         (doc_id,))
     if not rows:
         raise HTTPException(404, "document not found")
     r = rows[0]
     return {"id": r[0], "type": r[1], "title": r[2], "slug": r[3], "generated_markdown": r[4],
-            "user_markdown": r[5], "generated_at": r[6], "updated_at": r[7], "etag": r[7]}
+            "user_markdown": r[5], "generated_at": r[6], "updated_at": r[7], "etag": r[7], "origin": r[8],
+            "no_note_needed": bool(r[9]), "object_key": r[10]}
 
 
 class NotesBody(BaseModel):
@@ -113,7 +126,9 @@ def _save_notes(db_path: Path, doc_id: int, markdown: str, etag: str) -> str:
 @router.patch("/documents/{doc_id}/notes")
 async def save_notes(request: Request, doc_id: int, body: NotesBody) -> dict:
     # Markdown is stored as plain text. The UI must render it sanitized (no raw HTML).
-    return {"etag": await asyncio.to_thread(_save_notes, _db(request), doc_id, body.user_markdown, body.etag)}
+    etag = await asyncio.to_thread(_save_notes, _db(request), doc_id, body.user_markdown, body.etag)
+    await asyncio.to_thread(health.recompute, _db(request))
+    return {"etag": etag}
 
 
 @router.post("/collect")

@@ -11,7 +11,7 @@ from pathlib import Path
 from ..collectors.core_ws import CoreWebSocket
 from ..security.allowlist import SUBSCRIBE_EVENTS, ReadOnlyTransport
 from ..storage import db
-from . import baseline, docs, onboarding
+from . import baseline, onboarding, post
 from .state import scan_lock
 
 log = logging.getLogger("storybook.rescan")
@@ -58,7 +58,7 @@ async def rescan(transport: ReadOnlyTransport, db_path: Path, reason: str = "man
         raise RescanRefused("already_running", 5)
     async with scan_lock:
         outcome = await baseline.collect(transport, db_path, reason)
-        await asyncio.to_thread(docs.generate, db_path)
+        await asyncio.to_thread(post.refresh, db_path)
     conn = db.connect(db_path)
     try:
         run_id, counts = conn.execute("SELECT id, counts_json FROM collection_runs ORDER BY id DESC LIMIT 1").fetchone()

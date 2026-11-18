@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..security.allowlist import ReadOnlyTransport
 from ..storage import db
-from . import baseline, capability, docs
+from . import baseline, capability, post
 from .state import scan_lock
 
 log = logging.getLogger("storybook.onboarding")
@@ -48,7 +48,7 @@ async def run(transport: ReadOnlyTransport, db_path: Path, privacy_ack: bool) ->
         _set_state(db_path, "collecting_baseline", "collect")
         outcome = await baseline.collect(transport, db_path, "baseline")
         _set_state(db_path, "generating_docs", "docs")
-        await asyncio.to_thread(docs.generate, db_path)
+        await asyncio.to_thread(post.refresh, db_path)
         failed = [d for d, o in outcome.items() if o not in ("completed", "skipped")]
         if failed and len(failed) == len(outcome):
             _set_state(db_path, "failed_retryable", None, "no_domain_collected")

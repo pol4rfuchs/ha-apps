@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 import asyncio
 
 from .api import router
+from .api_extra import router as extra_router
 from .engines.rescan import RescanScheduler
 from .security.allowlist import ReadOnlyTransport
 from .settings import Settings
@@ -79,6 +80,7 @@ async def health() -> dict:
 
 
 app.include_router(router)
+app.include_router(extra_router)
 
 
 if FRONTEND_DIR.is_dir():

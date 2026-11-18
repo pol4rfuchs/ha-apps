@@ -15,11 +15,12 @@ import json
 import logging
 from pathlib import Path
 
+from ..collectors.core_rest import capability_from_stats, collect_configs
 from ..collectors.core_ws import CoreWebSocket, WsAuthError, WsCommandError
 from ..security.allowlist import ReadOnlyTransport
 from ..storage import db
 from . import normalize as n
-from .capability import now_iso
+from .capability import ProbeResult, now_iso, save_probes
 
 log = logging.getLogger("storybook.scan")
 
@@ -32,7 +33,7 @@ DOMAINS = (
     ("label", "config/label_registry/list", n.normalize_labels),
     ("device", "config/device_registry/list", n.normalize_devices),
 )
-ALL_DOMAINS = tuple(d for d, *_ in DOMAINS) + ("entity",)
+ALL_DOMAINS = tuple(d for d, *_ in DOMAINS) + ("entity", "automation", "script")
 
 
 def _failure_code(exc: BaseException) -> str:
@@ -49,6 +50,13 @@ def classify(domain: str, before: dict, after: dict) -> list[tuple[str, dict, di
     """Typed changes between two normalized versions: [(type, before_fields, after_fields)]."""
     out: list[tuple[str, dict, dict]] = []
     used: set[str] = set()
+    if domain in ("automation", "script"):
+        if before.get("name") != after.get("name"):
+            out.append(("renamed", {"name": before.get("name")}, {"name": after.get("name")}))
+        rest = sorted(f for f in set(before) | set(after) if f != "name" and before.get(f) != after.get(f))
+        if rest:
+            out.append(("automation_modified", {f: before.get(f) for f in rest}, {f: after.get(f) for f in rest}))
+        return out
 
     def take(change_type: str, fields: tuple[str, ...]) -> None:
         changed = [f for f in fields if before.get(f) != after.get(f)]
@@ -183,6 +191,19 @@ def _record_failure(db_path: Path, domain: str, reason: str, run_id: int, code: 
         conn.close()
 
 
+def _previous_items(db_path: Path, domain: str) -> dict[str, dict]:
+    conn = db.connect(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT v.redacted_json FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
+            "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE o.kind=? AND o.deleted_at IS NULL",
+            (domain,)).fetchall()
+    finally:
+        conn.close()
+    items = [json.loads(r[0]) for r in rows]
+    return {i["id"]: i for i in items}
+
+
 async def collect(transport: ReadOnlyTransport, db_path: Path, kind: str = "baseline") -> dict:
     """Collect all domains. `kind` is the reason: baseline (skip finished domains), manual, scheduled.
 
@@ -214,13 +235,36 @@ async def collect(transport: ReadOnlyTransport, db_path: Path, kind: str = "base
                     await fail(domain, exc)
             if "entity" in done:
                 outcome["entity"] = "skipped"
+                for domain in ("automation", "script"):
+                    outcome.setdefault(domain, "skipped")
             else:
+                kept = None
                 try:
                     kept, excluded = n.normalize_entities(await ws.command("config/entity_registry/list"))
                     await asyncio.to_thread(_apply, db_path, "entity", kind, run_id, kept, {"excluded_sensitive": excluded})
                     outcome["entity"] = "completed"
                 except Exception as exc:  # noqa: BLE001
+                    kept = None
                     await fail("entity", exc)
+                if kept is None:  # automations and scripts come from the entity registry
+                    for domain in ("automation", "script"):
+                        if domain not in done:
+                            outcome[domain] = outcome["entity"]
+                            await asyncio.to_thread(_record_failure, db_path, domain, kind, run_id, outcome[domain])
+                else:
+                    try:
+                        previous = {**await asyncio.to_thread(_previous_items, db_path, "automation"),
+                                    **await asyncio.to_thread(_previous_items, db_path, "script")}
+                        automations, scripts, stats = await collect_configs(transport, kept, previous)
+                        status, detail = capability_from_stats(stats, len(automations))
+                        await asyncio.to_thread(save_probes, db_path, [ProbeResult("core_rest", "automation_config", status, detail)])
+                        await asyncio.to_thread(_apply, db_path, "automation", kind, run_id, automations)
+                        await asyncio.to_thread(_apply, db_path, "script", kind, run_id, scripts)
+                        outcome["automation"] = outcome["script"] = "completed"
+                    except Exception as exc:  # noqa: BLE001
+                        for domain in ("automation", "script"):
+                            outcome[domain] = _failure_code(exc)
+                            await asyncio.to_thread(_record_failure, db_path, domain, kind, run_id, outcome[domain])
     except Exception as exc:  # noqa: BLE001 - handshake failure
         log.warning("Collection could not connect: %s", type(exc).__name__)
         for domain in ALL_DOMAINS:

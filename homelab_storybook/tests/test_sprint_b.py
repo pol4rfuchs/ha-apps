@@ -90,7 +90,7 @@ def test_baseline_is_idempotent_and_redacted(db_path, run):
     first, second = run(with_core(go))
     assert set(first.values()) == {"completed"}
     assert set(second.values()) == {"skipped"}
-    assert scalar(db_path, "SELECT COUNT(*) FROM snapshots WHERE kind='baseline' AND status='completed'") == 6
+    assert scalar(db_path, "SELECT COUNT(*) FROM snapshots WHERE kind='baseline' AND status='completed'") == 8
     assert scalar(db_path, "SELECT COUNT(*) FROM changes") == 0
     # sensitive entities are excluded and only counted
     assert scalar(db_path, "SELECT COUNT(*) FROM inventory_objects WHERE kind='entity'") == 1
@@ -156,7 +156,7 @@ def test_onboarding_flow_and_resume(db_path, run):
     assert needs_ack["failure_code"] == "privacy_ack_required"
     assert done["state"] == "ready"
     assert again["state"] == "ready"
-    assert scalar(db_path, "SELECT COUNT(*) FROM snapshots WHERE kind='baseline' AND status='completed'") == 6
+    assert scalar(db_path, "SELECT COUNT(*) FROM snapshots WHERE kind='baseline' AND status='completed'") == 8
     assert scalar(db_path, "SELECT COUNT(*) FROM documents") == 3
 
 

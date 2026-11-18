@@ -8,11 +8,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from storybook.storage import db  # noqa: E402
 
+LATEST = db.MIGRATIONS[-1][0]
+
 
 def test_migrate_creates_schema_and_is_idempotent(tmp_path):
     path = tmp_path / "storybook.db"
-    assert db.migrate(path) == 3
-    assert db.migrate(path) == 3
+    assert db.migrate(path) == LATEST
+    assert db.migrate(path) == LATEST
     conn = db.connect(path)
     try:
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
@@ -56,7 +58,7 @@ def test_upgrade_from_v1_keeps_data_and_makes_backup(tmp_path, monkeypatch):
     conn.execute("INSERT INTO sources(kind, display_name) VALUES ('core_rest', 'Core REST')")
     conn.close()
     monkeypatch.setattr(db, "MIGRATIONS", full)
-    assert db.migrate(path) == 3
+    assert db.migrate(path) == LATEST
     assert (tmp_path / "storybook.db.bak-v1").exists()
     conn = db.connect(path)
     try:
@@ -76,7 +78,7 @@ def test_v2_baseline_becomes_first_run_in_v3(tmp_path, monkeypatch):
                  "VALUES ('device','baseline','2026-01-01T00:00:00Z','2026-01-01T00:00:01Z','completed')")
     conn.close()
     monkeypatch.setattr(db, "MIGRATIONS", full)
-    assert db.migrate(path) == 3
+    assert db.migrate(path) == LATEST
     conn = db.connect(path)
     try:
         assert conn.execute("SELECT COUNT(*) FROM collection_runs WHERE reason='baseline'").fetchone()[0] == 1
