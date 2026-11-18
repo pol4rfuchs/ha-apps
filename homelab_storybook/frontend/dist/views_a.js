@@ -1,0 +1,251 @@
+// Modules 1-5: overview, network, devices & integrations, automations, apps & services (+ health, object detail).
+import { api, button, banner, chip, empty, field, fmtTime, get, h, kindOf, objectLink, pager, qs, select, table, t, toast, tone } from "./lib.js";
+
+const PAGE = 25;
+
+// ---------------------------------------------------------------- shared pieces
+function percent(value) { return value === null || value === undefined ? "-" : Math.round(value) + " %"; }
+
+async function capabilityMap() {
+  const report = await get("capabilities/report");
+  const map = {};
+  for (const c of report.capabilities) map[c.source + "/" + c.capability] = c;
+  return { report, map };
+}
+
+function capabilityLine(entry, labelKey) {
+  if (!entry) return h("p", {}, h("strong", {}, t(labelKey)), " ", chip("not_collected"));
+  return h("p", {}, h("strong", {}, t(labelKey)), " ", chip(entry.status), " ", h("span", { class: "muted small" }, fmtTime(entry.checked_at)));
+}
+
+function pagesList(items, emptyKey) {
+  if (!items.length) return empty(t(emptyKey));
+  return table([
+    { label: t("col.title"), render: (d) => h("a", { href: "#/doc?id=" + d.id }, d.title) },
+    { label: t("col.updated"), render: (d) => fmtTime(d.updated_at) },
+  ], items);
+}
+
+export function newPageForm(docType, onCreated) {
+  const title = h("input", { type: "text", maxlength: 200 });
+  const body = h("textarea", { "aria-label": t("doc.notes") });
+  const form = h("details", { class: "card" }, h("summary", {}, t("page.new")),
+    field(t("col.title"), title), field(t("doc.notes"), body, t("doc.markdown_hint")),
+    h("div", { class: "row" }, button(t("common.create"), async () => {
+      if (!title.value.trim()) { toast(t("common.title_required")); return; }
+      try {
+        const page = await api("POST", "pages", { doc_type: docType, title: title.value.trim(), user_markdown: body.value });
+        toast(t("common.created"));
+        location.hash = "#/doc?id=" + page.id;
+        if (onCreated) onCreated();
+      } catch (e) { toast(t("common.error_net")); }
+    }, "primary")));
+  return form;
+}
+
+// ---------------------------------------------------------------- 1. overview
+function onboardingCard(onboarding, refresh) {
+  const ack = h("input", { type: "checkbox" });
+  const message = h("div", { role: "status" });
+  const run = button(t("onboarding.run"), async () => {
+    run.disabled = true; message.textContent = t("onboarding.running");
+    try {
+      const result = await api("POST", "onboarding/advance", { privacy_ack: ack.checked });
+      if (result.failure_code === "privacy_ack_required") message.textContent = t("onboarding.ack_required");
+      else if (result.failure_code === "already_running") message.textContent = t("onboarding.already_running");
+      else { toast(t("onboarding.done", { state: t("onboarding.state." + result.state) })); refresh(); return; }
+    } catch (e) { message.textContent = t("common.error_net"); }
+    run.disabled = false;
+  }, "primary");
+  return h("section", { class: "card stack" }, h("h2", {}, t("onboarding.title")),
+    h("p", {}, t("onboarding.intro")),
+    h("ul", {}, ["onboarding.p1", "onboarding.p2", "onboarding.p3", "onboarding.p4"].map((k) => h("li", {}, t(k)))),
+    h("p", {}, t("onboarding.state_now"), " ", tone("info", t("onboarding.state." + onboarding.state))),
+    h("label", { class: "inline" }, ack, t("onboarding.ack")), h("div", { class: "row" }, run), message);
+}
+
+export async function overview(ctx) {
+  const [o, findings] = await Promise.all([get("system/overview"), get("health/documentation/findings?limit=5")]);
+  const root = h("div", { class: "stack" }, h("h1", {}, t("nav.overview")));
+  const st = o.onboarding.state;
+  if (st !== "ready" && st !== "partial_ready") root.append(onboardingCard(o.onboarding, ctx.refresh));
+  else if (st === "partial_ready") root.append(banner(t("onboarding.partial", { domains: o.onboarding.failure_code || "" }), "warn"));
+  const cov = o.health.coverage, q = o.health.quality;
+  const quality = h("div", { class: "card" }, h("h3", {}, t("health.quality")), h("div", { class: "big" }, percent(q.percent)),
+    h("p", { class: "muted small" }, t("health.n_objects", { n: q.n })),
+    Object.entries(q.by_kind).map(([k, v]) => h("div", { class: "small" }, t("kind." + k) + ": " + percent(v.percent) + " (" + v.n + ")")),
+    h("p", { class: "muted small" }, t("health.quality_note")));
+  const coverage = h("div", { class: "card" }, h("h3", {}, t("health.coverage")), h("div", { class: "big" }, percent(cov.percent)),
+    h("div", { class: "bar", role: "img", "aria-label": percent(cov.percent) }, h("span", { style: "width:" + (cov.percent || 0) + "%" })),
+    h("p", { class: "row" }, Object.entries(cov.counts).map(([s, n]) => h("span", {}, chip(s), " ", n))),
+    h("p", { class: "muted small" }, t("health.coverage_note")));
+  const system = h("div", { class: "card" }, h("h3", {}, t("overview.system")),
+    h("p", {}, t("overview.core"), ": ", h("strong", {}, o.core_version || t("common.not_collected"))),
+    h("p", {}, t("overview.own_app"), ": ", chip(o.own_app.status), " ", o.own_app.version ? "v" + o.own_app.version : ""),
+    h("p", {}, t("overview.reviews"), ": ", h("a", { href: "#/journal?state=proposed" }, String(o.health.unreviewed_changes))));
+  root.append(h("div", { class: "grid" }, coverage, quality, system),
+    h("p", {}, h("a", { href: "#/health" }, t("health.details"))));
+  root.append(h("h2", {}, t("overview.findings")));
+  root.append(findings.items.length ? findingsList(findings.items) : empty(t("overview.no_findings")));
+  root.append(h("h2", {}, t("overview.recent")));
+  root.append(o.recent_changes.length ? table([
+    { label: t("col.type"), render: (c) => tone("info", t("change." + c.type)) },
+    { label: t("col.object"), render: (c) => objectLink(c.key) },
+    { label: t("col.when"), render: (c) => fmtTime(c.at) },
+  ], o.recent_changes) : empty(t("journal.none")));
+  root.append(h("h2", {}, t("overview.runs")));
+  root.append(table([
+    { label: "#", render: (r) => String(r.run_id) },
+    { label: t("col.reason"), render: (r) => t("reason." + r.reason) },
+    { label: t("col.state"), render: (r) => chip(r.state === "completed" ? "supported" : "unavailable", r.state) },
+    { label: t("col.when"), render: (r) => fmtTime(r.started_at) },
+  ], o.runs) || empty(t("overview.no_runs")));
+  return root;
+}
+
+function findingsList(items) {
+  return table([
+    { label: t("col.severity"), render: (f) => tone(f.severity === "warning" ? "warn" : "info", t("severity." + f.severity)) },
+    { label: t("col.rule"), render: (f) => t("rule." + f.rule) },
+    { label: t("col.finding"), render: (f) => f.object_key ? h("span", {}, objectLink(f.object_key, f.title)) : f.title },
+    { label: t("col.evidence"), render: (f) => h("code", {}, JSON.stringify(f.evidence).slice(0, 160)) },
+  ], items);
+}
+
+export async function healthView(ctx) {
+  const sev = ctx.query.severity || "";
+  const offset = Number(ctx.query.offset || 0);
+  const [summary, findings] = await Promise.all([get("health/documentation"), get("health/documentation/findings" + qs({ severity: sev, offset, limit: PAGE }))]);
+  const root = h("div", { class: "stack" }, h("h1", {}, t("health.title")), h("p", { class: "muted" }, t("health.intro")));
+  root.append(h("div", { class: "grid" },
+    h("div", { class: "card" }, h("h3", {}, t("health.coverage")), h("div", { class: "big" }, percent(summary.coverage.percent)), h("p", { class: "muted small" }, summary.coverage.note)),
+    h("div", { class: "card" }, h("h3", {}, t("health.quality")), h("div", { class: "big" }, percent(summary.quality.percent)), h("p", { class: "muted small" }, t("health.n_objects", { n: summary.quality.n }) + " " + summary.quality.note))));
+  root.append(h("h2", {}, t("health.factors")), table([
+    { label: t("col.factor"), render: (f) => t("factor." + f.id) },
+    { label: t("col.weight"), render: (f) => String(f.weight) },
+    { label: t("col.description"), render: (f) => f.description },
+  ], summary.factors));
+  root.append(h("h2", {}, t("overview.findings")),
+    h("div", { class: "row" }, h("label", { class: "inline" }, t("col.severity"), select([["", t("common.all")], ["warning", t("severity.warning")], ["info", t("severity.info")]], sev, (v) => { location.hash = "#/health" + qs({ severity: v }); }))));
+  root.append(findings.items.length ? findingsList(findings.items) : empty(t("overview.no_findings")),
+    pager(findings.total, offset, PAGE, (o) => { location.hash = "#/health" + qs({ severity: sev, offset: o }); }));
+  return root;
+}
+
+// ---------------------------------------------------------------- 2. network
+export async function network(ctx) {
+  const { map } = await capabilityMap();
+  const pages = await get("documents?type=network&origin=manual");
+  const info = map["supervisor/network_info"];
+  return h("div", { class: "stack" }, h("h1", {}, t("nav.network")), h("p", { class: "muted" }, t("network.intro")),
+    h("section", { class: "card" }, h("h2", {}, t("network.sources")), capabilityLine(info, "network.haos"),
+      banner(info && info.status === "supported" ? t("network.supported_note") : t("network.denied_note"), info && info.status === "supported" ? "" : "warn"),
+      h("p", { class: "muted small" }, t("network.no_scan"))),
+    h("h2", {}, t("network.book")), pagesList(pages.items, "network.empty"), newPageForm("network"));
+}
+
+// ---------------------------------------------------------------- 3. devices & integrations
+const TABS = ["devices", "entities", "areas", "integrations"];
+function tabs(active) {
+  return h("div", { class: "tabs", role: "navigation", "aria-label": t("devices.tabs") }, TABS.map((tab) =>
+    h("a", { href: "#/devices?tab=" + tab, "aria-current": tab === active ? "page" : null }, t("tab." + tab))));
+}
+
+export async function devices(ctx) {
+  const tab = TABS.includes(ctx.query.tab) ? ctx.query.tab : "devices";
+  const root = h("div", { class: "stack" }, h("h1", {}, t("nav.devices")), tabs(tab));
+  if (tab === "integrations") {
+    const s = await get("inventory/summary");
+    root.append(h("p", { class: "muted" }, t("devices.excluded", { n: s.entities_excluded_as_sensitive === null ? "-" : s.entities_excluded_as_sensitive })),
+      table([{ label: t("col.integration"), render: (i) => i.name }, { label: t("col.entities"), render: (i) => String(i.entities) }], s.integrations) || empty(t("common.none")));
+    return root;
+  }
+  if (tab === "areas") {
+    const [areas, floors] = await Promise.all([get("inventory?kind=area&limit=200"), get("inventory?kind=floor&limit=200")]);
+    const floorName = Object.fromEntries(floors.items.map((f) => [f.data.id, f.data.name]));
+    root.append(h("h2", {}, t("tab.areas")), table([
+      { label: t("col.name"), render: (a) => objectLink(a.key, a.data.name) },
+      { label: t("col.floor"), render: (a) => floorName[a.data.floor_id] || t("common.not_collected") },
+    ], areas.items) || empty(t("common.none")), h("h2", {}, t("devices.floors")),
+      table([{ label: t("col.name"), render: (f) => f.data.name }, { label: t("col.level"), render: (f) => String(f.data.level ?? "") }], floors.items) || empty(t("common.none")));
+    return root;
+  }
+  const kind = tab === "devices" ? "device" : "entity";
+  const q = ctx.query.q || "", offset = Number(ctx.query.offset || 0);
+  const [list, areas] = await Promise.all([get("inventory" + qs({ kind, q, limit: PAGE, offset })), get("inventory?kind=area&limit=200")]);
+  const areaName = Object.fromEntries(areas.items.map((a) => [a.data.id, a.data.name]));
+  const search = h("input", { type: "text", value: q, "aria-label": t("common.filter"), placeholder: t("common.filter") });
+  search.addEventListener("keydown", (e) => { if (e.key === "Enter") location.hash = "#/devices" + qs({ tab, q: search.value }); });
+  root.append(h("div", { class: "row" }, search, button(t("common.filter"), () => { location.hash = "#/devices" + qs({ tab, q: search.value }); })));
+  const columns = kind === "device" ? [
+    { label: t("col.name"), render: (d) => objectLink(d.key, d.data.name || d.key) },
+    { label: t("col.maker"), render: (d) => [d.data.manufacturer, d.data.model].filter(Boolean).join(" / ") || t("common.not_collected") },
+    { label: t("col.area"), render: (d) => areaName[d.data.area_id] || t("common.not_collected") },
+  ] : [
+    { label: t("col.entity"), render: (d) => objectLink(d.key, d.data.id) },
+    { label: t("col.name"), render: (d) => d.data.name || "" },
+    { label: t("col.integration"), render: (d) => d.data.platform || "" },
+    { label: t("col.state"), render: (d) => d.data.disabled_by ? tone("warn", t("common.disabled")) : "" },
+  ];
+  root.append(table(columns, list.items) || empty(t("common.none")), pager(list.total, offset, PAGE, (o) => { location.hash = "#/devices" + qs({ tab, q, offset: o }); }));
+  return root;
+}
+
+export async function objectView(ctx) {
+  const key = ctx.query.key;
+  if (!key) return empty(t("common.none"));
+  const [obj, rel, impact] = await Promise.all([get("object" + qs({ key })), get("relations" + qs({ key })), get("impact" + qs({ key }))]);
+  const root = h("div", { class: "stack" }, h("h1", {}, obj.name || key), h("p", {}, tone("neutral", t("kind." + obj.kind)), " ", h("code", {}, key)));
+  if (obj.deleted_at) root.append(banner(t("object.removed", { when: fmtTime(obj.deleted_at) }), "warn"));
+  root.append(h("p", { class: "muted small" }, t("object.seen", { first: fmtTime(obj.first_seen_at), last: fmtTime(obj.last_seen_at) })));
+  if (obj.document_id) root.append(h("p", {}, h("a", { class: "btn", href: "#/doc?id=" + obj.document_id }, t("object.page"))));
+  root.append(h("h2", {}, t("object.data")), table([{ label: t("col.field"), render: (r) => r[0] }, { label: t("col.value"), render: (r) => h("code", {}, typeof r[1] === "object" ? JSON.stringify(r[1]) : String(r[1] ?? "")) }],
+    Object.entries(obj.data)) || empty(t("common.none")));
+  const rows = [...rel.outgoing.map((e) => ({ e, other: e.to, dir: "out" })), ...rel.incoming.map((e) => ({ e, other: e.from, dir: "in" }))];
+  root.append(h("h2", {}, t("object.relations")), table([
+    { label: t("col.relation"), render: (r) => (r.dir === "out" ? "→ " : "← ") + t("relation." + r.e.relation) },
+    { label: t("col.object"), render: (r) => r.other.startsWith("ha:integration:") ? r.other.replace("ha:integration:", "") : objectLink(r.other) },
+    { label: t("col.confidence"), render: (r) => tone(r.e.confidence === "direct_registry" ? "ok" : "info", t("confidence." + r.e.confidence)) },
+  ], rows) || empty(t("object.no_relations")));
+  root.append(h("h2", {}, t("object.impact")), h("p", { class: "muted small" }, t("object.impact_note")));
+  root.append(table([
+    { label: t("col.object"), render: (a) => objectLink(a.key) },
+    { label: t("col.relation"), render: (a) => t(a.direction === "uses_this" ? "impact.uses" : "impact.used") + " (" + t("relation." + a.relation) + ")" },
+    { label: t("col.confidence"), render: (a) => t("confidence." + a.confidence) },
+  ], impact.affected) || empty(t("object.no_impact")));
+  if (impact.unverified_automations) root.append(banner(t("object.unverified", { n: impact.unverified_automations }), "warn"));
+  if (rel.links.length) root.append(h("h2", {}, t("object.linked")), h("ul", {}, rel.links.map((l) => h("li", {}, h("a", { href: "#/" + (l.source_kind === "issue" ? "issue" : l.source_kind === "project" ? "project" : "doc") + "?id=" + l.source_id }, t("kind." + l.source_kind) + " #" + l.source_id)))));
+  root.append(h("div", { class: "row" }, h("a", { class: "btn", href: "#/issues" + qs({ object: key }) }, t("object.new_issue"))));
+  return root;
+}
+
+// ---------------------------------------------------------------- 4. automations
+export async function automations(ctx) {
+  const { map } = await capabilityMap();
+  const [a, s] = await Promise.all([get("inventory?kind=automation&limit=200"), get("inventory?kind=script&limit=200")]);
+  const items = [...a.items, ...s.items].sort((x, y) => (x.name || "").localeCompare(y.name || ""));
+  const cap = map["core_rest/automation_config"];
+  const root = h("div", { class: "stack" }, h("h1", {}, t("nav.automations")), h("p", { class: "muted" }, t("auto.intro")), capabilityLine(cap, "auto.config_api"));
+  if (!cap || cap.status !== "supported") root.append(banner(t("auto.partial_note"), "warn"));
+  const configChip = (c) => c === "collected" ? tone("ok", t("auto.cfg.collected")) : c === "permission_denied" ? tone("bad", t("auto.cfg.permission_denied")) : tone("neutral", t("auto.cfg." + c));
+  root.append(table([
+    { label: t("col.name"), render: (i) => objectLink(i.key, i.name || i.data.id) },
+    { label: t("col.type"), render: (i) => t("kind." + kindOf(i.key)) },
+    { label: t("col.config"), render: (i) => configChip(i.data.config) },
+    { label: t("col.refs"), render: (i) => i.data.config === "collected" ? String(new Set([...i.data.refs.trigger, ...i.data.refs.condition, ...i.data.refs.action]).size) : t("common.not_collected") },
+    { label: t("col.unresolved"), render: (i) => i.data.config === "collected" ? (i.data.unresolved ? tone("warn", String(i.data.unresolved)) : "0") : "" },
+  ], items) || empty(t("auto.none")));
+  return root;
+}
+
+// ---------------------------------------------------------------- 5. apps & services
+export async function apps(ctx) {
+  const [o, { map }, pages] = await Promise.all([get("system/overview"), capabilityMap(), get("documents?type=app&origin=manual")]);
+  const list = map["supervisor/app_list"];
+  return h("div", { class: "stack" }, h("h1", {}, t("nav.apps")), h("p", { class: "muted" }, t("apps.intro")),
+    h("section", { class: "card" }, h("h2", {}, t("apps.own")),
+      h("p", {}, chip(o.own_app.status), " ", o.own_app.name ? h("strong", {}, o.own_app.name) : "", " ", o.own_app.version ? "v" + o.own_app.version : "", " ", o.own_app.state ? tone("neutral", o.own_app.state) : "")),
+    h("section", { class: "card" }, h("h2", {}, t("apps.installed")), capabilityLine(list, "apps.list"),
+      banner(list && list.status === "supported" ? t("apps.list_supported") : t("apps.list_denied"), list && list.status === "supported" ? "" : "warn")),
+    h("h2", {}, t("apps.cards")), pagesList(pages.items, "apps.empty"), newPageForm("app"));
+}

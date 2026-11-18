@@ -78,6 +78,20 @@ async def health_findings(request: Request, severity: str | None = None, limit: 
     return {"total": len(items), "items": items[max(0, offset):max(0, offset) + limit]}
 
 
+@router.get("/object")
+async def get_object(request: Request, key: str) -> dict:
+    row = await asyncio.to_thread(
+        _run, _db(request),
+        "SELECT o.kind, o.display_name, o.first_seen_at, o.last_seen_at, o.deleted_at, v.redacted_json, "
+        "(SELECT id FROM documents WHERE object_id=o.id AND origin='generated' LIMIT 1) FROM inventory_objects o "
+        "JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
+        "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE o.stable_key=?", (key,), True)
+    if row is None:
+        raise HTTPException(404, "object not found")
+    return {"key": key, "kind": row[0], "name": row[1], "first_seen_at": row[2], "last_seen_at": row[3],
+            "deleted_at": row[4], "data": json.loads(row[5]), "document_id": row[6]}
+
+
 @router.get("/relations")
 async def get_relations(request: Request, key: str) -> dict:
     return await asyncio.to_thread(relations.relations_of, _db(request), key)

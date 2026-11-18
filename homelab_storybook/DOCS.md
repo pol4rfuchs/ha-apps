@@ -29,9 +29,9 @@ All data lives in `/data/storybook.db` (SQLite, WAL). The app uses `backup: cold
 before copying `/data`, so the database is consistent. Before a schema migration the old database is copied
 next to it as `storybook.db.bak-v<N>`.
 
-## API (Sprint B, no UI yet)
+## API
 
-All calls go through Ingress. Mutating calls need the header `X-Storybook-Request: 1`.
+The UI uses these routes; all calls go through Ingress. Mutating calls need the header `X-Storybook-Request: 1`.
 
 | Route | Purpose |
 |---|---|
@@ -54,6 +54,20 @@ without further events it scans once, at most every five minutes. A full scan al
 never triggers a scan by itself, and an unchanged scan stores nothing. Entity state changes (`unavailable`) are not
 tracked, so a flapping device is not a configuration change.
 
+## Automations and scripts
+
+Automations and scripts come from the entity registry. Their references (entities, devices, areas, services) are only
+extracted where Home Assistant lets the app read their configuration, which is the case for items created in the UI.
+Items defined in YAML (packages, `automations.yaml` without UI) are listed without references and are never reported as
+unaffected by an impact check. The raw configuration is never stored; templates are scanned, not executed.
+
+## Documentation health
+
+Discovery coverage and documentation quality are two separate numbers. Coverage counts supported sources among all
+probed ones (denied sources stay in the count). Quality scores each documented object from 0 to 100 with fixed weights:
+identity and source 25, fresh data 25, metadata 20, relationships 15 (only where they apply), your note 15 (or "needs no
+note"). The overview always shows how many objects the quality number is based on.
+
 ## What is stored
 
 Only allowlisted registry fields. Serial numbers, MAC addresses, identifiers and the Home Assistant location are not
@@ -62,4 +76,4 @@ excluded and only counted. Names are scanned for tokens, passwords, IP and MAC a
 
 ## Status
 
-Sprint C. See the README for what is not implemented yet.
+Sprint D. See the README for what is not implemented yet.

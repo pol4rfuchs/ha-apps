@@ -69,7 +69,7 @@ async def guard(request: Request, call_next):
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-        "script-src 'self' 'unsafe-inline'; frame-ancestors 'self'"
+        "script-src 'self'; frame-ancestors 'self'"
     )
     return response
 

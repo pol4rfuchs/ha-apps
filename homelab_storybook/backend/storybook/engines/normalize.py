@@ -9,7 +9,9 @@ import json
 import re
 from typing import Any
 
-SCHEMA_VERSION = 1
+# Bump when the stored shape of an object changes. Older versions are then refreshed silently:
+# a schema migration is an internal step and must not appear in the change journal.
+SCHEMA_VERSION = 2
 
 # Entities of these domains are excluded by default (privacy profile "restricted").
 SENSITIVE_ENTITY_DOMAINS = frozenset({"person", "device_tracker", "camera", "alarm_control_panel", "lock", "geo_location"})

@@ -116,7 +116,7 @@ def _apply(db_path: Path, domain: str, reason: str, run_id: int, items: list[dic
 
         existing = {}
         for row in conn.execute(
-                "SELECT o.stable_key, o.id, o.missing_scans, o.deleted_at, v.fingerprint, v.redacted_json "
+                "SELECT o.stable_key, o.id, o.missing_scans, o.deleted_at, v.fingerprint, v.redacted_json, v.schema_version "
                 "FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
                 "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE o.kind=?", (domain,)):
             existing[row[0]] = row[1:]
@@ -145,7 +145,7 @@ def _apply(db_path: Path, domain: str, reason: str, run_id: int, items: list[dic
                              "VALUES (?,?,?,?,?)", (object_id, snap, n.SCHEMA_VERSION, n.canonical_json(item), fp))
                 record(key, object_id, "added", None, item)
                 continue
-            object_id, missing, deleted_at, old_fp, old_json = existing[key]
+            object_id, missing, deleted_at, old_fp, old_json, old_schema = existing[key]
             conn.execute("UPDATE inventory_objects SET last_seen_at=?, missing_scans=0, deleted_at=NULL, display_name=? WHERE id=?",
                          (stamp, item.get("name"), object_id))
             if deleted_at is not None:
@@ -153,11 +153,11 @@ def _apply(db_path: Path, domain: str, reason: str, run_id: int, items: list[dic
             if fp != old_fp:
                 conn.execute("INSERT INTO inventory_versions(object_id, snapshot_id, schema_version, redacted_json, fingerprint) "
                              "VALUES (?,?,?,?,?)", (object_id, snap, n.SCHEMA_VERSION, n.canonical_json(item), fp))
-                if deleted_at is None:
+                if deleted_at is None and old_schema == n.SCHEMA_VERSION:
                     for change_type, before, after in classify(domain, json.loads(old_json), item):
                         record(key, object_id, change_type, before, after)
 
-        for key, (object_id, missing, deleted_at, old_fp, old_json) in existing.items():
+        for key, (object_id, missing, deleted_at, old_fp, old_json, old_schema) in existing.items():
             if key in seen or deleted_at is not None:
                 continue
             if missing + 1 >= REMOVAL_CONFIRM_SCANS:

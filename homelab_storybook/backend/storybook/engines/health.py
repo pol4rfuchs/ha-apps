@@ -175,7 +175,7 @@ def findings(db_path: Path) -> list[dict]:
                               ("person", "device_tracker", "camera", "alarm_control_panel", "lock", "geo_location")})
             if missing or item.get("unresolved"):
                 out.append({"rule": "unresolved_dependency", "severity": "warning", "object_key": key,
-                            "title": f"{item.get('name') or key}: unresolved references",
+                            "title": f"{item.get('name') or key}: references not in the entity registry, or dynamic templates",
                             "evidence": {"missing_entities": missing[:20], "unresolved_templates": item.get("unresolved", 0)}})
         proposed = conn.execute("SELECT COUNT(*) FROM changes WHERE review_state='proposed'").fetchone()[0]
         if proposed:

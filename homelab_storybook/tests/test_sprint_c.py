@@ -237,3 +237,24 @@ def test_rescan_before_onboarding_is_refused(db_path, run):
             await core.stop()
 
     assert run(go()) == "onboarding_incomplete"
+
+
+def test_schema_upgrade_is_not_a_user_change(db_path, run):
+    async def scenario(core, transport):
+        # pretend everything was stored by an older app version with a different shape
+        conn = db.connect(db_path)
+        conn.execute("UPDATE inventory_versions SET schema_version=1, fingerprint='old-shape'")
+        conn.close()
+        await rescan.rescan(transport, db_path, "manual", min_interval=0)
+        silent = q(db_path, "SELECT COUNT(*) FROM changes")[0][0]
+        core.devices[0]["name_by_user"] = "Real rename"
+        await rescan.rescan(transport, db_path, "manual", min_interval=0)
+        return silent
+
+    silent = run(session(db_path, scenario))
+    assert silent == 0  # refreshing the stored shape is internal
+    assert q(db_path, "SELECT type FROM changes") == [("renamed",)]  # real changes are still found afterwards
+    # the newest version of every object has the current shape; older ones stay as history
+    stale_latest = q(db_path, "SELECT COUNT(*) FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
+                              "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE v.schema_version != 2")
+    assert stale_latest == [(0,)]

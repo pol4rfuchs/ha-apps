@@ -50,17 +50,20 @@ def _rows(db_path: Path, sql: str, args: tuple = ()) -> list[tuple]:
 
 
 @router.get("/inventory")
-async def inventory(request: Request, kind: str, limit: int = 50, offset: int = 0) -> dict:
+async def inventory(request: Request, kind: str, q: str | None = None, limit: int = 50, offset: int = 0) -> dict:
     limit = max(1, min(limit, 200))
+    like = "%" + (q or "").replace("%", "").replace("_", "").strip()[:100] + "%"
     rows = await asyncio.to_thread(
         _rows, _db(request),
         "SELECT o.stable_key, o.display_name, v.redacted_json FROM inventory_objects o "
         "JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
         "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) "
-        "WHERE o.kind=? AND o.deleted_at IS NULL ORDER BY o.display_name, o.stable_key LIMIT ? OFFSET ?",
-        (kind, limit, max(0, offset)))
+        "WHERE o.kind=? AND o.deleted_at IS NULL AND (o.display_name LIKE ? OR o.stable_key LIKE ?) "
+        "ORDER BY o.display_name, o.stable_key LIMIT ? OFFSET ?",
+        (kind, like, like, limit, max(0, offset)))
     total = (await asyncio.to_thread(_rows, _db(request),
-             "SELECT COUNT(*) FROM inventory_objects WHERE kind=? AND deleted_at IS NULL", (kind,)))[0][0]
+             "SELECT COUNT(*) FROM inventory_objects WHERE kind=? AND deleted_at IS NULL AND (display_name LIKE ? OR stable_key LIKE ?)",
+             (kind, like, like)))[0][0]
     return {"total": total, "items": [{"key": r[0], "name": r[1], "data": json.loads(r[2])} for r in rows]}
 
 
