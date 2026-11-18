@@ -130,6 +130,16 @@
       "include-component-in-tag": true,
       "tag-separator": "-",
       "prerelease": true
+    },
+    "homelab_storybook": {
+      "release-type": "simple",
+      "component": "homelab_storybook",
+      "include-component-in-tag": true,
+      "tag-separator": "-",
+      "prerelease": true,
+      "extra-files": [
+        "backend/storybook/version.py"
+      ]
     }
   }
 }

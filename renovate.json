@@ -112,6 +112,12 @@
     },
     {
       "matchFileNames": [
+        "homelab_storybook/**"
+      ],
+      "semanticCommitScope": "homelab_storybook"
+    },
+    {
+      "matchFileNames": [
         "vaultwarden/**"
       ],
       "semanticCommitScope": "vaultwarden"

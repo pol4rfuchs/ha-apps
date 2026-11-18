@@ -1,0 +1,7 @@
+---
+configuration:
+  log_level:
+    name: Log level
+    description: Verbosity of the app log and of the web server (DEBUG, INFO, WARNING, ERROR).
+network:
+  8600/tcp: Not used. The UI is only reachable through Home Assistant Ingress.

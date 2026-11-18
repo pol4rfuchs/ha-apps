@@ -52,6 +52,7 @@ jobs:
           - cortendesk
           - netbox
           - linkwarden
+          - homelab_storybook
     steps:
       - name: Delete old untagged versions
         continue-on-error: true

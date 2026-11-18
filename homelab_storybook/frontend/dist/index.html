@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeLab Storybook</title>
+</head>
+<body>
+  <h1>HomeLab Storybook</h1>
+  <p>Foundation build (Sprint A). The UI modules follow in later sprints.</p>
+  <p id="status">Checking backend...</p>
+  <!-- Relative URL on purpose: Ingress serves the app under a sub path. -->
+  <script>
+    fetch("api/v1/health").then(function (r) { return r.json(); })
+      .then(function (d) { document.getElementById("status").textContent = "Backend " + d.status + ", version " + d.version; })
+      .catch(function () { document.getElementById("status").textContent = "Backend not reachable"; });
+  </script>
+</body>
+</html>

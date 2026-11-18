@@ -22,5 +22,6 @@
   "vaultwarden",
   "cortendesk",
   "netbox",
-  "linkwarden"
+  "linkwarden",
+  "homelab_storybook"
 ]

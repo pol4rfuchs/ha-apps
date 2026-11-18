@@ -1,0 +1,10 @@
+#!/command/with-contenv bashio
+set -euo pipefail
+LOG_LEVEL="$(bashio::config 'log_level')"
+bashio::log.level "${LOG_LEVEL,,}"
+bashio::log.info "Starting HomeLab Storybook"
+export PYTHONPATH=/app/backend
+export APP_OPTIONS_PATH=/data/options.json
+export APP_DATA_DIR=/data
+cd /app || exit 1
+exec uvicorn storybook.main:app --host 0.0.0.0 --port 8600 --log-level "${LOG_LEVEL,,}"

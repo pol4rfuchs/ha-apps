@@ -1,0 +1,34 @@
+---
+name: "HomeLab Storybook"
+version: "0.0.1"
+slug: "homelab_storybook"
+description: "Automatic read-only documentation, inventory and change journal for Home Assistant"
+url: "https://github.com/pol4rfuchs/ha-apps"
+image: "ghcr.io/pol4rfuchs/homelab_storybook"
+arch:
+  - aarch64
+  - amd64
+stage: experimental
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8600
+panel_admin: true
+panel_icon: mdi:book-open-page-variant
+panel_title: Storybook
+ports:
+  8600/tcp: null
+ports_description:
+  8600/tcp: Not used. The UI is only reachable through Home Assistant Ingress.
+watchdog: "http://[HOST]:[PORT:8600]/api/v1/health"
+# Cold backup: the Supervisor stops the app before copying /data, so the SQLite WAL is consistent.
+backup: cold
+apparmor: true
+homeassistant_api: true
+hassio_api: true
+hassio_role: default
+options:
+  log_level: "INFO"
+schema:
+  log_level: list(DEBUG|INFO|WARNING|ERROR)

@@ -18,5 +18,6 @@
   "vaultwarden": "0.2.2",
   "cortendesk": "0.2.5",
   "linkwarden": "0.3.0",
-  "netbox": "0.1.2"
+  "netbox": "0.1.2",
+  "homelab_storybook": "0.0.1"
 }
