@@ -58,3 +58,31 @@ Real device, real (small) installation: 113 inventory objects, 20 documented obj
 - Page load times in the browser were not measured; the pages appeared within a few seconds, including on the narrow (phone width) layout of the pane.
 
 Budget check for what was measured: idle 44 MiB against 250 MiB, scan and export peak 54 MiB against 500 MiB, Core unchanged. Verdict for stage 0 and 1: **pass**; T5 as a whole stays **open** until stage 2 and 3 are done.
+
+## TestPi4, 4 GB: stage 2 of T5, synthetic load on the Pi CPU (2026-11-19)
+
+`python tests/perf/bench.py --sizes 1000 3000 10000 --soak-seconds 180`, run **inside the SSH app container** of the TestPi4 (Python 3.14.10, 4 cores, throwaway venv in `/tmp`), with the fake Core in a second process at low priority. Raw output: `testpi4/t5-bench-testpi4.json`.
+**What this is:** the application code and SQLite on the Pi 4 CPU and SD card, with synthetic data. **What it is not:** the installed app under its AppArmor profile and container limits, and not a real Core. The run took about 13 minutes; load average stayed below 1.0, SoC temperature 42 to 46 C, Core memory 11.5 % throughout, the installed app stayed `started`.
+
+| Entities | Devices | Automations | First scan | Repeat scan | Scan with 100 changes | Peak RSS | DB after first scan | Export | Validate | Restore build |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1000 | 166 | 100 | 4.52 s | 3.97 s | 4.04 s | 63.1 MiB | 2.14 MiB | 0.58 s (0.15 MiB) | 0.22 s | 3.04 s |
+| 3000 | 500 | 300 | 11.43 s | 11.37 s | 11.52 s | 72.1 MiB | 6.03 MiB | 1.57 s (0.41 MiB) | 0.57 s | 7.02 s |
+| 10000 | 1666 | 300 | 17.96 s | 19.26 s | 19.39 s | 96.8 MiB | 16.95 MiB | 4.45 s (1.19 MiB) | 1.62 s | 20.47 s |
+
+API latency, p95 in milliseconds (in process, no network):
+
+| Call | 1000 | 3000 | 10000 |
+|---|---|---|---|
+| entity_list_50 | 14.6 | 23.2 | 53.8 |
+| entity_list_filtered | 10.9 | 18.2 | 38.9 |
+| device_list_50 | 11.3 | 12.3 | 20.2 |
+| documents | 8.1 | 18.2 | 37.7 |
+| search | 7.3 | 8.8 | 21.1 |
+| changes | 9.0 | 10.5 | 10.9 |
+| health_summary | 6.0 | 10.1 | 16.9 |
+| overview | 21.4 | 27.3 | 32.9 |
+
+Soak inside the benchmark (180 s per size): RSS 59.4 to 60.4 MiB (1000), 65.7 to 65.9 MiB (3000), 82.0 to 82.8 MiB (10 000); database 3.5, 9.0 and 20.6 MiB at the end. At the larger sizes only 16 and 9 cycles fit into 180 s, so those two soaks have few samples; they are not a substitute for the 24 hour soak.
+
+Against the budgets: peak RSS 97 MiB against 500 MiB (also in the largest case), list p95 54 ms against 750 ms. Compared with the development PC the Pi is about 1.5 to 2 times slower for scans and 2 to 5 times slower for API calls and the restore build. A scan of 10 000 entities takes about 18 to 19 s; the repeat scan is not faster than the first because every scan reads everything. Verdict for stage 2: **pass** for these budgets. T5 stays **open** until the 24 hour soak (stage 3) is done and the installed app has been measured under load.

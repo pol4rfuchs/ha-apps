@@ -1,6 +1,6 @@
 # T5 plan: performance and resources on the TestPi4
 
-Status: **stage 0 and 1 done on 2026-11-19 (see performance-report.md); stage 2 and 3 not run.** Start only after a clear go from the person who owns the device.
+Status: **stage 0 and 1 done on 2026-11-19 (see performance-report.md); stage 2 done on 2026-11-19 (synthetic, on the Pi CPU); stage 3 (24 h soak) not run.** Start only after a clear go from the person who owns the device.
 Device: Raspberry Pi 4 Model B, **4 GB RAM**, HAOS 18.5, Core 2026.11.1 (see the T0 fingerprint). Every number is a 4 GB result and says nothing
 about the 8 GB device. The storage medium of the TestPi4 is still unknown and is recorded first (step 0).
 
