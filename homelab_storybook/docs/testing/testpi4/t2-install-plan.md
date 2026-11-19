@@ -125,3 +125,10 @@ Retest, in a **learning mode first** (nothing is blocked, everything that would 
 
 6. I add the missing rules, you replace the profile with the enforce version, and the same steps run again. Only a run without `DENIED` lines
    in enforce mode counts as passed.
+
+## I. Result of the retest on the TestPi4 (4 GB), 2026-11-19
+
+- Learning mode with profile v2: no `ALLOWED` lines after start, scan, app restart, Supervisor backup (cold) and restore of the app.
+- Enforce mode (profile without `complain`): app starts, `apparmor: profile`, restart, backup and restore of the app run, **0 `DENIED` lines**.
+- Idle: app 42 MiB (1.1 %), Core 11.5 %, 46.6 GB free. Backup of the app 40.8 MB.
+- Not covered by this run (the Ingress guard refuses every caller except the Supervisor, so it needs the browser): search, export, restore of an export, notes history. Open until done in the UI.
