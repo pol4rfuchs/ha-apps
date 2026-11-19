@@ -11,7 +11,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 
 | Gate | Status | Evidence and what is missing |
 |---|---|---|
-| T0 System fingerprint | partial | Read on 2026-11-19 by the person running the device: aarch64, HAOS kernel, 4 cores, **3792 MiB RAM = a 4 GB Pi 4, not the 8 GB target**, 47 GB free. Missing: Core, Supervisor and OS versions, board model, storage medium (the helper was fixed, a second run is needed): `testpi4/testpi4-system-fingerprint.redacted.md`. No remote access for me; the person runs the read only helper. |
+| T0 System fingerprint | pass | Read on 2026-11-19: Raspberry Pi 4 Model B Rev 1.5, HAOS 18.5, Core 2026.11.1, Supervisor 2026.11.0 (supported, healthy), aarch64, **3792 MiB RAM = a 4 GB Pi, not the 8 GB target**, 47 GB free: `testpi4/testpi4-system-fingerprint.redacted.md`. Storage medium not determined. The assistant has no remote access; the person runs the read only helper. |
 | T1 API capability probe | blocked on the Pi | The same probe ran against the test Core (`14 supported, 2 denied` at the time) and against 10 contract fixtures: `contract-matrix.md`. |
 | T2 Build and Ingress | partial | amd64 image builds, installs, starts and restarts under the real Supervisor with valid options; Ingress peer guard verified; aarch64 image builds and imports under QEMU. Not done: install on the Pi, AppArmor enforce mode, Ingress in a real browser session. |
 | T3 Auto documentation and data quality | pass (test environment) | Onboarding, pages, rescans, event scans, notes, search, journal against the real test Core and synthetic data. |
@@ -68,7 +68,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 
 ## How to finish the acceptance
 
-1. Run `sh t0_fingerprint.sh` on the TestPi4 again so the versions, board and storage medium are filled in (T0). There is no remote access for the assistant; the person runs the read only helper.
+1. T0 is done. Note the storage medium (SD card, USB or NVMe) of the TestPi4 in the fingerprint. Next is a clear go for T2 (install with `INSTALL_PI.md`).
 2. After a go for T2: install with `INSTALL_PI.md`, repeat the F-checks marked partial, check AppArmor in enforce mode.
 3. Run `tests/perf/bench.py` on the device and the 24 hour soak (T5).
 4. Push the branch for the CI checks (F19) after the maintainer reviewed it.

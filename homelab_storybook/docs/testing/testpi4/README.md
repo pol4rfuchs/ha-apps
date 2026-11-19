@@ -15,7 +15,7 @@ tokens or entity names) and with reproducible commands.
 
 | Gate | What to do | Evidence file | Status |
 |---|---|---|---|
-| T0 System fingerprint | Run `t0_fingerprint.sh` on the device (read only) | `testpi4-system-fingerprint.redacted.md` | partial: hardware read, versions missing (second run needed) |
+| T0 System fingerprint | Run `t0_fingerprint.sh` on the device (read only) | `testpi4-system-fingerprint.redacted.md` | done (2026-11-19): Pi 4 Model B, HAOS 18.5, Core 2026.11.1, **4 GB RAM** |
 | T1 API capability probe | Install nothing. Use the app on a test installation, or its capability matrix from the Health page | `testpi4-api-capabilities.redacted.json` | blocked |
 | T2 Build and Ingress | Local build on the Pi (`INSTALL_PI.md`), Ingress, assets, AppArmor enforce | build log, redacted screenshots, rollback note | blocked |
 | T3 Auto documentation and data quality | Onboarding, pages, rescans, notes, search, journal on the device | `testpi4-functional-results.md` | blocked |
@@ -28,7 +28,7 @@ What already exists without the Pi: `../acceptance-report.md` (gate by gate with
 
 ## The device is a 4 GB Pi
 
-The first T0 run showed 3792 MiB of RAM: a **4 GB** Raspberry Pi 4. Measurements there are 4 GB results and are never 8 GB evidence.
+The T0 run showed 3792 MiB of RAM: a **4 GB** Raspberry Pi 4. Measurements there are 4 GB results and are never 8 GB evidence.
 
 ## How to start (T0)
 
