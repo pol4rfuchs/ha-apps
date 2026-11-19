@@ -11,7 +11,7 @@
 Experimental. A single Home Assistant app that will document the installation automatically: inventory,
 generated pages, change journal and your own notes, stored locally in SQLite.
 
-**Current state: Sprint D.** The app has a working web UI for all nine modules (system overview, network, devices and
+**Current state: Sprint E.** The app has a working web UI for all nine modules (system overview, network, devices and
 integrations, automations, apps and services, change journal, issues, backup and recovery, projects), in English and
 German, light and dark, usable on a phone. It probes what the installation allows, runs a resumable onboarding,
 stores a redacted inventory, records typed changes between scans (with review and a read-only time travel), builds
@@ -19,8 +19,12 @@ relationships with evidence and confidence, reads automation and script referenc
 readable, and reports documentation health as two separate numbers (discovery coverage and documentation quality).
 Your own pages, issues, projects and notes are stored separately and never overwritten by scans.
 
-Not implemented yet: global search, export and restore of the app's own data, notifications (ntfy), performance
-guards. Tested in a Home Assistant test environment in Docker, not yet on real hardware.
+New in this version: full text search, export and restore of the app's own data (with a pre-restore backup and
+automatic rollback), optional ntfy notifications (off by default, counts only), and a resource guard that pauses
+scans, exports and uploads when disk space runs out.
+
+Tested in a Home Assistant test environment in Docker, not yet on real hardware (AppArmor enforce mode, Pi
+performance and long soak runs are still open).
 
 Design rules that are already enforced in code:
 

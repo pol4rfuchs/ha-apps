@@ -16,7 +16,7 @@ import asyncio
 from .api import router
 from .api_extra import router as extra_router
 from .api_ops import router as ops_router
-from .engines import guard, notify, transfer
+from .engines import guard, notify, search, transfer
 from .engines.state import maintenance
 from .engines.rescan import RescanScheduler
 from .security.allowlist import ReadOnlyTransport
@@ -39,6 +39,8 @@ async def lifespan(app: FastAPI):
     app.state.db_path = settings.data_dir / "storybook.db"
     transfer.cleanup_leftovers(settings.data_dir)
     app.state.schema_version = migrate(app.state.db_path)
+    if await asyncio.to_thread(search.ensure_index, app.state.db_path):
+        logger.info("Search index built from the stored data")
     app.state.transport = ReadOnlyTransport()
     notify.configure(notify.NtfyConfig(settings.ntfy_enabled, settings.ntfy_url, settings.ntfy_topic, settings.ntfy_token))
     app.state.publisher = notify.Publisher(notify.CONFIG)

@@ -1,6 +1,7 @@
 // Modules 6-9: journal, issues, recovery, projects, plus the document page and the about page.
 import { api, ApiError, banner, button, chip, empty, field, fmtTime, get, h, md, notesEditor, objectLink, pager, qs, select, state, table, t, toast, tone } from "./lib.js";
 import { newPageForm } from "./views_a.js";
+import { transferSection } from "./views_c.js";
 
 const PAGE = 25;
 const short = (v) => { const s = v === null || v === undefined ? "" : JSON.stringify(v); return s.length > 140 ? s.slice(0, 140) + "..." : s; };
@@ -126,10 +127,10 @@ export async function recovery(ctx) {
   const backups = report.capabilities.find((c) => c.source === "supervisor" && c.capability === "backup_list");
   const root = h("div", { class: "stack" }, h("h1", {}, t("nav.recovery")), h("p", { class: "muted" }, t("recovery.intro")),
     h("section", { class: "card" }, h("h2", {}, t("recovery.backups")), h("p", {}, chip(backups ? backups.status : "not_collected")),
-      banner(backups && backups.status === "supported" ? t("recovery.backups_supported") : t("recovery.backups_denied"), backups && backups.status === "supported" ? "" : "warn"),
-      h("p", { class: "muted small" }, t("recovery.no_restore"))),
+      banner(backups && backups.status === "supported" ? t("recovery.backups_supported") : t("recovery.backups_denied"), backups && backups.status === "supported" ? "" : "warn")),
     h("h2", {}, t("recovery.runbooks")));
   root.append(table([{ label: t("col.title"), render: (d) => h("a", { href: "#/doc?id=" + d.id }, d.title) }, { label: t("col.updated"), render: (d) => fmtTime(d.updated_at) }], pages.items) || empty(t("recovery.empty")), newPageForm("recovery"));
+  root.append(await transferSection(ctx));
   return root;
 }
 

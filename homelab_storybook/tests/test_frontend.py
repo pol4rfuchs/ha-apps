@@ -1,7 +1,9 @@
 import re
 from pathlib import Path
 
-DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "frontend" / "dist"
+UI_FILES = ("lib.js", "views_a.js", "views_b.js", "views_c.js", "app.js")
 
 # Keys the code builds at runtime as "prefix." + value. Every value must exist in both languages.
 DYNAMIC = {
@@ -24,6 +26,11 @@ DYNAMIC = {
     "auto.cfg.": ["collected", "not_available", "permission_denied", "invalid_id"],
     "onboarding.state.": ["new", "privacy_review", "capability_probe", "collecting_baseline", "generating_docs", "ready", "partial_ready", "failed_retryable"],
     "task.": ["todo", "doing", "done", "to_todo", "to_doing", "to_done"],
+    "notif.event.": ["critical", "change", "info", "test"],
+    "notif.status.": ["pending", "sent", "failed", "expired", "suppressed"],
+    "notif.sev.": ["info", "warning", "critical"],
+    "maint.disk.": ["ok", "low", "critical"],
+    "transfer.mode.": ["user_content", "restricted"],
 }
 
 
@@ -39,7 +46,7 @@ def test_languages_have_identical_keys():
 def test_every_used_key_exists():
     en = keys(DIST / "translations" / "en.js")
     used = set()
-    for name in ("lib.js", "views_a.js", "views_b.js", "app.js"):
+    for name in UI_FILES:
         text = (DIST / name).read_text(encoding="utf-8")
         used |= set(re.findall(r'\bt\("([a-z0-9_]+(?:\.[a-z0-9_]+)+)"[,)]', text))
         used |= set(re.findall(r'capabilityLine\([^,]+,\s*"([a-z0-9_.]+)"\)', text))
@@ -50,7 +57,7 @@ def test_every_used_key_exists():
 
 
 def test_no_raw_html_sinks_in_the_ui():
-    for name in ("lib.js", "views_a.js", "views_b.js", "app.js"):
+    for name in UI_FILES:
         text = (DIST / name).read_text(encoding="utf-8")
         for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
             assert sink not in text, f"{name} uses {sink}"
@@ -59,7 +66,23 @@ def test_no_raw_html_sinks_in_the_ui():
 def test_ui_assets_are_relative_and_local():
     page = (DIST / "index.html").read_text(encoding="utf-8")
     assert 'href="style.css"' in page and 'src="app.js"' in page
-    for name in ("index.html", "style.css", "lib.js", "views_a.js", "views_b.js", "app.js"):
+    for name in ("index.html", "style.css") + UI_FILES:
         text = (DIST / name).read_text(encoding="utf-8")
         assert "http://" not in text and "https://" not in text, name  # no CDN, no external calls
         assert 'fetch("/' not in text and "fetch('/" not in text, name  # relative to the Ingress path
+
+
+def test_every_error_code_the_backend_can_return_has_a_text():
+    """Codes shown to people come from the backend. Each one needs an English and a German text."""
+    en = keys(DIST / "translations" / "en.js")
+    codes = set()
+    patterns = (r'TransferError\("([a-z_]+)"', r'InvalidTarget\("([a-z_]+)"', r'HTTPException\(\d+, "([a-z_]+)"',
+                r'RescanRefused\("([a-z_]+)"', r'SendResult\("(?:failed|retry)", "([a-z_]+)"', r'"detail": "([a-z_]+)"')
+    for name in ("engines/transfer.py", "engines/notify.py", "engines/rescan.py", "api_ops.py"):
+        text = (ROOT / "backend" / "storybook" / name).read_text(encoding="utf-8")
+        for pattern in patterns:
+            codes |= set(re.findall(pattern, text))
+    # codes that the UI never shows as a message on their own
+    codes -= {"not_found", "ok", "restricted", "user_content", "onboarding_incomplete", "already_running", "invalid_mode", "rate_limited_manual"}
+    missing = sorted(c for c in codes if "err." + c not in en)
+    assert not missing, missing

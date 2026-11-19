@@ -79,6 +79,20 @@ def reindex_user(db_path: Path) -> int:
         conn.close()
 
 
+def ensure_index(db_path: Path) -> bool:
+    """Fills an empty index from the stored data. Needed after an upgrade that introduced the index."""
+    conn = db.connect(db_path)
+    try:
+        indexed = conn.execute("SELECT COUNT(*) FROM search_index").fetchone()[0]
+        stored = conn.execute("SELECT (SELECT COUNT(*) FROM inventory_objects) + (SELECT COUNT(*) FROM documents)").fetchone()[0]
+    finally:
+        conn.close()
+    if indexed == 0 and stored > 0:
+        reindex_all(db_path)
+        return True
+    return False
+
+
 def reindex_all(db_path: Path) -> dict:
     return {"inventory": reindex_inventory(db_path), "user": reindex_user(db_path)}
 

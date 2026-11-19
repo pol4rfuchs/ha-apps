@@ -315,3 +315,28 @@ def test_mutating_requests_pause_during_a_restore(db_path):
         finally:
             maintenance.on, maintenance.reason = False, None
         assert client.post("/api/v1/projects", json={"title": "after"}, headers={"X-Storybook-Request": "1"}).status_code == 200
+
+
+def test_damaged_bytes_inside_the_archive_are_a_clean_rejection(db_path, run, tmp_path):
+    run(populated(db_path))
+    original = db_path.parent / "exports" / transfer.create_export(db_path, db_path.parent, "user_content")["filename"]
+    raw = original.read_bytes()
+    with zipfile.ZipFile(original) as z:
+        expected = {n: z.read(n) for n in z.namelist()}
+    rejected = accepted = 0
+    for position in range(len(raw) // 4, len(raw) - 40, max(1, len(raw) // 60)):  # damage the file at many places
+        damaged = bytearray(raw)
+        damaged[position] ^= 0xFF
+        path = tmp_path / f"damaged-{position}.zip"
+        path.write_bytes(bytes(damaged))
+        try:
+            transfer.validate_package(path, db_path)
+        except transfer.TransferError:
+            rejected += 1  # a clean rejection; any other exception type would fail this test
+            continue
+        accepted += 1
+        # damage in bytes that carry no meaning (for example a timestamp in a header) may pass,
+        # but then every file inside must still be byte for byte what was exported
+        with zipfile.ZipFile(path) as z:
+            assert {n: z.read(n) for n in z.namelist()} == expected
+    assert rejected >= 20 and rejected + accepted > 40

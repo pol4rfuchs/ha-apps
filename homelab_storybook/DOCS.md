@@ -5,6 +5,10 @@
 | Option | Description |
 |---|---|
 | `log_level` | Log verbosity of the app and the web server: `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
+| `ntfy_enabled` | Turns ntfy notifications on. Off by default. While off, the app sends nothing at all. |
+| `ntfy_url` | HTTPS address of your own ntfy server (no path with credentials, no query). Plain `http` is refused. |
+| `ntfy_topic` | Topic to publish to (letters, digits, `-`, `_`). |
+| `ntfy_token` | Optional access token. It is never shown, stored in the database or written to logs. |
 
 ## Access
 
@@ -54,6 +58,40 @@ without further events it scans once, at most every five minutes. A full scan al
 never triggers a scan by itself, and an unchanged scan stores nothing. Entity state changes (`unavailable`) are not
 tracked, so a flapping device is not a configuration change.
 
+## Search
+
+The search box finds devices, entities, automations, pages, notes, issues and projects. Words are matched as prefixes,
+case and accents do not matter. Your input is never run as search syntax.
+
+## Notifications (ntfy)
+
+Optional and off by default. Turn it on in the app options, then choose in Settings which events may be sent
+(scans keep failing, changes to review, information), the minimum importance, a daily limit, quiet hours (critical
+messages still go out) and how long the same message is held back. Messages contain counts and fixed text only, never
+names, addresses, notes or log lines. The server is fixed in the options; HTTPS is required, redirects are not followed,
+and loopback, link-local and Home Assistant's internal network are refused. TLS errors are final (no downgrade).
+Delivery is retried at most three times with a growing pause. "Send test message" sends one message after a
+confirmation. External access note: the app never needs to be reachable from outside; only this outbound call exists.
+
+## Export and restore
+
+Backup and recovery has an export of this app's own data (a ZIP with JSONL files, a manifest and a SHA-256 per file).
+The ZIP is **not encrypted**. Two profiles exist: everything including your own content (for backup), and inventory
+only (for sharing, without notes, pages, issues, projects or review decisions). Only the first can be restored.
+
+A restore replaces the whole app database. Steps: the file is checked without unpacking it (unsafe paths, size
+bombs, checksums, newer data formats, bad rows), a dry run shows what will change, you type `RESTORE`, the current
+database is saved to `/data/backups`, the new database is built aside and checked, and then swapped in atomically.
+If anything fails, the previous state stays or is put back. While it runs, changes, scans and notifications pause.
+Home Assistant and the Supervisor are never touched, and Home Assistant's own backup is separate: with `backup: cold`
+the Supervisor stops this app while it copies `/data`.
+
+## Resource guard
+
+Settings shows free disk space, database size, memory and queued messages. Below 512 MiB free the app warns, below
+256 MiB scans, exports and uploads are paused. Old outbox rows, audit rows, superseded versions and old export and
+backup files are cleaned up automatically (at most three exports and three backups are kept).
+
 ## Automations and scripts
 
 Automations and scripts come from the entity registry. Their references (entities, devices, areas, services) are only
@@ -76,4 +114,4 @@ excluded and only counted. Names are scanned for tokens, passwords, IP and MAC a
 
 ## Status
 
-Sprint D. See the README for what is not implemented yet.
+Sprint E. See the README for what is not implemented yet.

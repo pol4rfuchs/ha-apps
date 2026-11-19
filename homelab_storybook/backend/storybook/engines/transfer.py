@@ -13,6 +13,7 @@ import re
 import shutil
 import sqlite3
 import zipfile
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -151,6 +152,15 @@ def _read_limited(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -
 
 def validate_package(path: Path, db_path: Path) -> dict:
     """Checks a package without changing anything. Returns the dry run report; raises TransferError for hard failures."""
+    try:
+        return _validate_package(path, db_path)
+    except TransferError:
+        raise
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, OSError, NotImplementedError, KeyError, ValueError, UnicodeDecodeError):
+        raise TransferError("corrupt_archive")  # damaged data inside the archive: rejected, nothing is changed
+
+
+def _validate_package(path: Path, db_path: Path) -> dict:
     if not path.is_file() or path.stat().st_size > MAX_PACKAGE_BYTES:
         raise TransferError("package_too_large")
     try:
@@ -274,7 +284,7 @@ def build_restore_db(package: Path, temp_db: Path) -> dict:
     except TransferError:
         conn.close()
         raise
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - includes damaged archives found while loading
         try:
             conn.execute("ROLLBACK")
         except sqlite3.Error:

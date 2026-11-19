@@ -29,7 +29,7 @@ def test_search_finds_inventory_notes_issues_and_forgets_deleted_pages(db_path, 
     assert run(run_env(db_path, scenario)) == []  # deleted content is gone from results
 
 
-@pytest.mark.parametrize("text", ['"', "'", "*", "AND OR NOT", "NEAR(a b)", "a:b", "title:lamp", "-", "(", "))", "\\", "x" * 500, "äöü", "", "   "])
+@pytest.mark.parametrize("text", ['"', "'", "*", "AND OR NOT", "NEAR(a b)", "a:b", "title:lamp", "-", "(", "))", "\\", "x" * 500, "\u00e4\u00f6\u00fc", "", "   "])
 def test_search_input_is_never_executed_as_query_syntax(db_path, run, text):
     async def scenario(env, transport):
         return search.query(db_path, text)
@@ -102,3 +102,16 @@ def test_prune_bounds_growth_and_keeps_the_newest_version(db_path, run, tmp_path
     assert removed["versions"] == 1 and removed["outbox"] == 1 and removed["files"] == 3
     assert q(db_path, "SELECT COUNT(*) FROM inventory_objects o WHERE NOT EXISTS (SELECT 1 FROM inventory_versions v WHERE v.object_id=o.id)") == [(0,)]
     assert q(db_path, "SELECT COUNT(*) FROM notifications_outbox WHERE event_key='new:1'") == [(1,)]
+
+
+def test_empty_index_is_filled_at_start(db_path, run):
+    async def scenario(env, transport):
+        conn = db.connect(db_path)
+        conn.execute("DELETE FROM search_index")  # what an upgrade from before the index looks like
+        conn.close()
+        assert search.query(db_path, "lamp") == []
+        assert search.ensure_index(db_path) is True
+        assert search.query(db_path, "lamp")
+        assert search.ensure_index(db_path) is False  # already filled: nothing to do
+
+    run(run_env(db_path, scenario))

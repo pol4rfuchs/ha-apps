@@ -65,7 +65,7 @@ export function toast(message) {
 
 // ---------------------------------------------------------------- API
 export class ApiError extends Error {
-  constructor(status, detail, retryAfter) { super(typeof detail === "string" ? detail : JSON.stringify(detail)); this.status = status; this.detail = detail; this.retryAfter = retryAfter; }
+  constructor(status, detail, retryAfter, body) { super(typeof detail === "string" ? detail : JSON.stringify(detail)); this.status = status; this.detail = detail; this.retryAfter = retryAfter; this.body = body; }
 }
 export async function api(method, path, body) {
   const options = { method, headers: { "Content-Type": "application/json" } };
@@ -74,8 +74,26 @@ export async function api(method, path, body) {
   const response = await fetch("api/v1/" + path, options);
   let data = null;
   try { data = await response.json(); } catch (e) { /* empty body */ }
-  if (!response.ok) throw new ApiError(response.status, data && data.detail ? data.detail : response.statusText, data && data.retry_after);
+  if (!response.ok) throw new ApiError(response.status, data && data.detail ? data.detail : response.statusText, data && data.retry_after, data);
   return data;
+}
+// Raw file upload (the package is validated on the server and never unpacked there before that).
+export async function upload(path, file) {
+  const response = await fetch("api/v1/" + path, { method: "POST", headers: { "Content-Type": "application/zip", "X-Storybook-Request": "1" }, body: file });
+  let data = null;
+  try { data = await response.json(); } catch (e) { /* empty body */ }
+  if (!response.ok) throw new ApiError(response.status, (data && (data.error || data.detail)) || response.statusText, undefined, data);
+  return data;
+}
+export function hasKey(key) { return Boolean((DICTS[state.lang] && DICTS[state.lang][key]) || en[key]); }
+// Short, translated text for an error. Server codes map to "err.<code>"; unknown codes are shown as they are.
+export function errText(e) {
+  const code = e && e.detail !== undefined ? e.detail : null;
+  if (typeof code === "string") {
+    const base = code.split(":")[0];
+    return hasKey("err." + base) ? t("err." + base) : code;
+  }
+  return t("common.error_net");
 }
 export const get = (p) => api("GET", p);
 export function qs(params) {
