@@ -76,3 +76,11 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 2. After a go for T2: install with `INSTALL_PI.md`, repeat the F-checks marked partial, check AppArmor in enforce mode.
 3. Run `tests/perf/bench.py` on the device and the 24 hour soak (T5).
 4. Push the branch for the CI checks (F19) after the maintainer reviewed it.
+
+## Check against `appbuildrules_v34.md` (2026-11-19)
+
+Passed: `config.yaml` (arch, `image:`, `password` type, `log_level`, `stage: experimental`, no `build.yaml`), Dockerfile labels and `BUILD_FROM`, s6 `run` and `finish`, AppArmor baseline and `check_apparmor.py`, `apparmor_parser -Q -K`, `check_english_only.py`, `validate_wiki.py`, registration files (`addons.json`, Release Please, labels, version sync, workflow 18, ghcr cleanup, renovate, README table), `backup: cold` with SQLite WAL (section 22), Ingress peer guard (section 18 item 8), no outbound call by default.
+
+Fixed in this round: profile v3 deny rules (`deny network raw`, `deny network packet`, `deny mount`), entry in `THIRD_PARTY_NOTICES.md`. Retested on the TestPi4 in enforce mode: start, restart, cold backup, 0 `DENIED`.
+
+Open (each blocks a release): `icon.png` and `logo.png`, wiki page and hub card, `CHANGELOG.md` with the `# Changelog` header (Release Please creates it after the first push), port 8600 is not yet in the port table of the build rules (section 14, a file outside this repo), update of an app with a loaded profile is untested, the v3 capability list is not copied (the learning log showed no capability need, so none is granted; this stays as a documented deviation).
