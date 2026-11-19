@@ -1,0 +1,96 @@
+# T2 plan: install on the TestPi4, measure, and the way back
+
+Status: **plan only. Nothing has been installed.** Start only after a clear go from the person who owns the device.
+The device is a Raspberry Pi 4 Model B with **4 GB RAM**, HAOS 18.5, Core 2026.11.1, Supervisor 2026.11.0 (see the T0 fingerprint).
+Everything measured is a 4 GB result.
+
+## What this touches, and what it never touches
+
+- It adds one local app, `homelab_storybook` (own folder `/addons/homelab_storybook`, own `/data`, internal port 8600, Ingress only).
+- The app only reads Home Assistant and the Supervisor. It writes only into its own `/data`. It sends no network message while ntfy is off (default).
+- It does not change integrations, devices, automations, users, network settings or other apps. Do not install other things during the test.
+- No reboot, upgrade, factory reset, power cut or full disk is part of this plan. Those stay simulated.
+
+## Stop rules (abort and go to the rollback)
+
+Stop at once if any of these happens:
+
+- Home Assistant Core restarts without a reason, becomes slow, or `ha core stats` shows memory use above 85 % of the limit for more than a few minutes.
+- The app is in a crash loop (state `started` then `error` or `stopped` again and again).
+- Free disk space drops below 10 GB.
+- The host log shows a flood of `apparmor="DENIED"` lines for this app.
+- You are unsure about anything on the device.
+
+## A. Before (preparation, 10 minutes)
+
+1. Make a **full Home Assistant backup** (Settings > System > Backups > Create backup, full). Keep the file somewhere off the Pi as well. This is the safety net for the whole device, not only the app.
+2. Write down the list of installed apps and their versions (Settings > Apps), and the Core, Supervisor and OS versions. It is used afterwards to prove nothing else changed.
+3. Note the storage medium (SD card, USB SSD, NVMe) and, if you can, its size. It was not detected in T0.
+4. Make sure you can reach the `addons` folder: either the Samba share `addons`, or SSH with `scp`. If neither is set up, say so; do not enable remote services without thinking about it.
+5. Pick a quiet time. The first build of the image runs on the Pi and uses CPU and memory for a few minutes.
+
+## B. Install (T2)
+
+1. Copy the folder `homelab_storybook` (from `homelab_storybook_pi`) into `/addons/` so that `/addons/homelab_storybook/config.yaml` exists. The folder already has no `image:` line, so the Supervisor builds it locally.
+2. Home Assistant: Settings > Apps > App Store > menu (top right) > Check for updates. "HomeLab Storybook" appears under "Local apps".
+3. Install it. The build downloads the base image and installs Python packages; expect several minutes. Watch the Pi (`ha core stats`, `ha apps logs local_homelab_storybook`) while it runs.
+4. Start it. In the app info page leave "Start on boot" and "Watchdog" as they are. "Protection mode" stays on.
+5. Open the "Storybook" entry in the sidebar (administrators only).
+
+Record for the report: the build duration, whether it built without errors, the log of the first start (`ha apps logs local_homelab_storybook -n 60`; no `ERROR`, no `Traceback`), and whether `ha apps info local_homelab_storybook` shows `apparmor: profile`.
+
+## C. Checks on the device
+
+**T1: capability matrix.** In the app: tick the box, run the first scan, open the Overview, then "Details and all findings". The table "Data sources and permissions" is the capability matrix of this device. Send it as a screenshot or copy the table. Expected with the default role: app list and backups refused.
+
+**T2: Ingress and AppArmor.**
+- The page loads under Ingress on the Pi, in a desktop browser and on a phone; reload on a deep link such as the Settings page.
+- AppArmor enforce: after start, export, and restore, look at the host log (Settings > System > Logs > Host, or `ha host logs | grep -i apparmor`). Any `DENIED` line that names `homelab_storybook` is a finding. Do not change the profile yourself. Send me the lines.
+
+**T3: functional.** Run through `INSTALL_PI.md` steps 1 to 6 (scan, devices, automations, journal, search, notes and notes history, own pages, issues, projects). Then change something harmless in Home Assistant (create and rename an area), wait about a minute, and check the journal.
+
+**T4: privacy, backup, restore.**
+- Create an export with your own content, download it, change a note, upload the file, check it, restore with `RESTORE`. The change must be gone and `/data/backups` must hold the pre-restore backup.
+- Create a Home Assistant backup of the app only (Settings > System > Backups, partial, select only HomeLab Storybook). Change a note. Restore that backup for the app only. The note must be back to the earlier text. The log shows a cold backup (the app is stopped and started by the Supervisor).
+- Look at the exported ZIP: no tokens, serial numbers or MAC addresses (the tests check this; a quick look on real data is welcome).
+
+## D. Measurements (a first look for T5)
+
+Run these in the Terminal app. They only read.
+
+```sh
+ha apps stats local_homelab_storybook     # memory_usage, memory_percent, cpu_percent
+ha core stats                              # to see that Home Assistant itself is not squeezed
+df -h /                                    # free disk space
+```
+
+Take them at three moments and write the numbers down: idle (5 minutes after start), during a scan ("Scan now" in the journal; run `ha apps stats` a few times while it runs), and after a restore. The Settings page also shows disk, database size and the app's memory.
+
+The 24 hour soak and the synthetic load script (`tests/perf/bench.py`) are separate and need a clear go; they are not part of this install.
+
+## E. Rollback (the way back)
+
+1. Settings > Apps > HomeLab Storybook > **Uninstall** (choose to delete the app data when asked).
+2. Delete the folder `/addons/homelab_storybook` (Samba or SSH), then Apps > App Store > Check for updates once.
+3. Check that nothing else changed: the list of apps and versions, and Core, Supervisor and OS versions match the notes from step A.2.
+4. Only if Home Assistant itself is damaged (it should not be): restore the full backup from A.1.
+
+The app keeps its data in its own `/data`. Uninstalling removes it, so export first if you want to keep what the test created.
+
+## F. What to send back, and what happens with it
+
+Send (redacted: no hostnames, IP addresses, tokens or private entity names):
+
+- the build duration and the first start log lines,
+- the capability matrix table,
+- the host log lines that mention AppArmor (or "none"),
+- the numbers from section D,
+- what worked and what did not, per step.
+
+These go into `testpi4-functional-results.md`, `testpi4-security-checklist.md`, `testpi4-api-capabilities.redacted.json` and the acceptance report, each gate marked `pass`, `fail` or `blocked`. The release stays blocked until T0 to T6 are done and the findings are fixed.
+
+## G. Risks to expect
+
+- **Build on 4 GB:** slower than on a PC; if the build runs out of memory, stop and tell me, we then pre-build the image elsewhere instead.
+- **AppArmor enforce is untested:** a profile problem would show as a crash loop or `DENIED` lines. Stop and send the logs; do not disable AppArmor on your own.
+- **Real Home Assistant data:** the app reads this device's own registries. Entity names can be private; blur them in screenshots you share.
