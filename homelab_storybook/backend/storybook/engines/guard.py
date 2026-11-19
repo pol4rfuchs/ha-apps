@@ -60,7 +60,12 @@ def status(db_path: Path, data_dir: Path) -> dict:
                 for t in ("inventory_objects", "inventory_versions", "changes", "relationships", "documents")}
     finally:
         conn.close()
-    size = sum(p.stat().st_size for p in data_dir.glob("storybook.db*") if p.is_file())
+    size = 0
+    for p in data_dir.glob("storybook.db*"):
+        try:  # the WAL file can vanish between listing and stat (checkpoint)
+            size += p.stat().st_size if p.is_file() else 0
+        except FileNotFoundError:
+            pass
     return {"disk": {"free_bytes": free_bytes(data_dir), "state": disk_state(data_dir),
                      "warn_below_bytes": WARN_FREE, "stop_below_bytes": STOP_FREE},
             "database_bytes": size, "rss_bytes": rss_bytes(), "rows": rows, "notification_queue": pending,
