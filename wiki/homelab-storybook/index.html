@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HomeLab Storybook · Wiki</title>
+<style>
+  :root {
+    --accent: #7aa2f7;
+    --accent-2: #a9c1fa;
+    --accent-3: #e2eafd;
+    --bg-deep: #02101a;
+    --bg-navy: #031722;
+    --panel: rgba(3, 23, 34, .72);
+    --panel-2: rgba(3, 23, 34, .48);
+    --panel-3: rgba(2, 16, 26, .78);
+    --border: rgba(224, 242, 254, .18);
+    --border-strong: rgba(224, 242, 254, .40);
+    --text: #f0f9ff;
+    --muted: #9cc7e0;
+    --dim: #5f93b0;
+    --danger: #ff6675;
+    --warning: #ffd166;
+    --ok: #64f4c4;
+    --code-bg: rgba(0, 0, 0, .48);
+    --shadow: 0 26px 86px rgba(0,0,0,.52);
+    --radius-xl: 28px;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: var(--font-ui);
+    line-height: 1.65;
+    background:
+      radial-gradient(circle at 18% 8%, rgba(14, 165, 233,.26), transparent 32rem),
+      radial-gradient(circle at 86% 18%, rgba(56, 189, 248,.18), transparent 28rem),
+      radial-gradient(circle at 55% 94%, rgba(14, 165, 233,.14), transparent 34rem),
+      linear-gradient(135deg, #02101a 0%, #031722 44%, #04202e 100%);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(rgba(153,246,228,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(153,246,228,.04) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.84), transparent 82%);
+    z-index: 0;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 0%, transparent 0, transparent 38%, rgba(0,0,0,.42) 100%);
+    z-index: 0;
+  }
+
+  a { color: var(--accent-3); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .layout {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  aside.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 22px;
+    border-right: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(22, 3, 15, .90), rgba(31, 5, 21, .70));
+    backdrop-filter: blur(24px);
+    overflow-y: auto;
+  }
+
+  .brand {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, rgba(20,184,166,.20), rgba(255,255,255,.04));
+    box-shadow: 0 18px 54px rgba(20,184,166,.12);
+  }
+
+  .brand-logo {
+    width: 50px;
+    height: 50px;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    background: radial-gradient(circle, rgba(153,246,228,.98), rgba(45,212,191,.68) 46%, rgba(102,10,44,.86));
+    color: #1c0212;
+    font-size: 26px;
+    box-shadow: 0 0 42px rgba(45,212,191,.42);
+  }
+
+  .brand h1 { margin: 0; line-height: 1.05; font-size: 1.05rem; letter-spacing: -.02em; }
+  .brand p { margin: 4px 0 0; color: var(--muted); font-size: .78rem; font-family: var(--font-mono); }
+
+  .search-box { margin: 18px 0; position: relative; }
+  .search-box input {
+    width: 100%;
+    padding: 14px 14px 14px 42px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    outline: none;
+    color: var(--text);
+    background: rgba(0,0,0,.28);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+    font-size: .94rem;
+  }
+  .search-box input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 4px rgba(45,212,191,.12); }
+  .search-box span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--accent-3); }
+
+  .nav-group-title {
+    margin: 22px 8px 10px;
+    color: var(--dim);
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  .nav { display: flex; flex-direction: column; gap: 8px; }
+  .nav-item {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 11px 12px;
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: rgba(255,255,255,.020);
+    text-decoration: none !important;
+    transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+  }
+  .nav-item:hover, .nav-item.active {
+    transform: translateX(3px);
+    border-color: var(--border-strong);
+    background: rgba(20,184,166,.14);
+    box-shadow: 0 10px 32px rgba(20,184,166,.12);
+  }
+  .nav-icon {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: rgba(45,212,191,.13);
+    border: 1px solid rgba(153,246,228,.18);
+  }
+  .nav-item strong { display: block; font-size: .88rem; line-height: 1.16; }
+  .nav-item small { display: block; margin-top: 2px; color: var(--muted); font-size: .72rem; line-height: 1.25; }
+
+  .sidebar-footer {
+    margin-top: 24px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: rgba(0,0,0,.22);
+    color: var(--muted);
+    font-size: .78rem;
+  }
+
+  main { min-width: 0; padding: 30px clamp(18px, 4vw, 56px) 70px; }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(28px, 5vw, 54px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(135deg, rgba(20,184,166,.25), rgba(45,212,191,.075) 42%, rgba(0,0,0,.28)),
+      linear-gradient(180deg, rgba(255,255,255,.058), rgba(255,255,255,.012));
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.09);
+    backdrop-filter: blur(28px);
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    right: -150px;
+    top: -190px;
+    background: radial-gradient(circle, rgba(153,246,228,.32), transparent 62%);
+    filter: blur(4px);
+  }
+  .hero-inner { position: relative; z-index: 1; max-width: 1100px; }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--accent-3);
+    background: rgba(20, 2, 13, .55);
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    box-shadow: 0 0 30px rgba(20,184,166,.13);
+  }
+  .pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--accent-3);
+    box-shadow: 0 0 0 0 rgba(153,246,228,.75);
+    animation: pulse 1.9s infinite;
+  }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(153,246,228,0); } 100% { box-shadow: 0 0 0 0 rgba(153,246,228,0); } }
+  .hero h2 {
+    margin: 24px 0 14px;
+    max-width: 980px;
+    font-size: clamp(2.35rem, 6vw, 5.6rem);
+    line-height: .94;
+    letter-spacing: -.075em;
+  }
+  .hero h2 .accent { color: var(--accent-3); text-shadow: 0 0 45px rgba(153,246,228,.30); }
+  .hero-copy { max-width: 850px; margin: 0; color: #ffe0e8; font-size: clamp(1rem, 1.5vw, 1.22rem); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 15px;
+    background: rgba(20,184,166,.17);
+    color: var(--text);
+    font-weight: 800;
+    text-decoration: none !important;
+    box-shadow: 0 10px 32px rgba(20,184,166,.13);
+  }
+  .btn.secondary { background: rgba(0,0,0,.25); border-color: var(--border); color: var(--muted); }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+  .metric {
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,.24);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+  }
+  .metric small { display: block; color: var(--dim); text-transform: uppercase; letter-spacing: .11em; font-size: .68rem; font-weight: 800; }
+  .metric strong { display: block; margin-top: 5px; font-family: var(--font-mono); font-size: 1.02rem; color: var(--accent-3); }
+
+  .control-strip { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; margin: 22px 0; }
+  .glass-card {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(180deg, rgba(58, 11, 34, .62), rgba(21, 4, 14, .76)),
+      rgba(255,255,255,.025);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.048);
+    backdrop-filter: blur(24px);
+  }
+  .quick-card { padding: 22px; }
+  .quick-card h3 { margin: 0 0 12px; font-size: 1.1rem; }
+  .quick-card p { margin: 0; color: var(--muted); }
+  .mini-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+  .status-pill { padding: 11px 12px; border-radius: 14px; border: 1px solid rgba(153,246,228,.16); background: rgba(0,0,0,.21); }
+  .status-pill small { display: block; color: var(--dim); font-family: var(--font-mono); font-size: .68rem; }
+  .status-pill strong { display: block; color: var(--ok); font-size: .88rem; }
+
+  .doc-section { margin-top: 22px; padding: clamp(18px, 3vw, 32px); scroll-margin-top: 24px; }
+  .section-topline {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title-wrap { display: flex; align-items: center; gap: 14px; }
+  .section-icon {
+    flex: 0 0 auto;
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: rgba(45,212,191,.14);
+    border: 1px solid rgba(153,246,228,.22);
+    font-size: 1.5rem;
+  }
+  .section-topline h2 { margin: 0; font-size: clamp(1.55rem, 3vw, 2.5rem); line-height: 1.05; letter-spacing: -.04em; }
+  .eyebrow { margin: 0 0 4px; color: var(--accent-3); font-family: var(--font-mono); font-size: .75rem; letter-spacing: .04em; }
+  .section-link { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; background: rgba(0,0,0,.25); color: var(--muted); font-family: var(--font-mono); font-size: .75rem; text-decoration: none !important; }
+
+  .doc-content { color: #fff0f2; overflow-wrap: anywhere; }
+  .doc-content h2, .doc-content h3, .doc-content h4 { position: relative; margin: 1.55em 0 .55em; color: #fff8f8; letter-spacing: -.025em; line-height: 1.2; }
+  .doc-content h2 { font-size: 1.45rem; }
+  .doc-content h3 { font-size: 1.18rem; color: var(--accent-3); }
+  .doc-content h4 { font-size: 1.02rem; color: #ffe0ea; }
+  .anchor { opacity: 0; position: absolute; left: -22px; top: .08em; color: var(--dim); text-decoration: none !important; font-family: var(--font-mono); transition: opacity .16s ease; }
+  .doc-content h2:hover .anchor, .doc-content h3:hover .anchor, .doc-content h4:hover .anchor { opacity: 1; }
+  .doc-content p { margin: .72em 0; color: #fbd0dd; }
+  .doc-content ul, .doc-content ol { padding-left: 1.35rem; }
+  .doc-content li { margin: .35em 0; }
+  .doc-content hr { height: 1px; border: 0; margin: 1.7rem 0; background: linear-gradient(90deg, transparent, rgba(153,246,228,.30), transparent); }
+  .doc-content blockquote { margin: 1.1rem 0; padding: 14px 16px; border-left: 4px solid var(--warning); border-radius: 0 14px 14px 0; background: rgba(255, 209, 102, .075); color: #ffe9af; }
+  .doc-content table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.3rem; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; display: block; box-shadow: inset 0 1px 0 rgba(255,255,255,.045); }
+  .doc-content thead, .doc-content tbody, .doc-content tr { width: 100%; }
+  .doc-content th, .doc-content td { padding: 12px 14px; border-bottom: 1px solid rgba(153,246,228,.11); text-align: left; vertical-align: top; }
+  .doc-content th { color: var(--accent-3); background: rgba(20,184,166,.13); font-size: .8rem; text-transform: uppercase; letter-spacing: .055em; }
+  .doc-content tr:last-child td { border-bottom: 0; }
+
+  code { font-family: var(--font-mono); font-size: .88em; color: #ffe0e0; background: rgba(45,212,191,.11); border: 1px solid rgba(153,246,228,.13); border-radius: 7px; padding: .13em .36em; }
+  pre { position: relative; margin: 1rem 0 1.3rem; padding: 18px 16px; overflow: auto; border-radius: 18px; border: 1px solid rgba(153,246,228,.20); background: linear-gradient(180deg, rgba(255,255,255,.038), rgba(255,255,255,0)), var(--code-bg); box-shadow: inset 0 1px 0 rgba(255,255,255,.055); }
+  pre code { background: none; border: none; padding: 0; color: #fdd8e0; }
+  .copy-btn { position: absolute; top: 10px; right: 10px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,.35); color: var(--muted); font-family: var(--font-mono); font-size: .68rem; cursor: pointer; }
+  .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+  .source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 12px; margin: 1rem 0; }
+  .source-chip { padding: 13px; border-radius: 15px; border: 1px solid var(--border); background: rgba(0,0,0,.21); }
+  .source-chip span { margin-right: 7px; }
+  .source-chip strong, .source-chip small { display: block; }
+  .source-chip small { color: var(--muted); font-size: .75rem; }
+
+  .page-footer { margin-top: 24px; padding: 22px; border-radius: var(--radius-xl); border: 1px solid var(--border); background: rgba(0,0,0,.25); color: var(--muted); text-align: center; }
+  .page-footer .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+  mark { color: #1c0212; background: var(--accent-3); border-radius: 4px; padding: 0 .12em; }
+  .hidden-by-search { display: none !important; }
+
+  .mobile-menu { display: none; position: fixed; right: 16px; bottom: 16px; z-index: 10; border: 1px solid var(--border-strong); border-radius: 999px; padding: 12px 15px; color: #1c0212; background: var(--accent-3); box-shadow: 0 16px 50px rgba(20,184,166,.33); font-weight: 900; }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.sidebar { position: fixed; z-index: 8; left: 12px; top: 12px; bottom: 12px; width: min(370px, calc(100vw - 24px)); height: auto; border: 1px solid var(--border); border-radius: 24px; transform: translateX(calc(-100% - 20px)); transition: transform .22s ease; }
+    aside.sidebar.open { transform: translateX(0); }
+    .mobile-menu { display: inline-flex; }
+    .metric-grid, .control-strip { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    main { padding: 18px 14px 70px; }
+    .hero { padding: 24px; }
+    .hero h2 { letter-spacing: -.055em; }
+    .metric-grid { grid-template-columns: 1fr 1fr; }
+    .section-topline { flex-direction: column; }
+    .mini-status { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: white; color: black; }
+    aside.sidebar, .mobile-menu, .copy-btn, .hero-actions, .search-box { display: none !important; }
+    .layout { display: block; }
+    main { padding: 0; }
+    .glass-card, .hero, .page-footer { box-shadow: none; background: white; border: 1px solid #ddd; color: black; break-inside: avoid; }
+    .doc-content, .doc-content p { color: black; }
+    a { color: black; }
+  }
+</style>
+<link rel="stylesheet" href="../assets/css/addon-themes.css">
+<script src="../assets/js/themes.js"></script>
+</head>
+<body>
+<button class="mobile-menu" id="mobileMenu">☰ Wiki</button>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">📖</div>
+      <div>
+        <h1>HomeLab Storybook</h1>
+        <p>AUTOMATIC DOCUMENTATION WIKI</p>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span>⌕</span>
+      <input id="searchInput" type="search" placeholder="Search journal, backup, ntfy, restore, privacy..." autocomplete="off" />
+    </div>
+
+    <div class="nav-group-title">Navigation</div>
+    <nav class="nav" id="navList">
+      <a class="nav-item" href="#home" data-target="home"><span class="nav-icon">🏠</span><span><strong>Overview</strong><small>What it does</small></span></a>
+      <a class="nav-item" href="#installation" data-target="installation"><span class="nav-icon">🚀</span><span><strong>Install &amp; Setup</strong><small>First start and onboarding</small></span></a>
+      <a class="nav-item" href="#using" data-target="using"><span class="nav-icon">📖</span><span><strong>Using it</strong><small>Pages, journal, search, notes</small></span></a>
+      <a class="nav-item" href="#configuration" data-target="configuration"><span class="nav-icon">⚙️</span><span><strong>App Options</strong><small>All options with defaults</small></span></a>
+      <a class="nav-item" href="#security" data-target="security"><span class="nav-icon">🛡️</span><span><strong>Security &amp; Privacy</strong><small>Read only, Ingress, what is stored</small></span></a>
+      <a class="nav-item" href="#data" data-target="data"><span class="nav-icon">💾</span><span><strong>Data &amp; Backup</strong><small>Export, restore, cold backup</small></span></a>
+      <a class="nav-item" href="#troubleshooting" data-target="troubleshooting"><span class="nav-icon">🛠️</span><span><strong>Troubleshooting</strong><small>Start, scans, limits</small></span></a>
+      <a class="nav-item" href="#sources" data-target="sources"><span class="nav-icon">📦</span><span><strong>Links &amp; License</strong><small>Repository and status</small></span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <strong style="color:var(--accent-3)">Quick reference</strong><br>
+      Version: <code>0.0.1</code><br>UI: Ingress only<br>Backup: <code>cold</code><br>DB: SQLite
+    </div>
+  </aside>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <div class="hero-kicker"><span class="pulse"></span> HOMELAB STORYBOOK · INGRESS · HOME ASSISTANT APP</div>
+        <h2>Your installation, <span class="accent">documented by itself</span>.</h2>
+        <p class="hero-copy">Operations wiki for the experimental HomeLab Storybook app: inventory, generated pages, change journal and your own notes, read only against Home Assistant and stored locally.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#installation">🚀 Start Installation</a>
+          <a class="btn secondary" href="#configuration">⚙️ Options</a>
+          <a class="btn secondary" href="#security">🛡️ Security</a>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><small>App Slug</small><strong>homelab_storybook</strong></div>
+          <div class="metric"><small>Version</small><strong>0.0.1</strong></div>
+          <div class="metric"><small>Access</small><strong>Home Assistant Ingress only</strong></div>
+          <div class="metric"><small>Status</small><strong>experimental</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-strip">
+      <div class="quick-card glass-card">
+        <h3>⚡ Minimum Run Path</h3>
+        <p>No app options needed.</p>
+        <pre><code>Sidebar → Storybook → tick the box → Start first scan</code></pre>
+      </div>
+      <div class="quick-card glass-card">
+        <h3>🔒 Read only</h3>
+        <p>It never changes devices, automations, settings or users.</p>
+        <pre><code>External access: VPN only, not recommended.</code></pre>
+      </div>
+    </section>
+
+    <article id="home" class="doc-section glass-card" data-search="home overview storybook documentation inventory change journal notes sqlite read only experimental">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">🏠</span><div><p class="eyebrow">Home</p><h2>Overview</h2></div></div>
+        <a class="section-link" href="#home">#home</a>
+      </div>
+      <div class="doc-content">
+        <p><strong>HomeLab Storybook</strong> is an <strong>experimental</strong> Home Assistant app that documents your installation by itself: an inventory of devices, entities, areas, automations and scripts, generated pages, a change journal and your own notes. Everything is stored locally in a SQLite database inside the app. Home Assistant and the Supervisor are only read, never changed.</p>
+        <h2 id="home-what"><a class="anchor" href="#home-what">#</a>What you get</h2>
+        <ul>
+          <li><strong>System overview</strong> with two separate numbers: discovery coverage (how much of what was probed could be read) and documentation quality (how well the documented objects are described)</li>
+          <li><strong>Generated pages</strong> for devices, entities, areas and more, with relationships and their evidence</li>
+          <li><strong>Change journal</strong> with typed changes, review (confirm or ignore) and a read-only comparison of two scans</li>
+          <li><strong>Your own content</strong>: notes with history, pages, issues and projects. Scans never overwrite them.</li>
+          <li><strong>Search</strong> across all of it, <strong>export and restore</strong> of the app's own data, optional <strong>ntfy</strong> messages</li>
+          <li>English and German, light and dark, usable on a phone</li>
+        </ul>
+        <blockquote>Status: experimental. Tested in a Home Assistant test environment in Docker and on a Raspberry Pi 4 (4 GB test device, AppArmor enforce mode). The 24 hour soak on the target device and the release candidate gate are still open.</blockquote>
+      </div>
+    </article>
+
+    <article id="installation" class="doc-section glass-card" data-search="installation install setup repository onboarding first scan privacy sidebar storybook administrator">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">🚀</span><div><p class="eyebrow">Installation</p><h2>Install &amp; Setup</h2></div></div>
+        <a class="section-link" href="#installation">#installation</a>
+      </div>
+      <div class="doc-content">
+        <ol>
+          <li>Add the repository to the Home Assistant app store and install <strong>HomeLab Storybook</strong>.</li>
+          <li>Start it. No option is needed. Leave <em>Protection mode</em> on.</li>
+          <li>Open <strong>Storybook</strong> in the sidebar (administrators only).</li>
+          <li>Read the first-start text, tick the box and press <strong>Start first scan</strong>. The onboarding probes what the installation allows, stores a redacted baseline and builds the pages. It can be resumed if it is interrupted.</li>
+        </ol>
+        <h2 id="inst-perm"><a class="anchor" href="#inst-perm">#</a>Permissions</h2>
+        <p>The app asks for <code>homeassistant_api</code> and <code>hassio_api</code> with the default role. Sources that Home Assistant does not permit are shown as <strong>not permitted</strong> in the table "Data sources and permissions" (for example the app list and the backup list with the default role) and are never shown as empty data.</p>
+      </div>
+    </article>
+
+    <article id="using" class="doc-section glass-card" data-search="usage pages journal search notes revisions automations scripts documentation health rescan">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">📖</span><div><p class="eyebrow">Usage</p><h2>Using it</h2></div></div>
+        <a class="section-link" href="#using">#using</a>
+      </div>
+      <div class="doc-content">
+        <h2 id="use-journal"><a class="anchor" href="#use-journal">#</a>Change journal and rescans</h2>
+        <p>The app listens to registry events. After 45 seconds without further events it scans once, at most every five minutes; a full scan also runs every 24 hours. Several changes in a row lead to one scan. A <strong>manual scan</strong> is allowed once per 15 minutes. A removal is only recorded after two successful scans, so a short outage does not look like a deletion.</p>
+        <h2 id="use-notes"><a class="anchor" href="#use-notes">#</a>Notes and pages</h2>
+        <p>Notes are saved with a history: the 50 newest versions of every page stay available under "Earlier versions". Loading one puts it into the editor; it only replaces the note when you save.</p>
+        <h2 id="use-search"><a class="anchor" href="#use-search">#</a>Search</h2>
+        <p>The search box finds devices, entities, automations, pages, notes, issues and projects. Words match as prefixes; case and accents do not matter. Your input is never run as search syntax.</p>
+        <h2 id="use-auto"><a class="anchor" href="#use-auto">#</a>Automations and scripts</h2>
+        <p>References (entities, devices, areas, services) are only extracted where Home Assistant lets the app read the configuration, which is the case for items created in the UI. Items defined in YAML are listed without references and are never reported as unaffected by an impact check. Templates are scanned, not executed.</p>
+      </div>
+    </article>
+
+    <article id="configuration" class="doc-section glass-card" data-search="configuration options log_level ntfy_enabled ntfy_url ntfy_topic ntfy_token">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">⚙️</span><div><p class="eyebrow">Configuration</p><h2>App Options</h2></div></div>
+        <a class="section-link" href="#configuration">#configuration</a>
+      </div>
+      <div class="doc-content">
+        <table>
+          <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>log_level</code></td><td><code>INFO</code></td><td>Log verbosity of the app and the web server: DEBUG, INFO, WARNING, ERROR</td></tr>
+            <tr><td><code>ntfy_enabled</code></td><td><code>false</code></td><td>Turns ntfy messages on. While off, the app sends nothing at all.</td></tr>
+            <tr><td><code>ntfy_url</code></td><td>empty</td><td>HTTPS address of your own ntfy server. Plain http is refused.</td></tr>
+            <tr><td><code>ntfy_topic</code></td><td>empty</td><td>Topic to publish to (letters, digits, <code>-</code>, <code>_</code>)</td></tr>
+            <tr><td><code>ntfy_token</code></td><td>empty</td><td>Optional access token. Never shown, never stored in the database or written to a log.</td></tr>
+          </tbody>
+        </table>
+        <p>What may be sent (scans keep failing, changes to review, information), the minimum importance, a daily limit and quiet hours are chosen in the app's Settings. Messages contain counts and fixed text only, never names, addresses, notes or log lines.</p>
+      </div>
+    </article>
+
+    <article id="security" class="doc-section glass-card" data-search="security privacy ingress read only allowlist apparmor stored data excluded domains token">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">🛡️</span><div><p class="eyebrow">Security</p><h2>Security &amp; Privacy</h2></div></div>
+        <a class="section-link" href="#security">#security</a>
+      </div>
+      <div class="doc-content">
+        <ul>
+          <li><strong>Read only:</strong> every request to Home Assistant and the Supervisor goes through an explicit allowlist. A write attempt fails before a network connection is opened.</li>
+          <li><strong>Ingress only:</strong> port 8600 is internal and not published. Requests that do not come from the Ingress gateway or loopback are rejected, and changing requests need a custom header.</li>
+          <li><strong>AppArmor:</strong> the app ships a profile that runs in enforce mode. It writes only into its own data folder.</li>
+          <li><strong>No secrets stored:</strong> the Supervisor token only lives in the process environment.</li>
+        </ul>
+        <h2 id="sec-stored"><a class="anchor" href="#sec-stored">#</a>What is stored</h2>
+        <p>Only allowlisted registry fields. Serial numbers, MAC addresses, identifiers and the Home Assistant location are not stored. Entities of the domains person, device_tracker, camera, alarm_control_panel, lock and geo_location are excluded and only counted. Names are scanned for tokens, passwords, IP and MAC addresses before they are saved.</p>
+        <h2 id="sec-access"><a class="anchor" href="#sec-access">#</a>Local and external access</h2>
+        <p>The app works fully local without internet. <strong>External access: not recommended, VPN only.</strong> It has no login of its own and relies on Home Assistant. The only outbound call is the optional ntfy message to the server you configure; HTTPS is required, redirects are not followed, and loopback, link-local and Home Assistant's internal network are refused.</p>
+      </div>
+    </article>
+
+    <article id="data" class="doc-section glass-card" data-search="data backup cold sqlite wal export restore zip checksum rollback pre-restore resource guard disk">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">💾</span><div><p class="eyebrow">Data</p><h2>Data &amp; Backup</h2></div></div>
+        <a class="section-link" href="#data">#data</a>
+      </div>
+      <div class="doc-content">
+        <p>All data lives in <code>/data/storybook.db</code> (SQLite, WAL). The app uses <code>backup: cold</code>: the Supervisor stops it before copying <code>/data</code>, so a Home Assistant backup of the app is consistent. Before a schema migration the old database is copied next to it.</p>
+        <h2 id="data-export"><a class="anchor" href="#data-export">#</a>Export and restore</h2>
+        <p>Backup and recovery can export the app's own data as a ZIP (JSONL files, a manifest and a SHA-256 per file). <strong>The ZIP is not encrypted.</strong> Two profiles exist: everything including your own content (restorable) and inventory only (for sharing, not restorable).</p>
+        <p>A restore replaces the whole app database: the file is checked without unpacking it, a dry run shows what will change, you type <code>RESTORE</code>, the current database is saved to <code>/data/backups</code>, the new one is built aside, checked and swapped in atomically. If anything fails the previous state stays. Changes, scans and notifications pause meanwhile. Home Assistant itself is never touched.</p>
+        <h2 id="data-guard"><a class="anchor" href="#data-guard">#</a>Resource guard</h2>
+        <p>Settings shows free disk space, database size, memory and queued messages. Below 512 MiB free the app warns; below 256 MiB scans, exports and uploads pause. Old outbox rows, audit rows, superseded versions and old export and backup files are cleaned up automatically (at most three exports and three backups are kept).</p>
+      </div>
+    </article>
+
+    <article id="troubleshooting" class="doc-section glass-card" data-search="troubleshooting not permitted 403 manual scan 429 crash apparmor denied log empty documentation quality">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">🛠️</span><div><p class="eyebrow">Troubleshooting</p><h2>Known Symptoms</h2></div></div>
+        <a class="section-link" href="#troubleshooting">#troubleshooting</a>
+      </div>
+      <div class="doc-content">
+        <ul>
+          <li><strong>"Not permitted" for the app list or backups:</strong> expected with the default Supervisor role. The app reports it as a note, not as an error.</li>
+          <li><strong>"A manual scan is allowed once per 15 minutes":</strong> by design (answer 429). Event-driven scans still run.</li>
+          <li><strong>A removed object is not in the journal yet:</strong> a removal needs two successful scans.</li>
+          <li><strong>The documentation quality number looks high for a small system:</strong> it is based only on the objects that were inventoried and documented; the overview shows how many.</li>
+          <li><strong>Does not start after an edit of the profile:</strong> look at the host log for <code>apparmor="DENIED"</code> lines that name <code>homelab_storybook</code> and report them; do not switch AppArmor off.</li>
+        </ul>
+        <pre><code>ha apps logs local_homelab_storybook -n 60
+ha apps info local_homelab_storybook</code></pre>
+        <p>For a locally installed copy the slug has the prefix <code>local_</code>; from the app store it differs.</p>
+      </div>
+    </article>
+
+    <article id="sources" class="doc-section glass-card" data-search="sources github license changelog documentation">
+      <div class="section-topline">
+        <div class="section-title-wrap"><span class="section-icon">📦</span><div><p class="eyebrow">Sources</p><h2>Links &amp; License</h2></div></div>
+        <a class="section-link" href="#sources">#sources</a>
+      </div>
+      <div class="doc-content">
+        <div class="source-grid">
+          <a class="source-chip" href="https://github.com/pol4rfuchs/ha-apps/tree/main/homelab_storybook"><span>🐙</span><strong>App source</strong><small>pol4rfuchs/ha-apps</small></a>
+          <a class="source-chip" href="https://github.com/pol4rfuchs/ha-apps/blob/main/homelab_storybook/DOCS.md"><span>📖</span><strong>DOCS.md</strong><small>Full documentation</small></a>
+          <a class="source-chip" href="https://github.com/pol4rfuchs/ha-apps/blob/main/homelab_storybook/CHANGELOG.md"><span>📝</span><strong>Changelog</strong><small>Release history</small></a>
+        </div>
+        <blockquote>HomeLab Storybook is original code of this repository (Apache-2.0). Python dependencies (FastAPI, Uvicorn, HTTPX, Pydantic, websockets) keep their own licenses; see THIRD_PARTY_NOTICES.md.</blockquote>
+      </div>
+    </article>
+
+    <footer class="page-footer">
+      <div class="links">
+        <a href="#home">🏠 Home</a>
+        <a href="https://github.com/pol4rfuchs/ha-apps">🐙 GitHub</a>
+      </div>
+      <div>HomeLab Storybook · Automatic Documentation Wiki · standalone HTML · no external CSS/JS required</div>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  const searchInput = document.getElementById('searchInput');
+  const sections = Array.from(document.querySelectorAll('.doc-section'));
+  const navItems = Array.from(document.querySelectorAll('.nav-item'));
+  const sidebar = document.getElementById('sidebar');
+  const menu = document.getElementById('mobileMenu');
+
+  document.querySelectorAll('pre').forEach((pre) => {
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.type = 'button';
+    btn.textContent = 'COPY';
+    btn.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.innerText || '';
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = 'COPIED';
+        setTimeout(() => btn.textContent = 'COPY', 1200);
+      } catch (err) {
+        btn.textContent = 'FAILED';
+        setTimeout(() => btn.textContent = 'COPY', 1200);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  function setActive(id) {
+    navItems.forEach(a => a.classList.toggle('active', a.dataset.target === id));
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    const visible = entries
+      .filter(e => e.isIntersecting)
+      .sort((a,b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (visible) setActive(visible.target.id);
+  }, { rootMargin: '-15% 0px -70% 0px', threshold: [0.1, 0.25, 0.5] });
+
+  sections.forEach(s => observer.observe(s));
+
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let firstVisible = null;
+    sections.forEach(section => {
+      const haystack = (section.dataset.search + ' ' + section.innerText).toLowerCase();
+      const hit = !q || haystack.includes(q);
+      section.classList.toggle('hidden-by-search', !hit);
+      if (hit && !firstVisible) firstVisible = section.id;
+    });
+    navItems.forEach(a => {
+      const section = document.getElementById(a.dataset.target);
+      a.style.display = section && section.classList.contains('hidden-by-search') ? 'none' : '';
+    });
+    if (firstVisible) setActive(firstVisible);
+  });
+
+  menu.addEventListener('click', () => sidebar.classList.toggle('open'));
+  navItems.forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') sidebar.classList.remove('open');
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+})();
+</script>
+</body>
+</html>

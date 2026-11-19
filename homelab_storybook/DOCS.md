@@ -114,4 +114,4 @@ excluded and only counted. Names are scanned for tokens, passwords, IP and MAC a
 
 ## Status
 
-Sprint E. See the README for what is not implemented yet.
+Experimental. See the README for the current state and what is still open.

@@ -11,7 +11,7 @@
 Experimental. A single Home Assistant app that will document the installation automatically: inventory,
 generated pages, change journal and your own notes, stored locally in SQLite.
 
-**Current state: Sprint E.** The app has a working web UI for all nine modules (system overview, network, devices and
+**Current state: all nine modules are implemented.** The app has a working web UI for all nine modules (system overview, network, devices and
 integrations, automations, apps and services, change journal, issues, backup and recovery, projects), in English and
 German, light and dark, usable on a phone. It probes what the installation allows, runs a resumable onboarding,
 stores a redacted inventory, records typed changes between scans (with review and a read-only time travel), builds
@@ -23,8 +23,9 @@ New in this version: full text search, export and restore of the app's own data 
 automatic rollback), optional ntfy notifications (off by default, counts only), and a resource guard that pauses
 scans, exports and uploads when disk space runs out.
 
-Tested in a Home Assistant test environment in Docker, not yet on real hardware (AppArmor enforce mode, Pi
-performance and long soak runs are still open).
+Tested in a Home Assistant test environment in Docker and on a Raspberry Pi 4 (4 GB test device, AppArmor enforce
+mode, a synthetic load run up to 10 000 entities). Still open: the 24 hour soak on the target device and the release
+candidate gate. Not yet released.
 
 Design rules that are already enforced in code:
 
