@@ -160,3 +160,10 @@ def test_kill_during_writes_keeps_committed_data_and_integrity(db_path):
             check.close()
     assert db.migrate(db_path) == db.MIGRATIONS[-1][0]  # still opens and migrates cleanly
     assert q(db_path, "SELECT COUNT(*) FROM app_audit WHERE action='stress'")[0][0] % 50 == 0  # only whole transactions survived
+
+
+def test_daily_prune_uses_the_guard_module_not_the_middleware():
+    # found on the TestPi4: the middleware function `guard` shadowed the module, so the first prune raised AttributeError
+    from storybook import main
+    from storybook.engines import guard as module
+    assert main.resource_guard is module and callable(main.resource_guard.prune)

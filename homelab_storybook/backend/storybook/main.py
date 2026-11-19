@@ -17,7 +17,7 @@ import traceback
 from .api import router
 from .api_extra import router as extra_router
 from .api_ops import router as ops_router
-from .engines import guard, notify, search, transfer
+from .engines import guard as resource_guard, notify, search, transfer
 from .engines.state import maintenance
 from .engines.rescan import RescanScheduler
 from .security.allowlist import ReadOnlyTransport
@@ -70,7 +70,7 @@ async def _background(app: FastAPI) -> None:
             await notify.flush(app.state.db_path, app.state.publisher)
             ticks += 1
             if ticks % 2880 == 1:
-                await asyncio.to_thread(guard.prune, app.state.db_path, app.state.data_dir)
+                await asyncio.to_thread(resource_guard.prune, app.state.db_path, app.state.data_dir)
         except Exception as exc:  # noqa: BLE001
             tb = traceback.extract_tb(exc.__traceback__)[-1]  # where, never the message: it may hold data
             logger.warning("Background step failed: %s at %s:%s", type(exc).__name__, tb.filename.rsplit("/", 1)[-1], tb.lineno)
