@@ -22,6 +22,9 @@ COPY backend /app/backend
 COPY frontend/dist /app/frontend
 COPY rootfs /
 
+# The code folder is read only under AppArmor, so Python must not need to write bytecode there at run time.
+RUN python3 -m compileall -q /app/backend
+
 RUN chmod +x \
       /etc/s6-overlay/s6-rc.d/storybook/run \
       /etc/s6-overlay/s6-rc.d/storybook/finish

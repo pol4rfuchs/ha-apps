@@ -15,14 +15,16 @@ def rules() -> list[str]:
 def test_s6_baseline_lets_init_create_its_run_directories():
     # the failure seen on the TestPi4: "s6-mkdir: unable to mkdir /run/s6: Permission denied"
     assert "/run/{,**} rwk," in rules()
-    for line in ("/init ix,", "/package/** ix,", "/command/** ix,", "/etc/s6-overlay/** rix,", "/run/{s6,s6-rc*,service}/** ix,"):
+    # found in the learning mode log on the TestPi4: s6 reads its own files and creates files under /etc/s6-overlay
+    for line in ("/init rix,", "/package/** rix,", "/command/** rix,", "/etc/s6-overlay/{,**} rwix,", "/run/{s6,s6-rc*,service}/** ix,",
+                 "/etc/services.d/{,**} rwix,", "/etc/fix-attrs.d/{,**} r,"):
         assert line in rules(), line
 
 
 def test_profile_matches_where_the_base_image_keeps_python():
     assert "base-python" in DOCKERFILE  # Python lives under /usr/local in that image
-    assert "/usr/local/bin/** ix," in rules() and "/usr/local/lib/** mr," in rules()
-    assert "/usr/lib/bashio/** ix," in rules()  # bashio (jq, curl) runs the service script
+    assert "/usr/local/bin/{,**} rix," in rules() and "/usr/local/lib/** mr," in rules()  # uvicorn is a script: it must be readable
+    assert "/usr/lib/bashio/{,**} rix," in rules()  # bashio (jq, curl) runs the service script
 
 
 def test_network_allows_dns_over_udp_and_https_over_tcp():
@@ -32,9 +34,11 @@ def test_network_allows_dns_over_udp_and_https_over_tcp():
 
 def test_writes_stay_inside_the_apps_own_folders():
     writable = [r.split()[0] for r in rules() if re.search(r" (rw|rwk|rwix|rwk,|rw,)", r + ",") and not r.startswith(("#include", "profile", "signal", "network", "deny"))]
-    allowed = {"/data/", "/data/**", "/tmp/", "/tmp/**", "/run/{,**}", "/dev/tty", "/etc/services.d/**", "/etc/cont-init.d/**", "/etc/cont-finish.d/**"}
+    allowed = {"/data/", "/data/**", "/tmp/", "/tmp/**", "/run/{,**}", "/dev/tty", "/etc/s6-overlay/{,**}", "/etc/services.d/{,**}",
+               "/etc/cont-init.d/{,**}", "/etc/cont-finish.d/{,**}"}
     assert set(writable) <= allowed, sorted(set(writable) - allowed)
-    assert "/app/** r," in rules()  # the application code is read only
+    assert "/app/{,**} r," in rules()  # the application code is read only
+    assert "compileall" in DOCKERFILE  # so Python never needs to write bytecode into it
     assert not any(r.startswith("/config") or r.startswith("/homeassistant") or r.startswith("/ssl") for r in rules())  # nothing is mapped
 
 
