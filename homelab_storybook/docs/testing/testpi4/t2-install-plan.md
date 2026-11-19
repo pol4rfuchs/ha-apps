@@ -155,3 +155,5 @@ Retest, in a **learning mode first** (nothing is blocked, everything that would 
 - Deleted the empty test area again (Home Assistant is back to its three areas). Manual scan works; a second manual scan inside 15 minutes is refused with the hint "once per 15 minutes". Removal confirmation after two scans: see result below.
 - Restart of the app after the restore: state started, `apparmor: profile`, database ready, no error.
 - Left on the device: the page "Testseite Verlauf" (the permanent delete button showed no confirmation in the test, not verified).
+- Result of the removal check: after the area was deleted, the second scan (22:11, 4th run, manual, after the 15 minute limit) recorded "removed area:sb_testbereich" as "to review". The first scan after the deletion recorded nothing, as designed (two scans confirm a removal). Pass.
+- Log and AppArmor after all browser steps: no `ERROR`, no `Traceback`, no `500`, no `DENIED`.
