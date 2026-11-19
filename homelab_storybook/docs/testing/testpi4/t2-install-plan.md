@@ -138,3 +138,10 @@ Retest, in a **learning mode first** (nothing is blocked, everything that would 
 - `GET /maintenance/status` returned 500: the WAL file vanished between listing and stat (checkpoint race). Now tolerated.
 - The background loop logged `AttributeError` every cycle: the middleware function `guard` shadowed the `guard` module, so the daily prune never ran. Fixed (`resource_guard`), test added. The log now names file and line of a failing background step, never the message.
 - After the fix: no `Background step failed`, no `ERROR`, no `DENIED` after the last profile load (three older `DENIED` lines belong to the first, broken profile).
+
+## K. Browser checks on the TestPi4 (2026-11-19, done by the owner, log read afterwards)
+
+- First scan: completed. Capability matrix: 14 supported, 2 not permitted (`supervisor/app_list`, `supervisor/backup_list`: `http_403`, expected for the default role), 1 not collected. Discovery coverage 82 %, documentation quality 79 % (20 objects).
+- Export "user content", download, validate (`POST /imports/validate` 200), restore (`POST /imports/1/apply` 200): the preview showed the expected differences (21 vs 20 documents, 1 vs 0 revisions). The owner reports the result as fine.
+- Log after the restore: no `ERROR`, no `Traceback`, no `Background step failed`, no `DENIED` or `ALLOWED` line since the last profile load. App 45 MiB, Core 11.5 %, 46.7 GB free.
+- Not yet confirmed: search, notes history, change journal after a real change, restart after restore, pre-restore backup listing.
