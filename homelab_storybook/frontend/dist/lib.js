@@ -220,8 +220,11 @@ export function notesEditor(doc, onSaved) {
     preview.replaceChildren(md(area.value));
     toggle.textContent = shown ? t("doc.edit") : t("doc.preview");
   });
-  return h("div", { class: "stack" }, area, preview, h("div", { class: "row" }, save, toggle), message,
+  const box = h("div", { class: "stack" }, area, preview, h("div", { class: "row" }, save, toggle), message,
     h("p", { class: "muted small" }, t("doc.markdown_hint")));
+  // used by the history list: puts an older text into the editor without saving it
+  box.loadText = (text) => { area.hidden = false; preview.hidden = true; shown = false; toggle.textContent = t("doc.preview"); area.value = text; state.dirty = true; area.focus(); };
+  return box;
 }
 
 export function objectLink(key, label) {

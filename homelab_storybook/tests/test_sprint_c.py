@@ -7,7 +7,7 @@ from fastapi import HTTPException
 
 from conftest import FakeCore, make_transport
 from storybook import api
-from storybook.engines import onboarding, rescan
+from storybook.engines import normalize, onboarding, rescan
 from storybook.engines.rescan import RescanRefused, RescanScheduler
 from storybook.security.allowlist import ForbiddenRequest, check_ws_command
 from storybook.storage import db
@@ -256,5 +256,5 @@ def test_schema_upgrade_is_not_a_user_change(db_path, run):
     assert q(db_path, "SELECT type FROM changes") == [("renamed",)]  # real changes are still found afterwards
     # the newest version of every object has the current shape; older ones stay as history
     stale_latest = q(db_path, "SELECT COUNT(*) FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
-                              "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE v.schema_version != 2")
+                              "(SELECT MAX(snapshot_id) FROM inventory_versions WHERE object_id=o.id) WHERE v.schema_version != ?", (normalize.SCHEMA_VERSION,))
     assert stale_latest == [(0,)]

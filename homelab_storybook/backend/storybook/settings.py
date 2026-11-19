@@ -10,6 +10,13 @@ from pathlib import Path
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 
 
+def quiet_third_party_logs() -> None:
+    """At DEBUG these libraries log every WebSocket frame (including the auth token and raw Home Assistant answers)
+    and every request URL. Neither may reach the log, whatever log_level is chosen."""
+    for name in ("websockets", "httpx", "httpcore", "asyncio.selector_events"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
 @dataclass(frozen=True)
 class Settings:
     log_level: str = "INFO"
@@ -40,6 +47,7 @@ class Settings:
         )
 
     def configure_logging(self) -> None:
+        quiet_third_party_logs()
         logging.basicConfig(
             level=getattr(logging, self.log_level),
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",

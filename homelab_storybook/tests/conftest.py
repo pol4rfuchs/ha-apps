@@ -43,7 +43,12 @@ class FakeCore:
         self.areas = [{"area_id": "living", "name": "Living room", "floor_id": None},
                       {"area_id": "kitchen", "name": "Kitchen", "floor_id": None}]
         self.version = "2026.11.0"
+        self.floors: list = []
+        self.labels: list = []
         self.subscribers: list[tuple] = []
+        self.malformed: dict[str, object] = {}   # command -> raw result to send instead of the real one
+        self.drop_after: int | None = None       # close the connection after this many commands
+        self.commands_seen = 0
         self.auth_ok = True
         self.server = None
         self.port = 0
@@ -60,6 +65,13 @@ class FakeCore:
             msg = json.loads(raw)
             self.received.append(msg)
             command = msg["type"]
+            self.commands_seen += 1
+            if self.drop_after is not None and self.commands_seen > self.drop_after:
+                await ws.close()  # a dropped connection in the middle of a run
+                return
+            if command in self.malformed:
+                await ws.send(json.dumps({"id": msg["id"], "type": "result", "success": True, "result": self.malformed[command]}))
+                continue
             if command == "subscribe_events":
                 self.subscribers.append((ws, msg["id"]))
                 await ws.send(json.dumps({"id": msg["id"], "type": "result", "success": True, "result": None}))
@@ -71,8 +83,8 @@ class FakeCore:
                 result = {
                     "get_config": {"version": self.version, "components": ["light", "person"], "location_name": "HOME-CANARY"},
                     "config/area_registry/list": self.areas,
-                    "config/floor_registry/list": [],
-                    "config/label_registry/list": [],
+                    "config/floor_registry/list": self.floors,
+                    "config/label_registry/list": self.labels,
                     "config/device_registry/list": self.devices,
                     "config/entity_registry/list": self.entities,
                 }.get(command, [])
@@ -92,7 +104,7 @@ class FakeCore:
         await self.server.wait_closed()
 
 
-def http_handler(denied=("/addons", "/backups", "/host/info", "/network/info")):
+def http_handler(denied=("/apps", "/addons", "/backups", "/host/info", "/network/info")):
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path in denied:

@@ -204,7 +204,15 @@ export async function docView(ctx) {
         location.hash = d.type === "network" ? "#/network" : d.type === "app" ? "#/apps" : d.type === "recovery" ? "#/recovery" : "#/overview";
       }, "danger")));
   }
-  root.append(h("h2", {}, t("doc.notes")), notesEditor(d, null));
+  const editor = notesEditor(d, null);
+  root.append(h("h2", {}, t("doc.notes")), editor);
+  const history = await get(`documents/${id}/revisions`);
+  root.append(h("h2", {}, t("doc.history")), h("p", { class: "muted small" }, t("doc.history_note")), table([
+    { label: t("col.revision"), render: (r) => "#" + r.revision_no },
+    { label: t("col.when"), render: (r) => fmtTime(r.created_at) },
+    { label: t("col.preview"), render: (r) => h("span", { class: "small" }, r.preview || t("doc.empty_revision")) },
+    { label: "", render: (r) => button(t("doc.load_revision"), async () => { const full = await get(`documents/${id}/revisions/${r.revision_no}`); editor.loadText(full.user_markdown); toast(t("doc.loaded_revision", { n: r.revision_no })); }) },
+  ], history.items) || empty(t("doc.history_none")));
   return root;
 }
 

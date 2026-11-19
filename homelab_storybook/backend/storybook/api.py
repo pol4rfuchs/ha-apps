@@ -16,6 +16,15 @@ from .storage import db
 router = APIRouter(prefix="/api/v1")
 
 MAX_NOTE_BYTES = 200_000
+KEEP_REVISIONS = 50
+
+
+def record_revision(conn, doc_id: int, markdown: str, stamp: str) -> None:
+    """Appends a revision of the person's own text. The newest KEEP_REVISIONS are kept per page."""
+    last = conn.execute("SELECT MAX(revision_no) FROM document_revisions WHERE document_id=?", (doc_id,)).fetchone()[0] or 0
+    conn.execute("INSERT INTO document_revisions(document_id, revision_no, user_markdown, created_at) VALUES (?,?,?,?)",
+                 (doc_id, last + 1, markdown, stamp))
+    conn.execute("DELETE FROM document_revisions WHERE document_id=? AND revision_no <= ?", (doc_id, last + 1 - KEEP_REVISIONS))
 
 
 def _db(request: Request) -> Path:
@@ -118,6 +127,7 @@ def _save_notes(db_path: Path, doc_id: int, markdown: str, etag: str) -> str:
             raise HTTPException(409, "document changed, reload before saving")
         stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")  # the etag
         conn.execute("UPDATE documents SET user_markdown=?, updated_at=? WHERE id=?", (markdown, stamp, doc_id))
+        record_revision(conn, doc_id, markdown, stamp)
         conn.execute("INSERT INTO app_audit(action, object_type, object_id, timestamp) VALUES ('notes_saved','document',?,?)",
                      (str(doc_id), stamp))
         conn.execute("COMMIT")
@@ -239,3 +249,22 @@ async def diff(request: Request, from_run: int, to_run: int) -> dict:
         by_type[r[4]] = by_type.get(r[4], 0) + 1
     return {"from_run": from_run, "to_run": to_run, "counts": by_type, "changes": [_change_row(r) for r in rows],
             "note": "Only history since the first scan of this app is available."}
+
+
+@router.get("/documents/{doc_id}/revisions")
+async def revisions(request: Request, doc_id: int) -> dict:
+    rows = await asyncio.to_thread(_rows, _db(request),
+                                   "SELECT revision_no, created_at, LENGTH(user_markdown), SUBSTR(user_markdown, 1, 120) FROM document_revisions "
+                                   "WHERE document_id=? ORDER BY revision_no DESC", (doc_id,))
+    if not rows and not await asyncio.to_thread(_rows, _db(request), "SELECT 1 FROM documents WHERE id=?", (doc_id,)):
+        raise HTTPException(404, "document not found")
+    return {"items": [{"revision_no": r[0], "created_at": r[1], "size": r[2], "preview": r[3]} for r in rows]}
+
+
+@router.get("/documents/{doc_id}/revisions/{revision_no}")
+async def revision(request: Request, doc_id: int, revision_no: int) -> dict:
+    rows = await asyncio.to_thread(_rows, _db(request), "SELECT revision_no, created_at, user_markdown FROM document_revisions "
+                                   "WHERE document_id=? AND revision_no=?", (doc_id, revision_no))
+    if not rows:
+        raise HTTPException(404, "revision not found")
+    return {"revision_no": rows[0][0], "created_at": rows[0][1], "user_markdown": rows[0][2]}

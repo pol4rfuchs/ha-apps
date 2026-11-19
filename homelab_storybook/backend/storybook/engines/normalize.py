@@ -11,7 +11,7 @@ from typing import Any
 
 # Bump when the stored shape of an object changes. Older versions are then refreshed silently:
 # a schema migration is an internal step and must not appear in the change journal.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Entities of these domains are excluded by default (privacy profile "restricted").
 SENSITIVE_ENTITY_DOMAINS = frozenset({"person", "device_tracker", "camera", "alarm_control_panel", "lock", "geo_location"})
@@ -99,6 +99,17 @@ def normalize_devices(payload: Any) -> list[dict]:
         if not item.get("id"):
             continue
         entries = item.get("config_entries")
+        subentries = item.get("config_entries_subentries")
+        entry_ids: set[str] = set()
+        sub_ids: set[str] = set()
+        if isinstance(entries, list):  # older shape, still sent until its announced removal
+            entry_ids |= {str(e) for e in entries}
+        if isinstance(subentries, dict):  # 2026.8+: {config_entry_id: [subentry_id or null, ...]}
+            for entry_id, subs in subentries.items():
+                entry_ids.add(str(entry_id))
+                for sub_id in subs if isinstance(subs, list) else []:
+                    if sub_id is not None:
+                        sub_ids.add(f"{entry_id}:{sub_id}")
         out.append({
             "id": str(item["id"]),
             "name": redact_text(item.get("name_by_user") or item.get("name")),
@@ -107,7 +118,8 @@ def normalize_devices(payload: Any) -> list[dict]:
             "area_id": item.get("area_id"),
             "disabled_by": item.get("disabled_by"),
             "parent_device_id": item.get("via_device_id") or item.get("parent_device_id"),
-            "config_entry_ids": sorted(str(e) for e in entries) if isinstance(entries, list) else [],
+            "config_entry_ids": sorted(entry_ids),
+            "config_subentry_ids": sorted(sub_ids),
             "primary_config_entry": item.get("primary_config_entry"),
             "labels": sorted(str(x) for x in item.get("labels") or []),
         })

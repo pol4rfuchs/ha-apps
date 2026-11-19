@@ -101,6 +101,10 @@ async def guard(request: Request, call_next):
     finally:
         if mutating:
             maintenance.inflight -= 1
+    # UI files are revalidated on every load (so an app update never mixes old scripts with a new backend);
+    # API answers hold personal documentation and are never cached.
+    if "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Content-Security-Policy"] = (

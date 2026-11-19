@@ -32,7 +32,7 @@ MAX_ROWS = 2_000_000
 # Insert order respects foreign keys. Everything in USER_TABLES is the person's own content.
 DERIVED_TABLES = ("sources", "source_capabilities", "collection_runs", "snapshots", "inventory_objects", "inventory_versions",
                   "changes", "relationships", "onboarding_progress")
-USER_TABLES = ("documents", "issues", "projects", "project_items", "links")
+USER_TABLES = ("documents", "document_revisions", "issues", "projects", "project_items", "links")
 SETTINGS_TABLE = "settings"
 ALL_TABLES = DERIVED_TABLES + (SETTINGS_TABLE,) + USER_TABLES
 ALLOWED_MEMBERS = {"manifest.json", "schema.json"} | {f"content/{t}.jsonl" for t in ALL_TABLES}

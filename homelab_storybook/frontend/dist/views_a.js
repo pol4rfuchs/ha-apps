@@ -115,15 +115,22 @@ function findingsList(items) {
 export async function healthView(ctx) {
   const sev = ctx.query.severity || "";
   const offset = Number(ctx.query.offset || 0);
-  const [summary, findings] = await Promise.all([get("health/documentation"), get("health/documentation/findings" + qs({ severity: sev, offset, limit: PAGE }))]);
+  const [summary, findings, matrix] = await Promise.all([get("health/documentation"), get("health/documentation/findings" + qs({ severity: sev, offset, limit: PAGE })), get("capabilities/report")]);
   const root = h("div", { class: "stack" }, h("h1", {}, t("health.title")), h("p", { class: "muted" }, t("health.intro")));
   root.append(h("div", { class: "grid" },
-    h("div", { class: "card" }, h("h3", {}, t("health.coverage")), h("div", { class: "big" }, percent(summary.coverage.percent)), h("p", { class: "muted small" }, summary.coverage.note)),
-    h("div", { class: "card" }, h("h3", {}, t("health.quality")), h("div", { class: "big" }, percent(summary.quality.percent)), h("p", { class: "muted small" }, t("health.n_objects", { n: summary.quality.n }) + " " + summary.quality.note))));
+    h("div", { class: "card" }, h("h3", {}, t("health.coverage")), h("div", { class: "big" }, percent(summary.coverage.percent)), h("p", { class: "muted small" }, t("health.coverage_note"))),
+    h("div", { class: "card" }, h("h3", {}, t("health.quality")), h("div", { class: "big" }, percent(summary.quality.percent)), h("p", { class: "muted small" }, t("health.n_objects", { n: summary.quality.n }) + " " + t("health.quality_note")))));
+  root.append(h("h2", {}, t("health.sources")), h("p", { class: "muted small" }, t("health.sources_note")), table([
+    { label: t("col.source"), render: (c) => c.source },
+    { label: t("col.capability"), render: (c) => c.capability },
+    { label: t("col.state"), render: (c) => chip(c.status) },
+    { label: t("col.detail"), render: (c) => h("code", {}, c.detail || "") },
+    { label: t("col.checked"), render: (c) => fmtTime(c.checked_at) },
+  ], matrix.capabilities) || empty(t("health.sources_none")));
   root.append(h("h2", {}, t("health.factors")), table([
     { label: t("col.factor"), render: (f) => t("factor." + f.id) },
     { label: t("col.weight"), render: (f) => String(f.weight) },
-    { label: t("col.description"), render: (f) => f.description },
+    { label: t("col.description"), render: (f) => t("factor.desc." + f.id) },
   ], summary.factors));
   root.append(h("h2", {}, t("overview.findings")),
     h("div", { class: "row" }, h("label", { class: "inline" }, t("col.severity"), select([["", t("common.all")], ["warning", t("severity.warning")], ["info", t("severity.info")]], sev, (v) => { location.hash = "#/health" + qs({ severity: v }); }))));

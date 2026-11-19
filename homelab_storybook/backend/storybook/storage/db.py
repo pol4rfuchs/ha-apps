@@ -257,6 +257,23 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "tokenize='unicode61 remove_diacritics 2')",
         ),
     ),
+    (
+        6,
+        (
+            """CREATE TABLE document_revisions (
+                id INTEGER PRIMARY KEY,
+                document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                revision_no INTEGER NOT NULL,
+                user_markdown TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                actor_kind TEXT NOT NULL DEFAULT 'local_user',
+                UNIQUE (document_id, revision_no)
+            )""",
+            # every page that already has a note starts its history with the current text
+            """INSERT INTO document_revisions(document_id, revision_no, user_markdown, created_at)
+               SELECT id, 1, user_markdown, updated_at FROM documents WHERE TRIM(user_markdown) != ''""",
+        ),
+    ),
 )
 
 

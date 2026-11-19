@@ -21,10 +21,12 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from ..settings import quiet_third_party_logs
 from ..storage import db
 from .normalize import redact_text
 
 log = logging.getLogger("storybook.notify")
+quiet_third_party_logs()
 
 TOPIC_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 MAX_TITLE, MAX_MESSAGE = 100, 500

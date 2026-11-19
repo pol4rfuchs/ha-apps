@@ -80,7 +80,6 @@ HTTP_PROBES = (
     ("supervisor", "supervisor_info", "supervisor", "/supervisor/info"),
     ("supervisor", "core_info", "supervisor", "/core/info"),
     ("supervisor", "self_info", "supervisor", "/addons/self/info"),
-    ("supervisor", "app_list", "supervisor", "/addons"),
     ("supervisor", "backup_list", "supervisor", "/backups"),
     ("supervisor", "host_info", "supervisor", "/host/info"),
     ("supervisor", "network_info", "supervisor", "/network/info"),
@@ -89,8 +88,20 @@ HTTP_PROBES = (
 )
 
 
+async def _probe_app_list(transport: ReadOnlyTransport) -> ProbeResult:
+    """Supervisor v2 uses /apps, v1 uses /addons. Only a 404 falls back; a 403 is reported as it is."""
+    current = await _probe_http(transport, "supervisor", "app_list", "supervisor", "/apps")
+    if current.detail == "http_404":
+        legacy = await _probe_http(transport, "supervisor", "app_list", "supervisor", "/addons")
+        return ProbeResult("supervisor", "app_list", legacy.status, "supervisor_v1" if legacy.status == "supported" else legacy.detail)
+    if current.status == "supported":
+        return ProbeResult("supervisor", "app_list", "supported", "supervisor_v2")
+    return current
+
+
 async def run_probes(transport: ReadOnlyTransport) -> list[ProbeResult]:
     results: list[ProbeResult] = []
+    results.append(await _probe_app_list(transport))
     for source, capability, target, path in HTTP_PROBES:
         results.append(await _probe_http(transport, source, capability, target, path))
         await asyncio.sleep(0.05)  # gentle rate limit

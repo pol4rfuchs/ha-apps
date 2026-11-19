@@ -7,6 +7,10 @@ from typing import Any
 
 import websockets
 
+from ..settings import quiet_third_party_logs
+
+quiet_third_party_logs()  # applies as soon as a connection can be made, not only after the web server started
+
 from ..security.allowlist import ReadOnlyTransport, check_ws_command
 
 

@@ -174,6 +174,9 @@ async def create_page(request: Request, body: PageIn) -> dict:
         [("INSERT INTO documents(doc_type, title, slug, generated_markdown, user_markdown, template_version, generated_at, updated_at, origin) "
           "VALUES (?,?,?,?,?,0,?,?, 'manual')", (body.doc_type, body.title, slug, "", body.user_markdown, stamp, _now()))],
         ("page_created", "document", slug))
+    if body.user_markdown.strip():
+        await asyncio.to_thread(_write, _db(request), [("INSERT INTO document_revisions(document_id, revision_no, user_markdown, created_at) VALUES (?,1,?,?)",
+                                                         (new_id, body.user_markdown, _now()))])
     return {"id": new_id, "slug": slug}
 
 

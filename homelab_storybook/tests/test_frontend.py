@@ -31,6 +31,7 @@ DYNAMIC = {
     "notif.sev.": ["info", "warning", "critical"],
     "maint.disk.": ["ok", "low", "critical"],
     "transfer.mode.": ["user_content", "restricted"],
+    "factor.desc.": ["identity", "fresh_sync", "metadata", "relationships", "note"],
 }
 
 
