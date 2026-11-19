@@ -13,7 +13,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 |---|---|---|
 | T0 System fingerprint | pass | Read on 2026-11-19: Raspberry Pi 4 Model B Rev 1.5, HAOS 18.5, Core 2026.11.1, Supervisor 2026.11.0 (supported, healthy), aarch64, **3792 MiB RAM = a 4 GB Pi, not the 8 GB target**, 47 GB free: `testpi4/testpi4-system-fingerprint.redacted.md`. Storage medium not determined. The assistant has no remote access; the person runs the read only helper. |
 | T1 API capability probe | blocked on the Pi | The same probe ran against the test Core (`14 supported, 2 denied` at the time) and against 10 contract fixtures: `contract-matrix.md`. |
-| T2 Build and Ingress | partial | amd64 image builds, installs, starts and restarts under the real Supervisor with valid options; Ingress peer guard verified; aarch64 image builds and imports under QEMU. Not done: install on the Pi, AppArmor enforce mode, Ingress in a real browser session. |
+| T2 Build and Ingress | partial (first install failed on AppArmor, fixed, retest pending) | amd64 image builds, installs, starts and restarts under the real Supervisor with valid options; Ingress peer guard verified; aarch64 image builds and imports under QEMU. Not done: install on the Pi, AppArmor enforce mode, Ingress in a real browser session. |
 | T3 Auto documentation and data quality | pass (test environment) | Onboarding, pages, rescans, event scans, notes, search, journal against the real test Core and synthetic data. |
 | T4 Privacy, backup, restore | pass (test environment) | Canary secrets across database, exports, logs and API answers; export, dry run, restore, rollback; Supervisor backup and restore of the app. Not done: on the Pi. |
 | T5 Performance and soak | partial | 1k, 3k and 10k synthetic entities and a 3 minute soak on a dev machine: `performance-report.md`. Not done: the Pi, the 24 hour soak. |
@@ -47,7 +47,11 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 | F22 | Manual operations | pass | Pages, issues, projects can be created, searched, exported, restored; notes have a version history (newest 50 saves) | |
 | F23 | Real TestPi4 | blocked | See T0 to T6 | The Pi |
 
-## Findings from this round (all fixed)
+## Finding from the first install on the TestPi4 (2026-11-19)
+
+- **AppArmor enforce stopped the app at the first start** (`s6-mkdir: unable to mkdir /run/s6: Permission denied`). The profile had been copied from an app that never enforces its own profile. It lacked `/run/{,**} rwk`, used the wrong Python path, did not allow `jq`, `curl`, `uvicorn` and had no UDP for DNS. Rewritten after the proven `restic_backup` profile and guarded by `tests/test_apparmor_profile.py`; the real retest on the device (learning mode first, then enforce) is open. This is the kind of defect that only enforce mode on real hardware shows, which is why T2 cannot be skipped.
+
+## Findings from the earlier rounds (all fixed)
 
 - Debug logging of third party libraries wrote WebSocket frames, including the token and raw Home Assistant answers. Now silenced at any `log_level`.
 - Static UI files had no cache header; after an update the browser could mix old scripts with a new backend. Now `no-cache` for UI files and `no-store` for API answers.

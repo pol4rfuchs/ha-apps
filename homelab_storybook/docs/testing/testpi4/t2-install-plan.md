@@ -94,3 +94,34 @@ These go into `testpi4-functional-results.md`, `testpi4-security-checklist.md`, 
 - **Build on 4 GB:** slower than on a PC; if the build runs out of memory, stop and tell me, we then pre-build the image elsewhere instead.
 - **AppArmor enforce is untested:** a profile problem would show as a crash loop or `DENIED` lines. Stop and send the logs; do not disable AppArmor on your own.
 - **Real Home Assistant data:** the app reads this device's own registries. Entity names can be private; blur them in screenshots you share.
+
+## H. Finding from the first start: AppArmor (fixed, retest needed)
+
+The first start on the device failed at once:
+
+```
+s6-mkdir: warning: unable to mkdir /run/s6: Permission denied
+s6-mkdir: warning: unable to mkdir /run/service: Permission denied
+s6-overlay-suexec: fatal: child failed with exit code 111
+```
+
+Cause: the AppArmor profile was copied from an app that runs with `apparmor: false`, so it had never been enforced anywhere. It lacked
+`/run/{,**} rwk` (s6 could not create its directories), it allowed Python under `/usr/bin` while the image keeps it under `/usr/local`, it did
+not allow `jq`, `curl` and `uvicorn`, and it had no UDP for DNS. The test environment could not show this because AppArmor is off there.
+The profile now follows the one of `restic_backup`, which is proven on a Pi, and `tests/test_apparmor_profile.py` guards these lines.
+
+Retest, in a **learning mode first** (nothing is blocked, everything that would have been blocked is logged):
+
+1. In the app page: uninstall `HomeLab Storybook` (delete the data, nothing is stored yet).
+2. Replace the folder `/addons/homelab_storybook` with the new one from `homelab_storybook_pi`. It contains the profile with the flag `complain`.
+   `apparmor.enforce.txt` (outside the folder) is the final profile; it is swapped in after the learning round.
+3. Check for updates in the App Store, install, start. This time the app should start.
+4. Use the app: first scan, search, export, restore, restart the app once, start a Supervisor backup of the app.
+5. Collect the lines the profile would have blocked and send them to me (they contain no private data):
+
+   ```sh
+   ha host logs | grep -i 'apparmor="ALLOWED"' | grep -i homelab_storybook | sed 's/^.*apparmor=/apparmor=/' | sort | uniq -c | sort -rn | head -40
+   ```
+
+6. I add the missing rules, you replace the profile with the enforce version, and the same steps run again. Only a run without `DENIED` lines
+   in enforce mode counts as passed.

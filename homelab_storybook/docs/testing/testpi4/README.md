@@ -17,7 +17,7 @@ tokens or entity names) and with reproducible commands.
 |---|---|---|---|
 | T0 System fingerprint | Run `t0_fingerprint.sh` on the device (read only) | `testpi4-system-fingerprint.redacted.md` | done (2026-11-19): Pi 4 Model B, HAOS 18.5, Core 2026.11.1, **4 GB RAM** |
 | T1 API capability probe | Install nothing. Use the app on a test installation, or its capability matrix from the Health page | `testpi4-api-capabilities.redacted.json` | blocked |
-| T2 Build and Ingress | Local build on the Pi (`INSTALL_PI.md`), Ingress, assets, AppArmor enforce. Plan: `t2-install-plan.md` | build log, redacted screenshots, rollback note | plan written, waiting for the go |
+| T2 Build and Ingress | Local build on the Pi (`INSTALL_PI.md`), Ingress, assets, AppArmor enforce. Plan: `t2-install-plan.md` | build log, redacted screenshots, rollback note | first start failed on AppArmor (profile fixed); retest in learning mode, see `t2-install-plan.md` section H |
 | T3 Auto documentation and data quality | Onboarding, pages, rescans, notes, search, journal on the device | `testpi4-functional-results.md` | blocked |
 | T4 Privacy, backup, restore | Export, validate, restore on disposable data; HA app backup and restore | `testpi4-security-checklist.md` | blocked |
 | T5 Performance and soak | `tests/perf/bench.py` on the device, 24 hour soak, watch RSS and disk | `testpi4-performance-report.md` | blocked |
