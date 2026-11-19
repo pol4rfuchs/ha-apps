@@ -38,3 +38,23 @@ Budget: p95 of a list call (50 results) below 750 ms after warm-up. Met on this 
 - Raspberry Pi 4 CPU, memory and SD card or SSD behaviour; the 24 hour soak; a nearly full disk on real hardware.
 - WebSocket reconnect storms against a real Core (a burst of 60 events collapsing into one scan is covered by `tests/test_sprint_c.py`).
 - Network latency to the Supervisor, Home Assistant's own load, and the browser rendering of very long lists.
+
+## TestPi4, 4 GB: stage 0 and 1 of T5 (2026-11-19)
+
+Real device, real (small) installation: 113 inventory objects, 20 documented objects. Measured with `ha apps stats` and `ha core stats` every 2 to 5 seconds. This is **not** a load test and says nothing about large installations or the 8 GB device. Stages 2 (synthetic load on the Pi CPU) and 3 (24 hour soak) have not been run and need their own go.
+
+**Stage 0 (facts):** Raspberry Pi 4 Model B, HAOS 18.5, **SD card (mmc, 64 GB class)**, 46.7 GB free of 57.9 GB, load average 0.03 to 0.2, SoC about 42 C at idle.
+
+| Moment | App memory | App CPU | Core memory |
+|---|---|---|---|
+| Idle, 20 minutes after a restart (3 samples) | 43.7 to 44.4 MiB | 0.11 to 0.12 % | 11.5 % |
+| Idle, 150 s window (53 samples) | average 44.6 MiB, maximum 53.8 MiB | maximum 7.1 % (single samples) | 11.47 to 11.51 % |
+| Event burst: three areas created within about 20 seconds | maximum 53.8 MiB | short peaks | unchanged (11.5 %) |
+| Export "user content" (22 KiB, SHA-256 shown) | maximum 45.0 MiB | maximum 7.1 % | 11.51 % |
+
+- **Debounce works on the device:** three registry changes created one scan (run 5, reason "after changes", 22:19), not three.
+- The 5 to 7 % CPU samples repeat every 30 seconds: that is the background notification loop (it finds nothing to send while ntfy is off) caught by a sample; between them the app sits at 0.12 %. Memory in those samples rises by up to 10 MiB for a moment and returns at once. Worth a look if the 24 hour soak shows drift.
+- Restore of an export was done earlier by the owner, but **not sampled** (the browser pane cannot pick a local file); the memory during restore is therefore not measured.
+- Page load times in the browser were not measured; the pages appeared within a few seconds, including on the narrow (phone width) layout of the pane.
+
+Budget check for what was measured: idle 44 MiB against 250 MiB, scan and export peak 54 MiB against 500 MiB, Core unchanged. Verdict for stage 0 and 1: **pass**; T5 as a whole stays **open** until stage 2 and 3 are done.
