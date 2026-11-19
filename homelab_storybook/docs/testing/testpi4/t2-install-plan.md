@@ -145,3 +145,13 @@ Retest, in a **learning mode first** (nothing is blocked, everything that would 
 - Export "user content", download, validate (`POST /imports/validate` 200), restore (`POST /imports/1/apply` 200): the preview showed the expected differences (21 vs 20 documents, 1 vs 0 revisions). The owner reports the result as fine.
 - Log after the restore: no `ERROR`, no `Traceback`, no `Background step failed`, no `DENIED` or `ALLOWED` line since the last profile load. App 45 MiB, Core 11.5 %, 46.7 GB free.
 - Not yet confirmed: search, notes history, change journal after a real change, restart after restore, pre-restore backup listing.
+
+## L. Browser checks done by the assistant on the TestPi4 (2026-11-19, signed-in browser pane)
+
+- German UI loads under Ingress (reached through the HA sidebar path `/app/local_homelab_storybook`), all views render.
+- Backup and recovery page: shows the Supervisor backup list as "not permitted" with the runbook hint (expected for the default role); after the restore the export list is empty because the database was replaced.
+- Own page: created "Testseite Verlauf" with text one, saved text two, history shows revision 1 with text one, "load into editor" puts it back into the editor without saving. Pass.
+- Change journal: created an empty area in Home Assistant; about one minute later the journal showed "added area:sb_testbereich" as "to review" (event-driven rescan). Pass.
+- Deleted the empty test area again (Home Assistant is back to its three areas). Manual scan works; a second manual scan inside 15 minutes is refused with the hint "once per 15 minutes". Removal confirmation after two scans: see result below.
+- Restart of the app after the restore: state started, `apparmor: profile`, database ready, no error.
+- Left on the device: the page "Testseite Verlauf" (the permanent delete button showed no confirmation in the test, not verified).
