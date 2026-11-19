@@ -43,6 +43,8 @@ def test_writes_stay_inside_the_apps_own_folders():
 
 
 def test_dangerous_access_stays_denied_and_enforce_mode_is_on():
+    for line in ("deny network raw,", "deny network packet,", "deny mount,"):  # profile v3 pattern, build rules section 8
+        assert line in rules(), line
     assert "deny /proc/*/mem rwklx," in rules() and "deny /sys/** wklx," in rules()
     assert "complain" not in PROFILE  # a learning profile must never be committed
     config = (ROOT / "config.yaml").read_text(encoding="utf-8")

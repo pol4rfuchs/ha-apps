@@ -65,6 +65,10 @@ profile homelab_storybook flags=(attach_disconnected,mediate_deleted) {
   # Stop and restart by the Supervisor
   signal (receive) set=(kill,term) peer=/usr/bin/docker,
 
+  # build rules section 8 (profile v3 pattern): no raw or packet sockets, no mounts
+  deny network raw,
+  deny network packet,
+  deny mount,
   deny /proc/*/mem             rwklx,
   deny /sys/**                 wklx,
 }
