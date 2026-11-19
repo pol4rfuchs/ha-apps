@@ -11,7 +11,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 
 | Gate | Status | Evidence and what is missing |
 |---|---|---|
-| T0 System fingerprint | blocked | No access path to the TestPi4 was given (host, method, permissions). A read only helper exists: `testpi4/t0_fingerprint.sh`. |
+| T0 System fingerprint | partial | Read on 2026-11-19 by the person running the device: aarch64, HAOS kernel, 4 cores, **3792 MiB RAM = a 4 GB Pi 4, not the 8 GB target**, 47 GB free. Missing: Core, Supervisor and OS versions, board model, storage medium (the helper was fixed, a second run is needed): `testpi4/testpi4-system-fingerprint.redacted.md`. No remote access for me; the person runs the read only helper. |
 | T1 API capability probe | blocked on the Pi | The same probe ran against the test Core (`14 supported, 2 denied` at the time) and against 10 contract fixtures: `contract-matrix.md`. |
 | T2 Build and Ingress | partial | amd64 image builds, installs, starts and restarts under the real Supervisor with valid options; Ingress peer guard verified; aarch64 image builds and imports under QEMU. Not done: install on the Pi, AppArmor enforce mode, Ingress in a real browser session. |
 | T3 Auto documentation and data quality | pass (test environment) | Onboarding, pages, rescans, event scans, notes, search, journal against the real test Core and synthetic data. |
@@ -38,7 +38,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 | F13 | ntfy enabled | partial | TLS required, redirects refused, address blocks, pinning, dedup, 429/403/timeout, secret redaction against a mock transport | No real ntfy server, no real certificate chain |
 | F14 | Export | pass | Manifest, SHA-256 per file, restricted profile without personal content, not encrypted (stated) | |
 | F15 | Restore | pass | Dry run, typed confirmation, damaged and hostile packages rejected, failure leaves the original, swap rollback, scan lock | Disk full on real hardware |
-| F16 | Pi performance | blocked | Dev machine numbers only | The Pi |
+| F16 | Pi performance | blocked | Dev machine numbers only | The Pi. The test device has 4 GB RAM, so results there are 4 GB results and are not evidence for the 8 GB target |
 | F17 | HA backup | partial | Supervisor backup of the app and restore in the test environment returned `/data` exactly to the backup point; log confirms the cold backup | Test installed on the Pi |
 | F18 | Security UI | partial | CSRF header on every write route, Ingress peer guard, CSP without inline scripts, no HTML sinks, markdown as text, zip slip, SSRF, secrets sweep, cache headers | No external penetration test; DNS rebinding only with a stub resolver |
 | F19 | Monorepo CI | partial | Locally green: yamllint, hadolint, shellcheck, actionlint, apparmor profile syntax and s6 baseline, language check, version badge sync, Wiki validator | GHCR multi arch build and Release Please need the CI after a push; `apparmor_parser` needs Linux CI |
@@ -68,7 +68,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 
 ## How to finish the acceptance
 
-1. Give the TestPi4 access (method, permissions) or run `testpi4/t0_fingerprint.sh` there and share the output (T0).
+1. Run `sh t0_fingerprint.sh` on the TestPi4 again so the versions, board and storage medium are filled in (T0). There is no remote access for the assistant; the person runs the read only helper.
 2. After a go for T2: install with `INSTALL_PI.md`, repeat the F-checks marked partial, check AppArmor in enforce mode.
 3. Run `tests/perf/bench.py` on the device and the 24 hour soak (T5).
 4. Push the branch for the CI checks (F19) after the maintainer reviewed it.

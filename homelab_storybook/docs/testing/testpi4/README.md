@@ -15,7 +15,7 @@ tokens or entity names) and with reproducible commands.
 
 | Gate | What to do | Evidence file | Status |
 |---|---|---|---|
-| T0 System fingerprint | Run `t0_fingerprint.sh` on the device (read only) | `testpi4-system-fingerprint.redacted.md` | blocked: no access yet |
+| T0 System fingerprint | Run `t0_fingerprint.sh` on the device (read only) | `testpi4-system-fingerprint.redacted.md` | partial: hardware read, versions missing (second run needed) |
 | T1 API capability probe | Install nothing. Use the app on a test installation, or its capability matrix from the Health page | `testpi4-api-capabilities.redacted.json` | blocked |
 | T2 Build and Ingress | Local build on the Pi (`INSTALL_PI.md`), Ingress, assets, AppArmor enforce | build log, redacted screenshots, rollback note | blocked |
 | T3 Auto documentation and data quality | Onboarding, pages, rescans, notes, search, journal on the device | `testpi4-functional-results.md` | blocked |
@@ -26,9 +26,13 @@ tokens or entity names) and with reproducible commands.
 What already exists without the Pi: `../acceptance-report.md` (gate by gate with evidence from the Docker test environment),
 `../contract-matrix.md` and `../performance-report.md` (development machine, not a Pi).
 
+## The device is a 4 GB Pi
+
+The first T0 run showed 3792 MiB of RAM: a **4 GB** Raspberry Pi 4. Measurements there are 4 GB results and are never 8 GB evidence.
+
 ## How to start (T0)
 
 1. Open the Terminal & SSH app on the test device.
-2. Paste the content of `t0_fingerprint.sh` (or copy the file and run `sh t0_fingerprint.sh`). It prints a redacted report and writes nothing.
+2. Run it with `sh` (copy the file there and run `sh t0_fingerprint.sh`, or paste its content into `sh`). It also works in zsh and bash. It prints a redacted report and writes nothing.
 3. Save the output as `testpi4-system-fingerprint.redacted.md` and check it for anything private before sharing.
 4. If the device is not a Pi 4 with 8 GB, say so in every later report. Measurements on another RAM size are not 8 GB evidence.
