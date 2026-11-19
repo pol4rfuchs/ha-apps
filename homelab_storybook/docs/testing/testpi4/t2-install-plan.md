@@ -132,3 +132,9 @@ Retest, in a **learning mode first** (nothing is blocked, everything that would 
 - Enforce mode (profile without `complain`): app starts, `apparmor: profile`, restart, backup and restore of the app run, **0 `DENIED` lines**.
 - Idle: app 42 MiB (1.1 %), Core 11.5 %, 46.6 GB free. Backup of the app 40.8 MB.
 - Not covered by this run (the Ingress guard refuses every caller except the Supervisor, so it needs the browser): search, export, restore of an export, notes history. Open until done in the UI.
+
+## J. Defects found by reading the app log on the TestPi4 (both fixed, retested on the device)
+
+- `GET /maintenance/status` returned 500: the WAL file vanished between listing and stat (checkpoint race). Now tolerated.
+- The background loop logged `AttributeError` every cycle: the middleware function `guard` shadowed the `guard` module, so the daily prune never ran. Fixed (`resource_guard`), test added. The log now names file and line of a failing background step, never the message.
+- After the fix: no `Background step failed`, no `ERROR`, no `DENIED` after the last profile load (three older `DENIED` lines belong to the first, broken profile).
