@@ -17,7 +17,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 | T3 Auto documentation and data quality | pass (test environment) | Onboarding, pages, rescans, event scans, notes, search, journal against the real test Core and synthetic data. |
 | T4 Privacy, backup, restore | pass (test environment) | Canary secrets across database, exports, logs and API answers; export, dry run, restore, rollback; Supervisor backup and restore of the app. Not done: on the Pi. |
 | T5 Performance and soak | partial | 1k, 3k and 10k synthetic entities and a 3 minute soak on a dev machine: `performance-report.md`. Not done: the Pi, the 24 hour soak. |
-| T6 Release candidate | blocked | Needs T0 to T5 on the device. |
+| T6 Release candidate | blocked | Needs the 24 hour soak and the update test on the device and a green CI run; the preparation and what is open is in `release-prep.md`. |
 
 ## Acceptance matrix F01 to F23 (spec section 25)
 
