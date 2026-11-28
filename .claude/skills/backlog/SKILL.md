@@ -45,6 +45,11 @@ than 14 days as stale.
    from old notes keep the word `unverified` in the status.
 6. **No secrets.** No passwords, tokens, keys or one-time codes, not even in the private repository.
 
+## Weekly check
+
+A scheduled cloud routine checks the backlog every week, writes `WEEKLY.md` next to `BACKLOG.md` and never edits
+`BACKLOG.md`. The session start hook shows its summary. Do not edit `WEEKLY.md` by hand.
+
 ## Commit and push
 
 Commit in the backlog repository, message `chore: <what changed>`, without session links or footers other than the
