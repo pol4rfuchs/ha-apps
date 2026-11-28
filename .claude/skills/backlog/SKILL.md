@@ -24,6 +24,9 @@ The session start hook prints `Focus` and `Open / Blocked`. If it reports the ba
 | `Open / Blocked` | Started or committed work that is not done | none |
 | `Parked` | Ideas and later work that must not get lost | none |
 
+`Open / Blocked` and `Parked` are grouped by `###` category headings (`Security`, `Network`, `Apps (ha-apps)`,
+`Home Assistant`, `PC`, `Projects`, `Housekeeping`). Put each entry under the matching heading.
+
 One entry is one line starting with `- `:
 
 ```text
