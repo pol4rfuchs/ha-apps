@@ -34,4 +34,20 @@ Design rules that are already enforced in code:
 - No token or secret is stored; the Supervisor token only lives in the process environment.
 - Default Supervisor role (`hassio_role: default`); missing permissions will be shown as such, never as empty data.
 
-See [DOCS.md](DOCS.md) for details.
+## Installation
+
+The app is not released yet, so these steps work only after its first release.
+
+1. Open **Settings → Apps → App Store** in Home Assistant.
+2. In the menu at the top right choose **Repositories** and add `https://github.com/pol4rfuchs/ha-apps`.
+3. Select **HomeLab Storybook** in the list and click **Install**.
+4. Start the app and wait until the log says `Starting HomeLab Storybook`.
+5. Open **Storybook** in the sidebar (administrators only).
+
+See [DOCS.md](DOCS.md) for configuration details, permissions and backup.
+
+## Links
+
+- [Documentation](DOCS.md)
+- [Changelog](CHANGELOG.md)
+- [Repository ha-apps](https://github.com/pol4rfuchs/ha-apps)

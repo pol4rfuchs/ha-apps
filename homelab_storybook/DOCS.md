@@ -25,7 +25,7 @@ relies on Home Assistant Ingress. Requests that do not come from the Ingress gat
 `homeassistant_api` and `hassio_api` with `hassio_role: default` are requested. The Core proxy token carries admin
 rights in Home Assistant, so the app limits itself: only allowlisted GET requests and read-only WebSocket commands
 can be sent (`backend/storybook/security/allowlist.py`). Supervisor endpoints that need a higher role will report
-`permission_denied` once the collectors exist.
+`permission_denied`.
 
 ## Data and backup
 
