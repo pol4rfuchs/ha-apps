@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.4](https://github.com/pol4rfuchs/ha-apps/compare/ntfy-v1.3.3...ntfy-v1.3.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ntfy:** update upstream to 2.38.3 (changelog: https://github.com/binwiederhier/ntfy/releases/tag/v2.38.3) ([#1009](https://github.com/pol4rfuchs/ha-apps/issues/1009)) ([7352d9a](https://github.com/pol4rfuchs/ha-apps/commit/7352d9aa2444185c149bdae33660e603c4778bdf))
+
 ## [1.3.3](https://github.com/pol4rfuchs/ha-apps/compare/ntfy-v1.3.2...ntfy-v1.3.3) (2026-11-27)
 
 
