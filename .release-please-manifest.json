@@ -1,6 +1,6 @@
 {
   "forgejo": "16.0.24",
-  "intiface_central": "1.0.7",
+  "intiface_central": "1.0.8",
   "matrix_synapse": "2.0.5",
   "nginx_proxy_manager": "2.1.9",
   "navidrome": "2.1.14",

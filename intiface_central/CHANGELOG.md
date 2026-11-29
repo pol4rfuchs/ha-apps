@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.8](https://github.com/pol4rfuchs/ha-apps/compare/intiface_central-v1.0.7...intiface_central-v1.0.8) (2026-11-29)
+
+
+### Bug Fixes
+
+* **intiface_central:** correct actuator and battery detection ([#1012](https://github.com/pol4rfuchs/ha-apps/issues/1012)) ([e46d95c](https://github.com/pol4rfuchs/ha-apps/commit/e46d95cff6ce0b4abd0e7a02640945c0ef4a9c80))
+
 ## [1.0.7](https://github.com/pol4rfuchs/ha-apps/compare/intiface_central-v1.0.6...intiface_central-v1.0.7) (2026-11-13)
 
 
