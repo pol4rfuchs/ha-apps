@@ -147,7 +147,9 @@ def findings(db_path: Path) -> list[dict]:
                 out.append({"rule": "permission_denied", "severity": "info", "title": f"{source}/{capability} is not permitted",
                             "evidence": {"checked_at": checked, "detail": detail}})
             elif status in ("unsupported", "unavailable"):
-                out.append({"rule": "missing_source", "severity": "warning", "title": f"{source}/{capability} is {status}",
+                # Automations that only exist in YAML have no config API. That is a normal setup, not a fault.
+                severity = "info" if detail == "yaml_or_no_config_api" else "warning"
+                out.append({"rule": "missing_source", "severity": severity, "title": f"{source}/{capability} is {status}",
                             "evidence": {"checked_at": checked, "detail": detail}})
         for kind, count in conn.execute(
                 "SELECT kind, COUNT(*) FROM inventory_objects WHERE deleted_at IS NULL AND last_seen_at < ? GROUP BY kind",

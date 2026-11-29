@@ -210,6 +210,15 @@ def test_health_two_numbers_and_notes(db_path, run):
     assert unresolved and "sensor.missing" in json.dumps(unresolved[0]["evidence"])
 
 
+def test_yaml_only_automations_are_a_note_and_real_failures_stay_warnings(db_path):
+    from storybook.engines.capability import ProbeResult, save_probes
+    save_probes(db_path, [ProbeResult("core_rest", "automation_config", "unsupported", "yaml_or_no_config_api"),
+                          ProbeResult("core_rest", "states", "unavailable", "network_error"),
+                          ProbeResult("core_ws", "label_registry", "unsupported", "ws_unknown_command")])
+    severity = {f["title"].split()[0]: f["severity"] for f in health.findings(db_path)}
+    assert severity == {"core_rest/automation_config": "info", "core_rest/states": "warning", "core_ws/label_registry": "warning"}
+
+
 def test_not_applicable_factor_is_left_out():
     score, factors = health.score_object("system", {"version": "2026.1"}, "2999-01-01T00:00:00Z", False, False, False)
     assert "relationships" not in factors
