@@ -14,7 +14,7 @@ behave (shapes, refused routes, broken answers). The table shows what this app d
 | partial_ws | partial_ready | supported | supported | supported | supported | supported | supported | supported | supported | supported |
 | permission_403 | partial_ready | permission_denied | permission_denied | permission_denied | supported | supported | permission_denied | supported | supported | supported |
 | supervisor_v1 | ready | supported | supported | supported | supported | supported | supported | supported | supported | supported |
-| supervisor_v2 | ready | supported | supported | supported | supported | supported | supported | supported | supported | supported |
+| supervisor_v2 | ready | unsupported | supported | supported | supported | supported | supported | supported | supported | supported |
 | unknown_command | partial_ready | supported | supported | supported | supported | supported | supported | supported | unsupported | unsupported |
 | unknown_fields | ready | supported | supported | supported | supported | supported | supported | supported | supported | supported |
 
@@ -56,14 +56,14 @@ behave (shapes, refused routes, broken answers). The table shows what this app d
 - **malformed_response** (Core 2026.9.0): Wrong shapes: the area registry answers an object, the REST config is not JSON, device rows contain junk.
 - **partial_ws** (Core 2026.9.0): The WebSocket connection drops in the middle of the run, after the capability probe and three registries.
 - **permission_403** (Core 2026.9.0): Default role: app list, backups, host and network refused; registries refused over WebSocket.
-- **supervisor_v1** (Core 2026.7.4): Supervisor with the old route: /apps answers 404, /addons answers 200.
-- **supervisor_v2** (Core 2026.9.0): Supervisor with the current route /apps; /addons is gone (404).
+- **supervisor_v1** (Core 2026.7.4): Supervisor with the v1 API (the default): /addons answers 200, /apps is not a route (403).
+- **supervisor_v2** (Core 2026.9.0): A future Supervisor without the v1 route: /addons answers 404, the app list is shown as unsupported.
 - **unknown_command** (Core 2026.7.4): A Core that does not know the floor and label registry commands.
 - **unknown_fields** (Core 2027.1.0): Every object carries fields this version has never seen. They must be ignored, never stored.
 
 ## Rules every fixture is checked against
 
-- Only GET requests leave the app; a 403 on `/apps` is never answered with a guess on `/addons`; a 404 on `/apps` falls back to `/addons`.
+- Only GET requests leave the app; the app list is read from `/addons` once, and a refusal is never answered with a guess on another route.
 - Unknown fields, serial numbers, MAC addresses, identifiers and sensitive entities never reach stored objects, pages or the search index.
 - A refused or broken source marks only its own domain; the others are kept and the state is `partial_ready`.
 - A second identical scan records no change.

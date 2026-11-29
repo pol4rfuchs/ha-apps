@@ -27,7 +27,6 @@ _HTTP_ALLOWLIST: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("core", "GET", re.compile(r"/api/config/automation/config/[A-Za-z0-9_\-]{1,100}")),
     ("core", "GET", re.compile(r"/api/config/script/config/[a-z0-9_]{1,100}")),
     # Capability probes only: expected to be denied with hassio_role default.
-    ("supervisor", "GET", re.compile(r"/apps")),
     ("supervisor", "GET", re.compile(r"/addons")),
     ("supervisor", "GET", re.compile(r"/backups")),
     ("supervisor", "GET", re.compile(r"/host/info")),

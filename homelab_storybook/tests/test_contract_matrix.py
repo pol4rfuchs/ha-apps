@@ -33,10 +33,7 @@ def test_contract(profile, run):
 
     # every request was a read: no write method ever left the app, and a 403 never led to a guess on another route
     assert all(r.startswith("GET ") for r in result["requests"]), result["requests"]
-    if profile["supervisor"]["forbid_legacy_fallback"]:
-        assert "GET /addons" not in result["requests"] and "GET /apps" in result["requests"]
-    if profile["supervisor"]["api"] == "v1":
-        assert result["requests"].index("GET /apps") < result["requests"].index("GET /addons")  # v2 route first, then the fallback
+    assert result["requests"].count("GET /addons") == 1 and "GET /apps" not in result["requests"]
 
     # unknown, sensitive and identifying data never reaches storage, pages or the search index
     for forbidden in ("future_field", "FUTURE-SECRET-CANARY", "another_new_flag", "SN-FIXTURE", "ID-FIXTURE", "aa:bb:cc:00",

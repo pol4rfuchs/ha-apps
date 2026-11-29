@@ -3,10 +3,9 @@
  "description": "Every object carries fields this version has never seen. They must be ignored, never stored.",
  "core_version": "2027.1.0",
  "supervisor": {
-  "api": "v2",
+  "api": "v1",
   "denied": [],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": false
+  "malformed_rest": []
  },
  "ws": {
   "errors": {},

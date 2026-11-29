@@ -3,12 +3,11 @@
  "description": "Wrong shapes: the area registry answers an object, the REST config is not JSON, device rows contain junk.",
  "core_version": "2026.9.0",
  "supervisor": {
-  "api": "v2",
+  "api": "v1",
   "denied": [],
   "malformed_rest": [
    "/api/config"
-  ],
-  "forbid_legacy_fallback": false
+  ]
  },
  "ws": {
   "errors": {},

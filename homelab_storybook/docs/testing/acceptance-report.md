@@ -58,7 +58,7 @@ Legend: **pass** = evidence exists in the stated environment. **partial** = the 
 - Optional ntfy options with an empty default were rejected by the real Supervisor. Only the switch has a default now.
 - A package with damaged bytes inside the archive raised an unhandled error. Now a clean rejection.
 - The search index was empty after the upgrade until the next scan. Now filled at start.
-- Supervisor v2 lists apps at `/apps`; only a 404 falls back to `/addons`.
+- The app list is read from `/addons`. A plain `/apps` is not a Supervisor route (2026.11.0 answers 403 even for the role `manager`).
 - Notes had no version history (F22). Added.
 
 ## Known limitations and deviations from the spec

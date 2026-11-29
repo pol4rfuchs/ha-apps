@@ -1,12 +1,11 @@
 {
  "name": "supervisor_v2",
- "description": "Supervisor with the current route /apps; /addons is gone (404).",
+ "description": "A future Supervisor without the v1 route: /addons answers 404, the app list is shown as unsupported.",
  "core_version": "2026.9.0",
  "supervisor": {
   "api": "v2",
   "denied": [],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": false
+  "malformed_rest": []
  },
  "ws": {
   "errors": {},
@@ -181,10 +180,10 @@
   },
   "excluded_sensitive": 2,
   "capabilities": {
-   "supervisor/app_list": "supported"
+   "supervisor/app_list": "unsupported"
   },
   "capability_detail": {
-   "supervisor/app_list": "supervisor_v2"
+   "supervisor/app_list": "http_404"
   }
  }
 }

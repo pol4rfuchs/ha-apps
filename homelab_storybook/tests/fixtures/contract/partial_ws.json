@@ -3,10 +3,9 @@
  "description": "The WebSocket connection drops in the middle of the run, after the capability probe and three registries.",
  "core_version": "2026.9.0",
  "supervisor": {
-  "api": "v2",
+  "api": "v1",
   "denied": [],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": false
+  "malformed_rest": []
  },
  "ws": {
   "errors": {},

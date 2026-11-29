@@ -50,7 +50,7 @@ async def main() -> None:
     for profile, _ in rows:
         print(f"- **{profile['name']}** (Core {profile['core_version']}): {profile['description']}")
     print("\n## Rules every fixture is checked against\n")
-    print("- Only GET requests leave the app; a 403 on `/apps` is never answered with a guess on `/addons`; a 404 on `/apps` falls back to `/addons`.")
+    print("- Only GET requests leave the app; the app list is read from `/addons` once, and a refusal is never answered with a guess on another route.")
     print("- Unknown fields, serial numbers, MAC addresses, identifiers and sensitive entities never reach stored objects, pages or the search index.")
     print("- A refused or broken source marks only its own domain; the others are kept and the state is `partial_ready`.")
     print("- A second identical scan records no change.")

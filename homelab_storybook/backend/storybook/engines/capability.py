@@ -75,7 +75,10 @@ WS_COMMANDS = (
     ("entity_registry", "config/entity_registry/list"),
 )
 
+# The app list lives at /addons. The Supervisor also has a v2 API, but only below /v2/ and behind a feature flag.
+# A plain /apps is not a route: the Supervisor answers 403 there even for a role that may read /addons.
 HTTP_PROBES = (
+    ("supervisor", "app_list", "supervisor", "/addons"),
     ("supervisor", "info", "supervisor", "/info"),
     ("supervisor", "supervisor_info", "supervisor", "/supervisor/info"),
     ("supervisor", "core_info", "supervisor", "/core/info"),
@@ -88,20 +91,8 @@ HTTP_PROBES = (
 )
 
 
-async def _probe_app_list(transport: ReadOnlyTransport) -> ProbeResult:
-    """Supervisor v2 uses /apps, v1 uses /addons. Only a 404 falls back; a 403 is reported as it is."""
-    current = await _probe_http(transport, "supervisor", "app_list", "supervisor", "/apps")
-    if current.detail == "http_404":
-        legacy = await _probe_http(transport, "supervisor", "app_list", "supervisor", "/addons")
-        return ProbeResult("supervisor", "app_list", legacy.status, "supervisor_v1" if legacy.status == "supported" else legacy.detail)
-    if current.status == "supported":
-        return ProbeResult("supervisor", "app_list", "supported", "supervisor_v2")
-    return current
-
-
 async def run_probes(transport: ReadOnlyTransport) -> list[ProbeResult]:
     results: list[ProbeResult] = []
-    results.append(await _probe_app_list(transport))
     for source, capability, target, path in HTTP_PROBES:
         results.append(await _probe_http(transport, source, capability, target, path))
         await asyncio.sleep(0.05)  # gentle rate limit

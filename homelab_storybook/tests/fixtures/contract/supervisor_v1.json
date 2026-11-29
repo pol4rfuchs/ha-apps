@@ -1,12 +1,11 @@
 {
  "name": "supervisor_v1",
- "description": "Supervisor with the old route: /apps answers 404, /addons answers 200.",
+ "description": "Supervisor with the v1 API (the default): /addons answers 200, /apps is not a route (403).",
  "core_version": "2026.7.4",
  "supervisor": {
   "api": "v1",
   "denied": [],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": false
+  "malformed_rest": []
  },
  "ws": {
   "errors": {},
@@ -175,7 +174,7 @@
    "supervisor/app_list": "supported"
   },
   "capability_detail": {
-   "supervisor/app_list": "supervisor_v1"
+   "supervisor/app_list": "http_200"
   }
  }
 }

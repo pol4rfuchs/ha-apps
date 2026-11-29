@@ -3,10 +3,9 @@
  "description": "The old config_entries list is gone (announced removal); only sub entries and parent_device_id.",
  "core_version": "2026.9.0",
  "supervisor": {
-  "api": "v2",
+  "api": "v1",
   "denied": [],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": false
+  "malformed_rest": []
  },
  "ws": {
   "errors": {},

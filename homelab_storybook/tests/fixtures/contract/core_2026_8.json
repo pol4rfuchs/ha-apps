@@ -3,10 +3,9 @@
  "description": "Sub entries and a primary config entry arrive; the old list is still sent.",
  "core_version": "2026.8.1",
  "supervisor": {
-  "api": "v2",
+  "api": "v1",
   "denied": [],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": false
+  "malformed_rest": []
  },
  "ws": {
   "errors": {},

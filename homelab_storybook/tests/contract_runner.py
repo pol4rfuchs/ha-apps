@@ -32,8 +32,8 @@ def make_handler(profile: dict, requests: list[str]):
             return httpx.Response(200, text="<html>this is not json</html>")
         if path in denied:
             return httpx.Response(403, json={"result": "error", "message": "forbidden"})
-        if path == "/apps" and sup["api"] == "v1":
-            return httpx.Response(404, json={})
+        if path == "/apps":  # not a route: the real Supervisor refuses it for every role below admin
+            return httpx.Response(403, json={"result": "error", "message": "forbidden"})
         if path == "/addons" and sup["api"] == "v2":
             return httpx.Response(404, json={})
         if "/api/config/automation/config/" in path or "/api/config/script/config/" in path:

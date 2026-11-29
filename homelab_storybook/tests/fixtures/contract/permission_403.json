@@ -3,7 +3,7 @@
  "description": "Default role: app list, backups, host and network refused; registries refused over WebSocket.",
  "core_version": "2026.9.0",
  "supervisor": {
-  "api": "v2",
+  "api": "v1",
   "denied": [
    "/apps",
    "/addons",
@@ -11,8 +11,7 @@
    "/host/info",
    "/network/info"
   ],
-  "malformed_rest": [],
-  "forbid_legacy_fallback": true
+  "malformed_rest": []
  },
  "ws": {
   "errors": {
