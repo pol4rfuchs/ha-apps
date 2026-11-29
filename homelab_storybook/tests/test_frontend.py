@@ -20,6 +20,7 @@ DYNAMIC = {
                   "reads_state_of", "controls", "invokes_script"],
     "review.": ["proposed", "confirmed", "ignored", "confirm", "ignore"],
     "rule.": ["permission_denied", "missing_source", "stale_source", "orphan_entity", "unresolved_dependency", "unreviewed_change"],
+    "finding.": ["permission_denied", "missing_source", "stale_source", "orphan_entity", "unresolved_dependency", "unreviewed_change"],
     "sev.": ["low", "medium", "high", "critical"],
     "severity.": ["warning", "info"],
     "tab.": ["devices", "entities", "areas", "integrations"],
@@ -55,6 +56,19 @@ def test_every_used_key_exists():
         used |= {prefix + v for v in values}
     missing = sorted(k for k in used if k not in en)
     assert not missing, missing
+
+
+def test_every_finding_has_a_text_and_its_values():
+    """Each {placeholder} of a finding text must be a value the backend sends, in both languages."""
+    source = (ROOT / "backend" / "storybook" / "engines" / "health.py").read_text(encoding="utf-8")
+    sent = {rule: set(re.findall(r'"(\w+)":', params)) for rule, params in
+            re.findall(r'"rule": "(\w+)".*?"params": \{(.*?)\},\n', source, re.S)}
+    assert set(sent) == set(DYNAMIC["finding."])
+    for lang in ("en", "de"):
+        text = (DIST / "translations" / f"{lang}.js").read_text(encoding="utf-8")
+        for rule, values in sent.items():
+            message = re.search(rf'"finding\.{rule}": "([^"]+)"', text).group(1)
+            assert set(re.findall(r"\{(\w+)\}", message)) == values, (lang, rule)
 
 
 def test_no_raw_html_sinks_in_the_ui():

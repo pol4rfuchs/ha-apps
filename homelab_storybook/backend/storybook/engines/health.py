@@ -137,7 +137,10 @@ def summary(db_path: Path) -> dict:
 
 
 def findings(db_path: Path) -> list[dict]:
-    """Rule based findings with evidence. Rules that need data the app does not have yet are not reported."""
+    """Rule based findings with evidence. Rules that need data the app does not have yet are not reported.
+
+    `title` is the English text; the UI builds its own text from `rule` and `params`.
+    """
     conn = db.connect(db_path)
     out: list[dict] = []
     try:
@@ -145,16 +148,19 @@ def findings(db_path: Path) -> list[dict]:
                 "SELECT s.kind, c.capability, c.status, c.checked_at, c.detail_safe FROM source_capabilities c JOIN sources s ON s.id=c.source_id"):
             if status == "permission_denied":
                 out.append({"rule": "permission_denied", "severity": "info", "title": f"{source}/{capability} is not permitted",
+                            "params": {"source": f"{source}/{capability}"},
                             "evidence": {"checked_at": checked, "detail": detail}})
             elif status in ("unsupported", "unavailable"):
                 # Automations that only exist in YAML have no config API. That is a normal setup, not a fault.
                 severity = "info" if detail == "yaml_or_no_config_api" else "warning"
                 out.append({"rule": "missing_source", "severity": severity, "title": f"{source}/{capability} is {status}",
+                            "params": {"source": f"{source}/{capability}", "status": status},
                             "evidence": {"checked_at": checked, "detail": detail}})
         for kind, count in conn.execute(
                 "SELECT kind, COUNT(*) FROM inventory_objects WHERE deleted_at IS NULL AND last_seen_at < ? GROUP BY kind",
                 ((datetime.now(timezone.utc) - timedelta(hours=STALE_FULL_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ"),)):
             out.append({"rule": "stale_source", "severity": "warning", "title": f"{count} {kind} object(s) not confirmed for 48 h",
+                        "params": {"count": count, "kind": kind},
                         "evidence": {"kind": kind, "count": count}})
         orphans = conn.execute(
             "SELECT o.stable_key FROM inventory_objects o JOIN inventory_versions v ON v.object_id=o.id AND v.snapshot_id="
@@ -164,6 +170,7 @@ def findings(db_path: Path) -> list[dict]:
             "AND json_extract(v.redacted_json,'$.platform') NOT IN ('automation','script','scene')").fetchall()
         if orphans:
             out.append({"rule": "orphan_entity", "severity": "info", "title": f"{len(orphans)} entities have no device, area or known user",
+                        "params": {"count": len(orphans)},
                         "evidence": {"count": len(orphans), "sample": [r[0] for r in orphans[:20]]}})
         entity_ids = {r[0] for r in conn.execute("SELECT stable_key FROM inventory_objects WHERE kind='entity' AND deleted_at IS NULL")}
         for key, raw in conn.execute(
@@ -178,10 +185,12 @@ def findings(db_path: Path) -> list[dict]:
             if missing or item.get("unresolved"):
                 out.append({"rule": "unresolved_dependency", "severity": "warning", "object_key": key,
                             "title": f"{item.get('name') or key}: references not in the entity registry, or dynamic templates",
+                            "params": {"name": item.get("name") or key},
                             "evidence": {"missing_entities": missing[:20], "unresolved_templates": item.get("unresolved", 0)}})
         proposed = conn.execute("SELECT COUNT(*) FROM changes WHERE review_state='proposed'").fetchone()[0]
         if proposed:
             out.append({"rule": "unreviewed_change", "severity": "info", "title": f"{proposed} change(s) wait for review",
+                        "params": {"count": proposed},
                         "evidence": {"count": proposed}})
     finally:
         conn.close()

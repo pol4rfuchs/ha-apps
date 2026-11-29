@@ -63,6 +63,11 @@ export default {
   "rule.permission_denied": "Not permitted", "rule.missing_source": "Missing source", "rule.stale_source": "Stale data",
   "rule.orphan_entity": "Entities without context", "rule.unresolved_dependency": "Reference not in the entity registry",
   "rule.unreviewed_change": "Unreviewed changes",
+  "finding.permission_denied": "{source} is not permitted", "finding.missing_source": "{source}: {status}",
+  "finding.stale_source": "Not confirmed for 48 h: {count} ({kind})",
+  "finding.orphan_entity": "Entities without a device, area or known user: {count}",
+  "finding.unresolved_dependency": "{name}: references not in the entity registry, or dynamic templates",
+  "finding.unreviewed_change": "Changes waiting for review: {count}",
 
   "network.intro": "The app does not scan your network. Add your own network notes here, and see what Home Assistant tells the app.",
   "network.sources": "Data from Home Assistant", "network.haos": "Network information from the Supervisor:",

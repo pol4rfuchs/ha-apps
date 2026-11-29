@@ -63,6 +63,11 @@ export default {
   "rule.permission_denied": "Nicht erlaubt", "rule.missing_source": "Fehlende Quelle", "rule.stale_source": "Veraltete Daten",
   "rule.orphan_entity": "Entitäten ohne Zusammenhang", "rule.unresolved_dependency": "Verweis nicht in der Entity-Registry",
   "rule.unreviewed_change": "Ungeprüfte Änderungen",
+  "finding.permission_denied": "{source} ist nicht erlaubt", "finding.missing_source": "{source}: {status}",
+  "finding.stale_source": "Seit 48 Stunden nicht bestätigt: {count} ({kind})",
+  "finding.orphan_entity": "Entitäten ohne Gerät, Bereich oder bekannte Nutzung: {count}",
+  "finding.unresolved_dependency": "{name}: Verweise nicht in der Entity-Registry oder dynamische Templates",
+  "finding.unreviewed_change": "Änderungen, die auf Prüfung warten: {count}",
 
   "network.intro": "Die App scannt dein Netzwerk nicht. Hier kannst du eigene Netzwerknotizen pflegen und siehst, was Home Assistant der App mitteilt.",
   "network.sources": "Daten aus Home Assistant", "network.haos": "Netzwerkinformationen vom Supervisor:",

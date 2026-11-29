@@ -1,5 +1,5 @@
 // Modules 1-5: overview, network, devices & integrations, automations, apps & services (+ health, object detail).
-import { api, button, banner, chip, empty, field, fmtTime, get, h, kindOf, objectLink, pager, qs, select, table, t, toast, tone } from "./lib.js";
+import { api, button, banner, chip, empty, field, fmtTime, get, h, hasKey, kindOf, objectLink, pager, qs, select, table, t, toast, tone } from "./lib.js";
 
 const PAGE = 25;
 
@@ -103,11 +103,20 @@ export async function overview(ctx) {
   return root;
 }
 
+// The backend sends the rule and its values; status and kind are translated too. Unknown rules keep the English title.
+function findingText(f) {
+  if (!f.params || !hasKey("finding." + f.rule)) return f.title;
+  const vars = { ...f.params };
+  if (vars.status) vars.status = t("status." + vars.status);
+  if (vars.kind) vars.kind = t("kind." + vars.kind);
+  return t("finding." + f.rule, vars);
+}
+
 function findingsList(items) {
   return table([
     { label: t("col.severity"), render: (f) => tone(f.severity === "warning" ? "warn" : "info", t("severity." + f.severity)) },
     { label: t("col.rule"), render: (f) => t("rule." + f.rule) },
-    { label: t("col.finding"), render: (f) => f.object_key ? h("span", {}, objectLink(f.object_key, f.title)) : f.title },
+    { label: t("col.finding"), render: (f) => f.object_key ? h("span", {}, objectLink(f.object_key, findingText(f))) : findingText(f) },
     { label: t("col.evidence"), render: (f) => h("code", {}, JSON.stringify(f.evidence).slice(0, 160)) },
   ], items);
 }
