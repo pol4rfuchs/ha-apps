@@ -17,6 +17,15 @@ def quiet_third_party_logs() -> None:
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
+class HealthCheckFilter(logging.Filter):
+    """Drops the access log line of a successful health check. It comes every 30 seconds and would push real
+    messages out of the app log. Failed checks and all other requests stay visible."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args  # uvicorn.access: client, method, path, HTTP version, status
+        return not (isinstance(args, tuple) and len(args) == 5 and args[2] == "/api/v1/health" and args[4] == 200)
+
+
 @dataclass(frozen=True)
 class Settings:
     log_level: str = "INFO"
@@ -48,6 +57,9 @@ class Settings:
 
     def configure_logging(self) -> None:
         quiet_third_party_logs()
+        access = logging.getLogger("uvicorn.access")
+        if not any(isinstance(f, HealthCheckFilter) for f in access.filters):
+            access.addFilter(HealthCheckFilter())
         logging.basicConfig(
             level=getattr(logging, self.log_level),
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",

@@ -167,3 +167,20 @@ def test_daily_prune_uses_the_guard_module_not_the_middleware():
     from storybook import main
     from storybook.engines import guard as module
     assert main.resource_guard is module and callable(main.resource_guard.prune)
+
+
+def test_only_successful_health_checks_are_dropped_from_the_access_log():
+    import logging
+    from storybook.settings import HealthCheckFilter, Settings
+
+    def shown(path, status):
+        record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                                   ("127.0.0.1:1", "GET", path, "1.1", status), None)
+        return HealthCheckFilter().filter(record)
+
+    assert not shown("/api/v1/health", 200)
+    assert shown("/api/v1/health", 500)
+    assert shown("/api/v1/health/documentation", 200)
+    Settings().configure_logging()
+    Settings().configure_logging()
+    assert sum(isinstance(f, HealthCheckFilter) for f in logging.getLogger("uvicorn.access").filters) == 1
