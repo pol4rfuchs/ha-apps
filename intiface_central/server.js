@@ -69,11 +69,11 @@ function parseDevice(raw) {
 
   // Battery: Buttplug v3 SensorReadCmd OR v2 BatteryLevelCmd
   // SensorReadCmd is an array directly (not {Attributes:[...]})
-  const hasBattery = !!(
-    (Array.isArray(msgs.SensorReadCmd) &&
-     msgs.SensorReadCmd.some(a => a.SensorType === 'Battery')) ||
-    msgs.BatteryLevelCmd !== undefined
-  );
+  // and the position in it is the sensor index.
+  const batteryIndex = Array.isArray(msgs.SensorReadCmd)
+    ? msgs.SensorReadCmd.findIndex(a => a.SensorType === 'Battery')
+    : -1;
+  const hasBattery = batteryIndex >= 0 || msgs.BatteryLevelCmd !== undefined;
 
   // Without a ScalarCmd list the count is unknown: assume one motor.
   const motorCount = scalars ? vibCount : Math.max(vibCount, 1);
@@ -88,6 +88,7 @@ function parseDevice(raw) {
     motorStates:  new Array(motorCount).fill(0),
     msgVersion:   msgs.ScalarCmd ? 3 : 2,
     hasBattery,
+    batteryIndex,
     battery:      null,
     _rawMsgs:     Object.keys(msgs), // for /bp/debug
   };
@@ -102,18 +103,8 @@ function bpSend(messages) {
 function cmdReadBattery(index) {
   const dev = devices[index];
   if (!dev) return;
-  if (dev.msgVersion >= 3) {
-    bpSend([{ SensorReadCmd: { Id: nextId(), DeviceIndex: index, SensorIndex: 0, SensorType: 'Battery' } }]);
-  } else {
-    bpSend([{ BatteryLevelCmd: { Id: nextId(), DeviceIndex: index } }]);
-  }
-}
-
-function cmdReadBattery(index) {
-  const dev = devices[index];
-  if (!dev) return;
-  if (dev.msgVersion >= 3) {
-    bpSend([{ SensorReadCmd: { Id: nextId(), DeviceIndex: index, SensorIndex: 0, SensorType: 'Battery' } }]);
+  if (dev.batteryIndex >= 0) {
+    bpSend([{ SensorReadCmd: { Id: nextId(), DeviceIndex: index, SensorIndex: dev.batteryIndex, SensorType: 'Battery' } }]);
   } else {
     bpSend([{ BatteryLevelCmd: { Id: nextId(), DeviceIndex: index } }]);
   }
@@ -229,26 +220,6 @@ function handleEngine(messages) {
         break;
       }
 
-      case 'SensorReading': {
-        const dev = devices[data.DeviceIndex];
-        if (dev && data.SensorType === 'Battery' && Array.isArray(data.Data) && data.Data.length > 0) {
-          dev.battery = data.Data[0];
-          console.log(`[battery] ${dev.name}: ${dev.battery}%`);
-          broadcast('device_update', dev);
-        }
-        break;
-      }
-
-      case 'BatteryLevelReading': {
-        const dev = devices[data.DeviceIndex];
-        if (dev) {
-          dev.battery = Math.round(data.BatteryLevel * 100);
-          console.log(`[battery v2] ${dev.name}: ${dev.battery}%`);
-          broadcast('device_update', dev);
-        }
-        break;
-      }
-
       case 'ScanningFinished':
         scanning = false;
         broadcast('scanning', { scanning: false });
@@ -285,8 +256,6 @@ function connectEngine() {
 
   ws.on('close', code => {
     engineReady = false; serverInfo = null; devices = {}; scanning = false;
-    Object.keys(batteryTimers).forEach(k => { clearInterval(batteryTimers[k]); delete batteryTimers[k]; });
-    Object.keys(keepaliveTimers).forEach(k => { clearInterval(keepaliveTimers[k]); delete keepaliveTimers[k]; });
     Object.keys(batteryTimers).forEach(k => { clearInterval(batteryTimers[k]); delete batteryTimers[k]; });
     Object.keys(keepaliveTimers).forEach(k => { clearInterval(keepaliveTimers[k]); delete keepaliveTimers[k]; });
     broadcast('status', { connected: false });
