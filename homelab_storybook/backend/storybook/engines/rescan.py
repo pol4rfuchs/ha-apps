@@ -11,7 +11,7 @@ from pathlib import Path
 from ..collectors.core_ws import CoreWebSocket
 from ..security.allowlist import SUBSCRIBE_EVENTS, ReadOnlyTransport
 from ..storage import db
-from . import baseline, guard, notify, onboarding, post
+from . import baseline, capability, guard, notify, onboarding, post
 from .state import maintenance as state_maintenance, scan_lock
 
 log = logging.getLogger("storybook.rescan")
@@ -61,6 +61,8 @@ async def rescan(transport: ReadOnlyTransport, db_path: Path, reason: str = "man
     if scan_lock.locked():
         raise RescanRefused("already_running", 5)
     async with scan_lock:
+        # Permissions and versions can change after the first setup, so the capability matrix is refreshed with every scan.
+        await asyncio.to_thread(capability.save_probes, db_path, await capability.run_probes(transport))
         outcome = await baseline.collect(transport, db_path, reason)
         await asyncio.to_thread(post.refresh, db_path)
     conn = db.connect(db_path)

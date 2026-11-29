@@ -55,6 +55,27 @@ def test_probe_matrix_maps_statuses(db_path, run):
     assert matrix["coverage_percent"] < 100
 
 
+def test_a_rescan_refreshes_the_capability_matrix(db_path, run):
+    """Found on the TestPi4: the matrix still showed the state of the first setup ten days later."""
+    from conftest import http_handler
+    from storybook.engines import onboarding, rescan
+
+    async def go(core):
+        first = make_transport(core)
+        await onboarding.run(first, db_path, privacy_ack=True)
+        before = {(c["source"], c["capability"]): c["status"] for c in capability.load_matrix(db_path)["capabilities"]}
+        allowed = make_transport(core, http_handler(denied=("/backups",)))
+        await rescan.rescan(allowed, db_path, "manual", min_interval=0)
+        after = {(c["source"], c["capability"]): c["status"] for c in capability.load_matrix(db_path)["capabilities"]}
+        await first.aclose()
+        await allowed.aclose()
+        return before, after
+
+    before, after = run(with_core(go))
+    assert before[("supervisor", "app_list")] == "permission_denied" and after[("supervisor", "app_list")] == "supported"
+    assert after[("supervisor", "backup_list")] == "permission_denied"
+
+
 def test_probe_without_core_reports_unavailable(run):
     async def go():
         from storybook.security.allowlist import ReadOnlyTransport

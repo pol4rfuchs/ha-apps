@@ -55,7 +55,8 @@ The UI uses these routes; all calls go through Ingress. Mutating calls need the 
 
 The app subscribes to registry events (devices, entities, areas, floors, labels, core config). After 45 seconds
 without further events it scans once, at most every five minutes. A full scan also runs every 24 hours. Reconnecting
-never triggers a scan by itself, and an unchanged scan stores nothing. Entity state changes (`unavailable`) are not
+never triggers a scan by itself, and an unchanged scan stores no new inventory versions. Every scan also checks
+again which data sources the app may read. Entity state changes (`unavailable`) are not
 tracked, so a flapping device is not a configuration change.
 
 ## Search
