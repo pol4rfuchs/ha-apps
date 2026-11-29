@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.10](https://github.com/pol4rfuchs/ha-apps/compare/matrix_auth_service-v1.0.9...matrix_auth_service-v1.0.10) (2026-11-29)
+
+
+### Bug Fixes
+
+* **matrix_auth_service:** update dependency element-hq/matrix-authentication-service to v1.30.0 ([#989](https://github.com/pol4rfuchs/ha-apps/issues/989)) ([1201837](https://github.com/pol4rfuchs/ha-apps/commit/12018371f7da05ca356645fa2ef37513962536ea))
+
 ## [1.0.9](https://github.com/pol4rfuchs/ha-apps/compare/matrix_auth_service-v1.0.8...matrix_auth_service-v1.0.9) (2026-11-13)
 
 
