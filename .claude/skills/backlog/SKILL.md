@@ -27,12 +27,23 @@ The session start hook prints `Focus` and `Open / Blocked`. If it reports the ba
 `Open / Blocked` and `Parked` are grouped by `###` category headings (`Security`, `Network`, `Apps (ha-apps)`,
 `Home Assistant`, `PC`, `Projects`, `Housekeeping`). Put each entry under the matching heading.
 
-One entry is one line starting with `- `:
+One entry is one line starting with `- `, without line breaks (shown here with placeholders):
 
 ```text
-- Title | app: <app or area> | updated: YYYY-MM-DD | status: open | link: <PR or issue URL>
-- Title | app: <app or area> | updated: YYYY-MM-DD | status: blocked: <reason> | link: -
+- Title | app: <app or area> | updated: YYYY-MM-DD | status: open | link: <PR or issue URL> | what: <situation> | todo: <next step> | benefit: <benefit>
+- Title | app: <app or area> | updated: YYYY-MM-DD | status: blocked: <reason> | link: - | what: <situation> | todo: <next step> | benefit: <benefit>
 ```
+
+Every entry has the last three fields, in this order. Their text is German, everything else stays English:
+
+- `what`: what the entry is about, understandable without the old chat. Say so when details are missing, do not guess.
+- `todo`: the concrete next step, with a warning if data could get lost.
+- `benefit`: what the maintainer gains from it.
+
+Update these fields when the situation or the next step changes. Do not use ` | ` inside a field, it separates the fields.
+Keep them to a few words in `Focus` and `Open / Blocked`, because the session start output is limited to 8000 characters;
+one or two sentences per field are fine in `Parked`. Shorten them when an entry moves up. `tick.py` in the backlog
+repository shows each of these fields on its own line.
 
 `updated` is the date of the last real change to that item, not of reformatting. The weekly check treats entries older
 than 14 days as stale.
