@@ -7,5 +7,8 @@ bashio::log.info "Starting HomeLab Storybook"
 export PYTHONPATH=/app/backend
 export APP_OPTIONS_PATH=/data/options.json
 export APP_DATA_DIR=/data
+# SQLite would put its temporary files into /var/tmp, which the AppArmor profile does not allow
+# ("unable to open database file" while the search index is rebuilt). /tmp is allowed.
+export SQLITE_TMPDIR=/tmp
 cd /app || exit 1
 exec uvicorn storybook.main:app --host 0.0.0.0 --port 8600 --log-level "${LOG_LEVEL,,}"

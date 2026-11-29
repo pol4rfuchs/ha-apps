@@ -42,6 +42,14 @@ def test_writes_stay_inside_the_apps_own_folders():
     assert not any(r.startswith("/config") or r.startswith("/homeassistant") or r.startswith("/ssl") for r in rules())  # nothing is mapped
 
 
+def test_sqlite_temporary_files_go_to_an_allowed_folder():
+    # found on the TestPi4: without this, SQLite picks /var/tmp and every larger rebuild of the search index fails
+    run_script = (ROOT / "rootfs/etc/s6-overlay/s6-rc.d/storybook/run").read_text(encoding="utf-8")
+    folder = re.search(r"^export SQLITE_TMPDIR=(\S+)$", run_script, re.M).group(1)
+    assert f"{folder}/ rw," in rules() and f"{folder}/** rwk," in rules()
+    assert run_script.index("export SQLITE_TMPDIR") < run_script.index("exec uvicorn")
+
+
 def test_dangerous_access_stays_denied_and_enforce_mode_is_on():
     for line in ("deny network raw,", "deny network packet,", "deny mount,"):  # profile v3 pattern, build rules section 8
         assert line in rules(), line
