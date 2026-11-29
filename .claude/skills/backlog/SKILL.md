@@ -27,23 +27,30 @@ The session start hook prints `Focus` and `Open / Blocked`. If it reports the ba
 `Open / Blocked` and `Parked` are grouped by `###` category headings (`Security`, `Network`, `Apps (ha-apps)`,
 `Home Assistant`, `PC`, `Projects`, `Housekeeping`). Put each entry under the matching heading.
 
-One entry is one line starting with `- `, without line breaks (shown here with placeholders):
+One entry is a title line starting with `- `, indented lines below it and one blank line after it (shown here with
+placeholders):
 
 ```text
-- Title | app: <app or area> | updated: YYYY-MM-DD | status: open | link: <PR or issue URL> | what: <situation> | todo: <next step> | benefit: <benefit>
-- Title | app: <app or area> | updated: YYYY-MM-DD | status: blocked: <reason> | link: - | what: <situation> | todo: <next step> | benefit: <benefit>
+- **Short title**
+  - **Lage:** <situation>
+  - **Zu tun:** <next step>
+  - **Nutzen:** <benefit>
+  - **Details:** <optional: facts that do not fit above>
+  - app: <app or area> | updated: YYYY-MM-DD | status: open | link: <PR or issue URL>
 ```
 
-Every entry has the last three fields, in this order. Their text is German, everything else stays English:
+A blocked entry uses `status: blocked: <reason>`. Without a link, write `link: -`. Keep the labels and their order, and
+put no blank line inside an entry: `tick.py` in the backlog repository reads this format and removes whole entries.
 
-- `what`: what the entry is about, understandable without the old chat. Say so when details are missing, do not guess.
-- `todo`: the concrete next step, with a warning if data could get lost.
-- `benefit`: what the maintainer gains from it.
+- Title: English, at most 90 characters. Longer facts go into `Details`, which is English too.
+- The first three fields are required and their text is German:
+  - Situation: understandable without the old chat. Say so when details are missing, do not guess.
+  - Next step: concrete, with a warning if data could get lost.
+  - Benefit: what the maintainer gains from it.
 
-Update these fields when the situation or the next step changes. Do not use ` | ` inside a field, it separates the fields.
-Keep them to a few words in `Focus` and `Open / Blocked`, because the session start output is limited to 8000 characters;
-one or two sentences per field are fine in `Parked`. Shorten them when an entry moves up. `tick.py` in the backlog
-repository shows each of these fields on its own line.
+Update these fields when the situation or the next step changes. Keep entries in `Focus` and `Open / Blocked` to a few
+words per field, because the session start output is limited to 8000 characters; one or two sentences per field are
+fine in `Parked`. Shorten an entry when it moves up.
 
 `updated` is the date of the last real change to that item, not of reformatting. The weekly check treats entries older
 than 14 days as stale.
@@ -52,8 +59,8 @@ than 14 days as stale.
 
 1. **Capture at once.** "Remember X" means: add the entry to `Parked` in the same turn and commit it. Not at session end.
 2. **Look before starting.** If new work is already listed, continue it (branch, PR, notes) instead of starting over.
-3. **Keep it current.** Starting: `Open / Blocked`, or `Focus` if the user says so. Finished: remove the line (git keeps
-   the history). Stuck: `status: blocked: <reason>`.
+3. **Keep it current.** Starting: `Open / Blocked`, or `Focus` if the user says so. Finished: remove the whole entry (git
+   keeps the history). Stuck: `status: blocked: <reason>`.
 4. **`Focus` belongs to the user.** Add or replace entries only when they say so. Never exceed three.
 5. **Verify before you claim.** Mark an entry done only after checking (PR merged, test run). Unchecked items imported
    from old notes keep the word `unverified` in the status.
