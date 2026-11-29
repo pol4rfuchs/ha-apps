@@ -15,7 +15,7 @@ remain under their respective upstream licenses.
 | App | Upstream Project | Upstream Source | License |
 |---|---|---|---|
 | TeamSpeak 6 Server | TeamSpeak 6 Server | https://www.teamspeak.com/ | See upstream/vendor terms |
-| TS6 Manager | TS6 Manager | https://github.com/clusterzx/ts6-manager | See upstream license |
+| TS6 Manager | TS6 Manager | https://github.com/pol4rfuchs/ts6-manager (build source), https://github.com/clusterzx/ts6-manager (original project) | See upstream license |
 | ntfy | ntfy | https://github.com/binwiederhier/ntfy | See upstream license |
 | ntfy Manager | ntfy / custom manager wrapper | https://github.com/binwiederhier/ntfy | See upstream license |
 | Matrix Synapse | Synapse | https://github.com/element-hq/synapse | See upstream license |

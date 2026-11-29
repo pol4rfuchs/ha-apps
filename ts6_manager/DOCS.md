@@ -1,7 +1,7 @@
 # TS6 Manager — Home Assistant App
 
 Web-based management interface for TeamSpeak 6 servers.  
-Wraps [clusterzx/ts6-manager](https://github.com/clusterzx/ts6-manager) as a single-image HA app.
+Wraps [pol4rfuchs/ts6-manager](https://github.com/pol4rfuchs/ts6-manager) (based on [clusterzx/ts6-manager](https://github.com/clusterzx/ts6-manager)) as a single-image HA app.
 
 ## Features
 
