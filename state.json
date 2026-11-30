@@ -191,14 +191,18 @@
     "2026-11-27": {
       "count": 0,
       "uniques": 0
+    },
+    "2026-11-28": {
+      "count": 9,
+      "uniques": 2
     }
   },
   "downloads": {
     "cortendesk": 165,
     "forgejo": 354,
-    "intiface_central": 133,
+    "intiface_central": 154,
     "linkwarden": 63,
-    "matrix_auth_service": 249,
+    "matrix_auth_service": 266,
     "matrix_ketesa": 111,
     "matrix_signal_bridge": 281,
     "matrix_synapse": 1074,
@@ -208,12 +212,12 @@
     "netbox": 98,
     "nextcloud": 287,
     "nginx_proxy_manager": 117,
-    "ntfy": 1346,
-    "ntfy_manager": 520,
+    "ntfy": 1403,
+    "ntfy_manager": 532,
     "restic_backup": 118,
-    "searxng": 2470,
+    "searxng": 2551,
     "teamspeak6": 809,
-    "ts6_manager": 756,
+    "ts6_manager": 764,
     "unbound": 393,
     "unifi_os_control_center": 290,
     "unifi_toolkit": 69,
