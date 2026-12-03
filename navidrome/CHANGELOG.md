@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.15](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.14...navidrome-v2.1.15) (2026-12-03)
+
+
+### Bug Fixes
+
+* **navidrome:** update upstream to 0.65.0 ([#1022](https://github.com/pol4rfuchs/ha-apps/issues/1022)) ([820648a](https://github.com/pol4rfuchs/ha-apps/commit/820648aa598549a87d65b323c045031519e2cb2f))
+
 ## [2.1.14](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.13...navidrome-v2.1.14) (2026-11-14)
 
 
