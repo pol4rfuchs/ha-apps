@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.8](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.7...ntfy_manager-v0.3.8) (2026-12-05)
+
+
+### Bug Fixes
+
+* **ntfy_manager:** keep environment values out of the log ([#1033](https://github.com/pol4rfuchs/ha-apps/issues/1033)) ([8f16070](https://github.com/pol4rfuchs/ha-apps/commit/8f16070e4bad838abfb9507394c05ffd015db368))
+
 ## [0.3.7](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.6...ntfy_manager-v0.3.7) (2026-11-27)
 
 
