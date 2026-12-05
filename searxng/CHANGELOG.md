@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.1.14](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.13...searxng-v1.1.14) (2026-12-02)
+
+
+### Bug Fixes
+
+* **searxng:** update upstream to 2026.11.30-a ([#1020](https://github.com/pol4rfuchs/ha-apps/issues/1020)) ([3ad5d6d](https://github.com/pol4rfuchs/ha-apps/commit/3ad5d6d02e46442a37ef30ad16a4315e407397c2))
+
+## [1.1.13](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.12...searxng-v1.1.13) (2026-11-29)
+
+
+### Bug Fixes
+
+* **searxng:** update upstream to 2026.11.28-b (changelog: https://github.com/searxng/searxng/releases) ([#1008](https://github.com/pol4rfuchs/ha-apps/issues/1008)) ([1f9f321](https://github.com/pol4rfuchs/ha-apps/commit/1f9f321e51e84c22d7395ce1cf57f07b86d30783))
+
+## [1.1.12](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.11...searxng-v1.1.12) (2026-11-27)
+
+
+### Bug Fixes
+
+* **searxng:** update upstream to 2026.11.26-b (changelog: https://github.com/searxng/searxng/releases) ([#992](https://github.com/pol4rfuchs/ha-apps/issues/992)) ([b24d7b9](https://github.com/pol4rfuchs/ha-apps/commit/b24d7b93eb411a63080b734d9271bfc071ddece1))
+
+## [1.1.11](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.10...searxng-v1.1.11) (2026-11-20)
+
+
+### Bug Fixes
+
+* **searxng:** update upstream to 2026.11.20-a (changelog: https://github.com/searxng/searxng/releases) ([#981](https://github.com/pol4rfuchs/ha-apps/issues/981)) ([9cfd496](https://github.com/pol4rfuchs/ha-apps/commit/9cfd4962cecf546df99b73fd8db410493df2b005))
+
+## [1.1.10](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.9...searxng-v1.1.10) (2026-11-19)
+
+
+### Bug Fixes
+
+* **searxng:** update upstream to 2026.11.19-3 (changelog: https://github.com/searxng/searxng/releases) ([#976](https://github.com/pol4rfuchs/ha-apps/issues/976)) ([2ba9f3b](https://github.com/pol4rfuchs/ha-apps/commit/2ba9f3be170bfd687589b4500f5a6d99e484a8cd))
+
 ## [1.1.9](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.8...searxng-v1.1.9) (2026-11-14)
 
 

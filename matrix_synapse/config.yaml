@@ -3,11 +3,11 @@ name: Matrix Server (ESS CE)
 description: >-
   Matrix Homeserver (Synapse) + Element Web + Element Call (Voice/Video) — ESS
   Community Edition Style
-version: "2.0.4"
+version: "2.0.6"
 slug: matrix_server
 url: https://github.com/pol4rfuchs/ha-apps
 image: ghcr.io/pol4rfuchs/matrix_synapse
-stage: experimental
+stage: stable
 init: false
 map:
   - type: homeassistant_config

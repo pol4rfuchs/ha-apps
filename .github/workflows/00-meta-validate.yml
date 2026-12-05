@@ -199,6 +199,21 @@ jobs:
 
           echo "No (unallowed) deprecated legacy forge references found."
 
+      - name: Check for Claude session links
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Split so this file does not match itself.
+          host="claude[.]ai"
+          pattern="${host}/code/session"
+          matches="$(git grep -n -i -E "${pattern}" -- . ':!.git' || true)"
+          if [ -n "${matches}" ]; then
+            echo "ERROR: Claude session link found. Session links are not allowed in the repo." >&2
+            printf '%s\n' "${matches}" >&2
+            exit 1
+          fi
+          echo "No Claude session links found."
+
       - name: Check that text outside translations is English
         shell: bash
         run: |

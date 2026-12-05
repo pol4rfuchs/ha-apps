@@ -38,18 +38,40 @@ function configuredThreshold(): number {
   return LEVEL_PRIORITY[configured] ?? LEVEL_PRIORITY.INFO;
 }
 
+/** Strip `user:pass@` from URLs inside a log string so credentials never reach the log. */
+export function redactCredentials(text: string): string {
+  return text.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi, "$1");
+}
+
+const SENSITIVE_KEY_RE = /pass(word)?|secret|token|auth(orization)?|cookie|api[-_]?key|session|jwt/i;
+
+/** Redact sensitive keys and URL credentials in log metadata, recursively. */
+function sanitizeMeta(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return redactCredentials(value);
+  if (depth > 5 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((v) => sanitizeMeta(v, depth + 1));
+  if (value instanceof Error) return redactCredentials(value.message);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    out[k] = SENSITIVE_KEY_RE.test(k) ? "[REDACTED]" : sanitizeMeta(v, depth + 1);
+  }
+  return out;
+}
+
 export function audit(
   level: LogLevel,
   source: string,
   message: string,
   meta?: unknown
 ): LogEntry {
+  const safeMessage = redactCredentials(message);
+  const safeMeta = meta === undefined ? undefined : sanitizeMeta(meta);
   const entry: LogEntry = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     level,
     source,
-    message,
-    meta,
+    message: safeMessage,
+    meta: safeMeta,
     createdAt: new Date().toISOString()
   };
   buffer.unshift(entry);
@@ -57,9 +79,9 @@ export function audit(
 
   if (LEVEL_PRIORITY[level] >= configuredThreshold()) {
     const tag = `[${level} ${source}]`;
-    if (level === "ERROR") console.error(tag, message, meta ?? "");
-    else if (level === "WARN") console.warn(tag, message, meta ?? "");
-    else console.log(tag, message, meta ?? "");
+    if (level === "ERROR") console.error(tag, safeMessage, safeMeta ?? "");
+    else if (level === "WARN") console.warn(tag, safeMessage, safeMeta ?? "");
+    else console.log(tag, safeMessage, safeMeta ?? "");
   }
 
   return entry;

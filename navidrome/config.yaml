@@ -1,6 +1,6 @@
 ---
 name: Navidrome
-version: "2.1.14"
+version: "2.1.15"
 slug: navidrome
 description: Modern Music Server and Streamer compatible with Subsonic/Airsonic
 url: https://github.com/pol4rfuchs/ha-apps

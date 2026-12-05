@@ -9,8 +9,8 @@
 <div align="center">
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-ha--apps-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/pol4rfuchs/ha-apps)
-[![Upstream](https://img.shields.io/badge/Upstream-clusterzx%2Fts6--manager-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/clusterzx/ts6-manager)
-[![App Version](https://img.shields.io/badge/ts6--manager-1.4.2-F39C12?style=for-the-badge&logo=homeassistant&logoColor=white)](https://github.com/pol4rfuchs/ha-apps)
+[![Upstream](https://img.shields.io/badge/Upstream-pol4rfuchs%2Fts6--manager-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/pol4rfuchs/ts6-manager)
+[![App Version](https://img.shields.io/badge/ts6--manager-1.4.4-F39C12?style=for-the-badge&logo=homeassistant&logoColor=white)](https://github.com/pol4rfuchs/ha-apps)
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/addons/)
 [![License](https://img.shields.io/badge/License-Apache--2.0-2ECC71?style=for-the-badge)](LICENSE)
 
@@ -27,8 +27,8 @@
 
 [![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fpol4rfuchs%2Fha-apps)
 
-> **DISCLAIMER:** This is an unofficial, community-maintained Home Assistant app wrapper for `clusterzx/ts6-manager`.  
-> Not affiliated with or endorsed by TeamSpeak Systems, Inc. or the upstream project maintainer.
+> **DISCLAIMER:** This is an unofficial, community-maintained Home Assistant app wrapper for `pol4rfuchs/ts6-manager`, based on `clusterzx/ts6-manager`.  
+> Not affiliated with or endorsed by TeamSpeak Systems, Inc. or the original project maintainer.
 
 ---
 
@@ -84,20 +84,21 @@ Run a web-based TeamSpeak 6 management panel directly as a Home Assistant App.
 
 ## 🧭 Overview
 
-This repository contains a complete **Home Assistant App** that wraps [`clusterzx/ts6-manager`](https://github.com/clusterzx/ts6-manager) into a single app image.
+This repository contains a complete **Home Assistant App** that wraps [`pol4rfuchs/ts6-manager`](https://github.com/pol4rfuchs/ts6-manager) (based on [`clusterzx/ts6-manager`](https://github.com/clusterzx/ts6-manager)) into a single app image.
 
 | Property | Value |
 |---|---|
 | **HA App Name** | `TS6 Manager` |
 | **HA App Slug** | `ts6_manager` |
-| **App version** | `1.4.2` |
+| **App version** | `1.4.4` |
 | **Default Web UI Port** | `8066` |
 | **Backend Target** | TeamSpeak 6 WebQuery HTTP API |
 | **TS6 WebQuery Port** | `10080` |
 | **Persistence** | `/data` |
 | **Database** | SQLite |
 | **Music Storage** | `/data/music` |
-| **Upstream Project** | [`clusterzx/ts6-manager`](https://github.com/clusterzx/ts6-manager) |
+| **Upstream Project** | [`pol4rfuchs/ts6-manager`](https://github.com/pol4rfuchs/ts6-manager) (build source) |
+| **Original Project** | [`clusterzx/ts6-manager`](https://github.com/clusterzx/ts6-manager) |
 
 > ℹ️ The manager is **not** the TeamSpeak server itself.  
 > It connects to your existing TeamSpeak 6 server through the **WebQuery HTTP API**.
@@ -484,15 +485,17 @@ The Home Assistant app wrapper, metadata, Dockerfile, scripts,
 workflows and documentation in this directory are licensed under the
 Apache License 2.0.
 
-The upstream `clusterzx/ts6-manager` project is not relicensed by this
-repository and remains under its upstream license.
+The upstream `pol4rfuchs/ts6-manager` project and the original `clusterzx/ts6-manager`
+project are not relicensed by this repository and remain under their
+respective licenses.
 
 TeamSpeak 6 Server itself is not relicensed by this repository and remains
 subject to the TeamSpeak Server License Agreement.
 
 Upstream:
 
-- TS6 Manager: https://github.com/clusterzx/ts6-manager
+- TS6 Manager (build source): https://github.com/pol4rfuchs/ts6-manager
+- TS6 Manager (original project): https://github.com/clusterzx/ts6-manager
 - TeamSpeak 6 Server: https://github.com/teamspeak/teamspeak6-server
 - TeamSpeak legal terms: https://teamspeak.com/en/privacy-and-legal/ts-server-license-agreement/
 

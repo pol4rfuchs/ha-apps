@@ -1,6 +1,6 @@
 ---
 name: "CortenDesk"
-version: "0.2.5"
+version: "0.2.6"
 slug: "cortendesk"
 description: "RustDesk console with embedded ID server and relay (CortenDesk, all-in-one)"
 url: "https://github.com/pol4rfuchs/ha-apps"
@@ -8,7 +8,7 @@ arch:
   - aarch64
   - amd64
 image: "ghcr.io/pol4rfuchs/cortendesk"
-stage: experimental
+stage: stable
 init: false
 # SQLite + hbbs database live in /data: cold = the app is stopped briefly for the
 # backup so no half-written DB ends up in the backup.
