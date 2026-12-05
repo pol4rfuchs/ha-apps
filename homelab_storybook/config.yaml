@@ -31,9 +31,12 @@ hassio_role: default
 options:
   log_level: "INFO"
   ntfy_enabled: false
+  ntfy_url: ""
+  ntfy_topic: ""
+  ntfy_token: ""
 schema:
   log_level: list(DEBUG|INFO|WARNING|ERROR)
   ntfy_enabled: bool
-  ntfy_url: url?
+  ntfy_url: str?
   ntfy_topic: str?
   ntfy_token: password?

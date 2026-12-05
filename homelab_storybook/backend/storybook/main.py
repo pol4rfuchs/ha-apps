@@ -129,9 +129,10 @@ app.include_router(ops_router)
 if FRONTEND_DIR.is_dir():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets", check_dir=False), name="assets")
 
+    # The UI files are fixed at build time. Look the request up in this list instead of building a path from it,
+    # so a request can never reach a file outside the frontend folder.
+    STATIC_FILES = {f.relative_to(FRONTEND_DIR).as_posix(): f for f in FRONTEND_DIR.rglob("*") if f.is_file()}
+
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str):
-        candidate = (FRONTEND_DIR / path).resolve()
-        if path and FRONTEND_DIR.resolve() in candidate.parents and candidate.is_file():
-            return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIR / "index.html")
+        return FileResponse(STATIC_FILES.get(path, FRONTEND_DIR / "index.html"))
