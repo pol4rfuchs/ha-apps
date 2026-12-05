@@ -1,6 +1,6 @@
 ---
 name: "HomeLab Storybook"
-version: "0.0.1"
+version: "0.1.0"
 slug: "homelab_storybook"
 description: "Automatic read-only documentation, inventory and change journal for Home Assistant"
 url: "https://github.com/pol4rfuchs/ha-apps"
