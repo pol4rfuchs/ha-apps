@@ -1,7 +1,7 @@
 {
   "forgejo": "16.0.24",
   "intiface_central": "1.0.8",
-  "matrix_synapse": "2.0.6",
+  "matrix_synapse": "2.0.7",
   "nginx_proxy_manager": "2.1.9",
   "navidrome": "2.1.15",
   "restic_backup": "0.2.4",
@@ -13,10 +13,10 @@
   "ts6_manager": "1.4.4",
   "matrix_auth_service": "1.0.10",
   "matrix_ketesa": "0.2.3",
-  "unifi_toolkit": "0.2.1",
+  "unifi_toolkit": "0.2.2",
   "unifi_os_control_center": "0.7.16",
   "vaultwarden": "0.2.2",
   "cortendesk": "0.2.6",
-  "linkwarden": "0.3.0",
+  "linkwarden": "0.3.1",
   "netbox": "0.1.2"
 }
