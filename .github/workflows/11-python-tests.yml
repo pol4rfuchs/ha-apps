@@ -58,6 +58,10 @@ jobs:
           for dir in */tests; do
             if compgen -G "${dir}/test_*.py" > /dev/null; then
               echo "::group::pytest ${dir}"
+              # An app whose tests need its own packages lists them in <app>/requirements-dev.txt.
+              if [ -f "${dir%/tests}/requirements-dev.txt" ]; then
+                pip install -r "${dir%/tests}/requirements-dev.txt"
+              fi
               python -m pytest -q "${dir}"
               echo "::endgroup::"
             fi
