@@ -1,0 +1,19 @@
+---
+configuration:
+  log_level:
+    name: Log level
+    description: Verbosity of the app log and of the web server (DEBUG, INFO, WARNING, ERROR).
+  ntfy_enabled:
+    name: Enable ntfy notifications
+    description: Off by default. When on, short messages (counts only) go to your own ntfy server. Nothing is sent while off.
+  ntfy_url:
+    name: ntfy server URL
+    description: HTTPS address of your own ntfy server, without a path or credentials. Plain http is refused.
+  ntfy_topic:
+    name: ntfy topic
+    description: Topic to publish to (letters, digits, dash and underscore). Pick a private one.
+  ntfy_token:
+    name: ntfy access token
+    description: Optional access token for a protected topic. It is never shown, stored in the database or written to logs.
+network:
+  8600/tcp: Not used. The UI is only reachable through Home Assistant Ingress.

@@ -1,0 +1,191 @@
+{
+ "name": "malformed_response",
+ "description": "Wrong shapes: the area registry answers an object, the REST config is not JSON, device rows contain junk.",
+ "core_version": "2026.9.0",
+ "supervisor": {
+  "api": "v1",
+  "denied": [],
+  "malformed_rest": [
+   "/api/config"
+  ]
+ },
+ "ws": {
+  "errors": {},
+  "drop_after_commands": null,
+  "malformed": {
+   "config/area_registry/list": {
+    "unexpected": "object"
+   }
+  }
+ },
+ "registries": {
+  "devices": [
+   {
+    "id": "dev1",
+    "name": "Hub",
+    "name_by_user": null,
+    "manufacturer": "Acme",
+    "model": "M1",
+    "area_id": "living",
+    "serial_number": "SN-FIXTURE-1",
+    "connections": [
+     [
+      "mac",
+      "aa:bb:cc:00:00:01"
+     ]
+    ],
+    "identifiers": [
+     [
+      "acme",
+      "ID-FIXTURE-1"
+     ]
+    ],
+    "labels": [],
+    "config_entries_subentries": {
+     "ce1": [
+      null,
+      "sub1"
+     ]
+    },
+    "primary_config_entry": "ce1",
+    "parent_device_id": null
+   },
+   {
+    "id": "dev2",
+    "name": "Sensor",
+    "name_by_user": null,
+    "manufacturer": "Acme",
+    "model": "M2",
+    "area_id": null,
+    "serial_number": "SN-FIXTURE-2",
+    "connections": [
+     [
+      "mac",
+      "aa:bb:cc:00:00:02"
+     ]
+    ],
+    "identifiers": [
+     [
+      "acme",
+      "ID-FIXTURE-2"
+     ]
+    ],
+    "labels": [],
+    "config_entries_subentries": {
+     "ce1": [
+      "sub1"
+     ]
+    },
+    "primary_config_entry": "ce1",
+    "parent_device_id": "dev1"
+   },
+   {
+    "id": "dev3",
+    "name": "Plug",
+    "name_by_user": null,
+    "manufacturer": "Acme",
+    "model": "M3",
+    "area_id": "living",
+    "serial_number": "SN-FIXTURE-3",
+    "connections": [
+     [
+      "mac",
+      "aa:bb:cc:00:00:03"
+     ]
+    ],
+    "identifiers": [
+     [
+      "acme",
+      "ID-FIXTURE-3"
+     ]
+    ],
+    "labels": [],
+    "config_entries_subentries": {
+     "ce2": [
+      null
+     ]
+    },
+    "primary_config_entry": "ce2"
+   },
+   "not a dict",
+   42,
+   null
+  ],
+  "entities": [
+   {
+    "entity_id": "light.lamp",
+    "platform": "acme",
+    "device_id": "dev1",
+    "name": "Lamp"
+   },
+   {
+    "entity_id": "sensor.temp",
+    "platform": "acme",
+    "device_id": "dev2",
+    "original_name": "Temperature"
+   },
+   {
+    "entity_id": "switch.plug",
+    "platform": "acme",
+    "device_id": "dev3",
+    "disabled_by": "user"
+   },
+   {
+    "entity_id": "sensor.orphan",
+    "platform": "template",
+    "device_id": null
+   },
+   {
+    "entity_id": "person.someone",
+    "platform": "person",
+    "device_id": null
+   },
+   {
+    "entity_id": "device_tracker.phone",
+    "platform": "mobile_app",
+    "device_id": null
+   }
+  ],
+  "areas": [
+   {
+    "area_id": "living",
+    "name": "Living room",
+    "floor_id": "ground"
+   }
+  ],
+  "floors": [
+   {
+    "floor_id": "ground",
+    "name": "Ground floor",
+    "level": 0
+   }
+  ],
+  "labels": [
+   {
+    "label_id": "critical",
+    "name": "Critical"
+   }
+  ]
+ },
+ "expect": {
+  "state": "partial_ready",
+  "domains": {
+   "area": "schema_incompatible"
+  },
+  "objects": {
+   "device": 3,
+   "entity": 4,
+   "area": 0,
+   "floor": 1,
+   "label": 1,
+   "system": 1
+  },
+  "excluded_sensitive": 2,
+  "capabilities": {
+   "core_rest/config": "unavailable"
+  },
+  "capability_detail": {
+   "core_rest/config": "schema_incompatible"
+  }
+ }
+}

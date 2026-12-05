@@ -105,6 +105,9 @@
 - name: "addon/linkwarden"
   color: "1e88e5"
   description: "Affects the Linkwarden add-on"
+- name: "addon/homelab_storybook"
+  color: "5b6ee1"
+  description: "Affects the HomeLab Storybook add-on"
 # ── Wiki ───────────────────────────────────────────────────────────────────────
 - name: "wiki-drift"
   color: "fbca04"

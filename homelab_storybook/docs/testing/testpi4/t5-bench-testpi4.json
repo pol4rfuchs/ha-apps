@@ -1,0 +1,268 @@
+{
+ "note": "synthetic data, development machine or container, not a Raspberry Pi",
+ "python": "3.14.10",
+ "cpus": 4,
+ "runs": [
+  {
+   "entities": 1000,
+   "devices": 166,
+   "automations": 100,
+   "rss_start_mib": 55.3,
+   "onboarding": {
+    "seconds": 4.52,
+    "state": "ready"
+   },
+   "db_mib_after_onboarding": 2.14,
+   "rss_after_onboarding_mib": 58.7,
+   "rescan_identical": {
+    "seconds": 3.97
+   },
+   "rescan_100_changes": {
+    "seconds": 4.04,
+    "changes": 100
+   },
+   "api_latency": {
+    "entity_list_50": {
+     "p50_ms": 14.0,
+     "p95_ms": 14.6,
+     "max_ms": 15.3
+    },
+    "entity_list_filtered": {
+     "p50_ms": 10.6,
+     "p95_ms": 10.9,
+     "max_ms": 11.6
+    },
+    "device_list_50": {
+     "p50_ms": 10.6,
+     "p95_ms": 11.3,
+     "max_ms": 12.4
+    },
+    "documents": {
+     "p50_ms": 7.5,
+     "p95_ms": 8.1,
+     "max_ms": 8.1
+    },
+    "search": {
+     "p50_ms": 6.8,
+     "p95_ms": 7.3,
+     "max_ms": 7.5
+    },
+    "changes": {
+     "p50_ms": 8.5,
+     "p95_ms": 9.0,
+     "max_ms": 10.4
+    },
+    "health_summary": {
+     "p50_ms": 5.5,
+     "p95_ms": 6.0,
+     "max_ms": 6.0
+    },
+    "overview": {
+     "p50_ms": 20.7,
+     "p95_ms": 21.4,
+     "max_ms": 21.4
+    }
+   },
+   "export": {
+    "seconds": 0.58,
+    "mib": 0.15
+   },
+   "validate_seconds": 0.22,
+   "restore_build_seconds": 3.04,
+   "peak_rss_mib": 63.1,
+   "event_storm": {
+    "events_sent": 0,
+    "scans": 0,
+    "note": "covered by tests/test_sprint_c.py (60 events -> 1 scan); not repeated at scale here"
+   },
+   "soak": {
+    "seconds": 180,
+    "cycles": 41,
+    "rss_start_mib": 59.4,
+    "rss_end_mib": 60.4,
+    "rss_samples_mib": [
+     59.7,
+     59.8,
+     60.0,
+     60.0,
+     60.1,
+     60.2,
+     60.3,
+     60.4
+    ],
+    "db_mib_end": 3.52
+   },
+   "rss_end_mib": 60.4
+  },
+  {
+   "entities": 3000,
+   "devices": 500,
+   "automations": 300,
+   "rss_start_mib": 60.5,
+   "onboarding": {
+    "seconds": 11.43,
+    "state": "ready"
+   },
+   "db_mib_after_onboarding": 6.03,
+   "rss_after_onboarding_mib": 64.8,
+   "rescan_identical": {
+    "seconds": 11.37
+   },
+   "rescan_100_changes": {
+    "seconds": 11.52,
+    "changes": 100
+   },
+   "api_latency": {
+    "entity_list_50": {
+     "p50_ms": 22.5,
+     "p95_ms": 23.2,
+     "max_ms": 24.9
+    },
+    "entity_list_filtered": {
+     "p50_ms": 17.8,
+     "p95_ms": 18.2,
+     "max_ms": 19.2
+    },
+    "device_list_50": {
+     "p50_ms": 11.9,
+     "p95_ms": 12.3,
+     "max_ms": 14.2
+    },
+    "documents": {
+     "p50_ms": 17.2,
+     "p95_ms": 18.2,
+     "max_ms": 18.2
+    },
+    "search": {
+     "p50_ms": 8.4,
+     "p95_ms": 8.8,
+     "max_ms": 9.7
+    },
+    "changes": {
+     "p50_ms": 8.6,
+     "p95_ms": 10.5,
+     "max_ms": 13.1
+    },
+    "health_summary": {
+     "p50_ms": 9.0,
+     "p95_ms": 10.1,
+     "max_ms": 11.6
+    },
+    "overview": {
+     "p50_ms": 24.7,
+     "p95_ms": 27.3,
+     "max_ms": 27.3
+    }
+   },
+   "export": {
+    "seconds": 1.57,
+    "mib": 0.41
+   },
+   "validate_seconds": 0.57,
+   "restore_build_seconds": 7.02,
+   "peak_rss_mib": 72.1,
+   "event_storm": {
+    "events_sent": 0,
+    "scans": 0,
+    "note": "covered by tests/test_sprint_c.py (60 events -> 1 scan); not repeated at scale here"
+   },
+   "soak": {
+    "seconds": 180,
+    "cycles": 16,
+    "rss_start_mib": 65.7,
+    "rss_end_mib": 65.9,
+    "rss_samples_mib": [
+     65.7,
+     65.9,
+     65.9
+    ],
+    "db_mib_end": 8.98
+   },
+   "rss_end_mib": 65.9
+  },
+  {
+   "entities": 10000,
+   "devices": 1666,
+   "automations": 300,
+   "rss_start_mib": 65.7,
+   "onboarding": {
+    "seconds": 17.96,
+    "state": "ready"
+   },
+   "db_mib_after_onboarding": 16.95,
+   "rss_after_onboarding_mib": 78.8,
+   "rescan_identical": {
+    "seconds": 19.26
+   },
+   "rescan_100_changes": {
+    "seconds": 19.39,
+    "changes": 100
+   },
+   "api_latency": {
+    "entity_list_50": {
+     "p50_ms": 51.8,
+     "p95_ms": 53.8,
+     "max_ms": 54.9
+    },
+    "entity_list_filtered": {
+     "p50_ms": 35.3,
+     "p95_ms": 38.9,
+     "max_ms": 40.3
+    },
+    "device_list_50": {
+     "p50_ms": 18.8,
+     "p95_ms": 20.2,
+     "max_ms": 21.1
+    },
+    "documents": {
+     "p50_ms": 35.5,
+     "p95_ms": 37.7,
+     "max_ms": 37.7
+    },
+    "search": {
+     "p50_ms": 19.1,
+     "p95_ms": 21.1,
+     "max_ms": 22.0
+    },
+    "changes": {
+     "p50_ms": 8.7,
+     "p95_ms": 10.9,
+     "max_ms": 11.1
+    },
+    "health_summary": {
+     "p50_ms": 16.4,
+     "p95_ms": 16.9,
+     "max_ms": 18.0
+    },
+    "overview": {
+     "p50_ms": 32.3,
+     "p95_ms": 32.9,
+     "max_ms": 32.9
+    }
+   },
+   "export": {
+    "seconds": 4.45,
+    "mib": 1.19
+   },
+   "validate_seconds": 1.62,
+   "restore_build_seconds": 20.47,
+   "peak_rss_mib": 96.8,
+   "event_storm": {
+    "events_sent": 0,
+    "scans": 0,
+    "note": "covered by tests/test_sprint_c.py (60 events -> 1 scan); not repeated at scale here"
+   },
+   "soak": {
+    "seconds": 180,
+    "cycles": 9,
+    "rss_start_mib": 82.0,
+    "rss_end_mib": 82.8,
+    "rss_samples_mib": [
+     82.8
+    ],
+    "db_mib_end": 20.57
+   },
+   "rss_end_mib": 82.8
+  }
+ ]
+}

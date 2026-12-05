@@ -1,0 +1,210 @@
+{
+ "name": "core_2026_9_plus",
+ "description": "The old config_entries list is gone (announced removal); only sub entries and parent_device_id.",
+ "core_version": "2026.9.0",
+ "supervisor": {
+  "api": "v1",
+  "denied": [],
+  "malformed_rest": []
+ },
+ "ws": {
+  "errors": {},
+  "drop_after_commands": null,
+  "malformed": {}
+ },
+ "registries": {
+  "devices": [
+   {
+    "id": "dev1",
+    "name": "Hub",
+    "name_by_user": null,
+    "manufacturer": "Acme",
+    "model": "M1",
+    "area_id": "living",
+    "serial_number": "SN-FIXTURE-1",
+    "connections": [
+     [
+      "mac",
+      "aa:bb:cc:00:00:01"
+     ]
+    ],
+    "identifiers": [
+     [
+      "acme",
+      "ID-FIXTURE-1"
+     ]
+    ],
+    "labels": [],
+    "config_entries_subentries": {
+     "ce1": [
+      null,
+      "sub1"
+     ]
+    },
+    "primary_config_entry": "ce1",
+    "parent_device_id": null
+   },
+   {
+    "id": "dev2",
+    "name": "Sensor",
+    "name_by_user": null,
+    "manufacturer": "Acme",
+    "model": "M2",
+    "area_id": null,
+    "serial_number": "SN-FIXTURE-2",
+    "connections": [
+     [
+      "mac",
+      "aa:bb:cc:00:00:02"
+     ]
+    ],
+    "identifiers": [
+     [
+      "acme",
+      "ID-FIXTURE-2"
+     ]
+    ],
+    "labels": [],
+    "config_entries_subentries": {
+     "ce1": [
+      "sub1"
+     ]
+    },
+    "primary_config_entry": "ce1",
+    "parent_device_id": "dev1"
+   },
+   {
+    "id": "dev3",
+    "name": "Plug",
+    "name_by_user": null,
+    "manufacturer": "Acme",
+    "model": "M3",
+    "area_id": "living",
+    "serial_number": "SN-FIXTURE-3",
+    "connections": [
+     [
+      "mac",
+      "aa:bb:cc:00:00:03"
+     ]
+    ],
+    "identifiers": [
+     [
+      "acme",
+      "ID-FIXTURE-3"
+     ]
+    ],
+    "labels": [],
+    "config_entries_subentries": {
+     "ce2": [
+      null
+     ]
+    },
+    "primary_config_entry": "ce2"
+   }
+  ],
+  "entities": [
+   {
+    "entity_id": "light.lamp",
+    "platform": "acme",
+    "device_id": "dev1",
+    "name": "Lamp"
+   },
+   {
+    "entity_id": "sensor.temp",
+    "platform": "acme",
+    "device_id": "dev2",
+    "original_name": "Temperature"
+   },
+   {
+    "entity_id": "switch.plug",
+    "platform": "acme",
+    "device_id": "dev3",
+    "disabled_by": "user"
+   },
+   {
+    "entity_id": "sensor.orphan",
+    "platform": "template",
+    "device_id": null
+   },
+   {
+    "entity_id": "person.someone",
+    "platform": "person",
+    "device_id": null
+   },
+   {
+    "entity_id": "device_tracker.phone",
+    "platform": "mobile_app",
+    "device_id": null
+   }
+  ],
+  "areas": [
+   {
+    "area_id": "living",
+    "name": "Living room",
+    "floor_id": "ground"
+   }
+  ],
+  "floors": [
+   {
+    "floor_id": "ground",
+    "name": "Ground floor",
+    "level": 0
+   }
+  ],
+  "labels": [
+   {
+    "label_id": "critical",
+    "name": "Critical"
+   }
+  ]
+ },
+ "expect": {
+  "state": "ready",
+  "domains": {
+   "system": "completed",
+   "floor": "completed",
+   "area": "completed",
+   "label": "completed",
+   "device": "completed",
+   "entity": "completed",
+   "automation": "completed",
+   "script": "completed"
+  },
+  "objects": {
+   "device": 3,
+   "entity": 4,
+   "area": 1,
+   "floor": 1,
+   "label": 1,
+   "system": 1
+  },
+  "excluded_sensitive": 2,
+  "device_checks": {
+   "dev1": {
+    "config_entry_ids": [
+     "ce1"
+    ],
+    "config_subentry_ids": [
+     "ce1:sub1"
+    ],
+    "parent_device_id": null
+   },
+   "dev2": {
+    "config_entry_ids": [
+     "ce1"
+    ],
+    "config_subentry_ids": [
+     "ce1:sub1"
+    ],
+    "parent_device_id": "dev1"
+   },
+   "dev3": {
+    "config_entry_ids": [
+     "ce2"
+    ],
+    "config_subentry_ids": [],
+    "parent_device_id": null
+   }
+  }
+ }
+}

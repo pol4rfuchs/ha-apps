@@ -1,0 +1,22 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# storybook is the only long-running process: when it ends, shut the container
+# down so the Home Assistant Supervisor can restart it cleanly.
+# $1 = exit code (256 = terminated by a signal, $2 = signal number)
+set -euo pipefail
+code="${1:-1}"
+if [[ "${code}" -eq 256 ]]; then
+  # SIGINT and SIGTERM are normal stop signals. Any other signal, for example the SIGKILL of the
+  # out-of-memory killer, is a crash.
+  if [[ "${2:-0}" -eq 2 || "${2:-0}" -eq 15 ]]; then
+    code=0
+  else
+    code=$((128 + ${2:-0}))
+  fi
+fi
+if [[ "${code}" -ne 0 ]]; then
+  bashio::log.error "HomeLab Storybook stopped unexpectedly (exit code ${1:-1}, signal ${2:-none})"
+  # Pass the exit code on, otherwise the container ends with 0 (= "stopped cleanly")
+  echo "${code}" > /run/s6-linux-init-container-results/exitcode
+fi
+exec /run/s6/basedir/bin/halt

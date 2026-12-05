@@ -256,6 +256,15 @@
       }
     ]
   },
+  "homelab_storybook": {
+    "readme": "README.md",
+    "items": [
+      {
+        "value_from": { "file": "config.yaml", "regex": "^version:\\s*\"?([^\"\\n]+)\"?" },
+        "badge": { "label": "HomeLab%20Storybook", "color": "5B6EE1" }
+      }
+    ]
+  },
   "unifi_toolkit": {
     "readme": "README.md",
     "items": [

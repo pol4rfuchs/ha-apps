@@ -114,6 +114,12 @@
     },
     {
       "matchFileNames": [
+        "homelab_storybook/**"
+      ],
+      "semanticCommitScope": "homelab_storybook"
+    },
+    {
+      "matchFileNames": [
         "vaultwarden/**"
       ],
       "semanticCommitScope": "vaultwarden"
@@ -229,6 +235,7 @@
         "cortendesk/**",
         "netbox/**",
         "linkwarden/**",
+        "homelab_storybook/**",
         "restic_backup/**"
       ],
       "automerge": false

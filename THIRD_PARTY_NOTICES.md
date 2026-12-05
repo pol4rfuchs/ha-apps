@@ -27,6 +27,7 @@ remain under their respective upstream licenses.
 | Nextcloud | Nextcloud Server | https://github.com/nextcloud/server | AGPL-3.0 |
 | Unbound | Unbound (NLnet Labs) | https://github.com/NLnetLabs/unbound | BSD-3-Clause |
 | Restic Backup | restic | https://github.com/restic/restic | BSD-2-Clause |
+| HomeLab Storybook | Own code; Python dependencies FastAPI, Uvicorn, HTTPX, Pydantic, websockets | https://github.com/pol4rfuchs/ha-apps | Apache-2.0 (own code); dependencies see upstream licenses |
 | Matrix Authentication Service | Matrix Authentication Service | https://github.com/element-hq/matrix-authentication-service | AGPL-3.0 |
 | Matrix Ketesa (Admin UI) | Ketesa (formerly Synapse Admin) | https://github.com/etkecc/ketesa | Apache-2.0 |
 | Matrix WhatsApp Bridge | mautrix-whatsapp | https://github.com/mautrix/whatsapp | AGPL-3.0 |

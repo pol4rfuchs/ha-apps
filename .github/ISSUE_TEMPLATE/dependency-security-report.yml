@@ -44,6 +44,7 @@ body:
         - cortendesk
         - netbox
         - linkwarden
+        - homelab_storybook
         - Repo-wide / tooling (not app-specific)
     validations:
       required: true
