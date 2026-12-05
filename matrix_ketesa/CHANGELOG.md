@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/pol4rfuchs/ha-apps/compare/matrix_ketesa-v0.2.3...matrix_ketesa-v0.2.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **apps:** set stage to stable for seven HAOS-tested apps ([2673b73](https://github.com/pol4rfuchs/ha-apps/commit/2673b73c5f77f49070d9ad7510cd85f92ca09ebf))
+
 ## [0.2.3](https://github.com/pol4rfuchs/ha-apps/compare/matrix_ketesa-v0.2.2...matrix_ketesa-v0.2.3) (2026-11-13)
 
 
