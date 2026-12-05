@@ -81,3 +81,38 @@ jobs:
               sys.exit(1)
           print(f"OK: {title}")
           PY
+
+  no-session-links:
+    name: No session links in PR text or commits
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check PR title, description and commit messages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          COMMITS_URL: ${{ github.event.pull_request.commits_url }}
+        run: |
+          set -euo pipefail
+          # The squash commit on main takes its message from the PR description,
+          # so a session link there would end up in the history for good.
+          # Split so this file does not match itself.
+          host="claude[.]ai"
+          pattern="${host}/code/session"
+          found=0
+          if printf '%s\n%s\n' "${PR_TITLE}" "${PR_BODY:-}" | grep -i -E -q "${pattern}"; then
+            echo "ERROR: the PR title or description contains a Claude session link." >&2
+            found=1
+          fi
+          messages="$(gh api "${COMMITS_URL}?per_page=100" --jq '.[] | .sha[0:7] + " " + .commit.message')"
+          if printf '%s\n' "${messages}" | grep -i -E -q "${pattern}"; then
+            echo "ERROR: a commit message contains a Claude session link:" >&2
+            printf '%s\n' "${messages}" | grep -i -E "${pattern}" >&2 || true
+            found=1
+          fi
+          if [ "${found}" -ne 0 ]; then
+            echo "Remove the link (edit the description, or amend/reword the commit) and push again." >&2
+            exit 1
+          fi
+          echo "No Claude session links found."
