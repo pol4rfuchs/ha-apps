@@ -233,6 +233,7 @@
         "cortendesk/**",
         "netbox/**",
         "linkwarden/**",
+        "homelab_storybook/**",
         "restic_backup/**"
       ],
       "automerge": false
