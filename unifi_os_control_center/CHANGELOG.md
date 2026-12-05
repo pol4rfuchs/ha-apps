@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [0.7.16](https://github.com/pol4rfuchs/ha-apps/compare/unifi_os_control_center-v0.7.15...unifi_os_control_center-v0.7.16) (2026-12-05)
+
+
+### Bug Fixes
+
+* **apps:** set stage to stable for seven HAOS-tested apps ([2673b73](https://github.com/pol4rfuchs/ha-apps/commit/2673b73c5f77f49070d9ad7510cd85f92ca09ebf))
+
 ## [0.7.15](https://github.com/pol4rfuchs/ha-apps/compare/unifi_os_control_center-v0.7.14...unifi_os_control_center-v0.7.15) (2026-11-20)
 
 

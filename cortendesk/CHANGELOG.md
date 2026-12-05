@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.7](https://github.com/pol4rfuchs/ha-apps/compare/cortendesk-v0.2.6...cortendesk-v0.2.7) (2026-12-05)
+
+
+### Bug Fixes
+
+* **apps:** set stage to stable for seven HAOS-tested apps ([2673b73](https://github.com/pol4rfuchs/ha-apps/commit/2673b73c5f77f49070d9ad7510cd85f92ca09ebf))
+
 ## [0.2.6](https://github.com/pol4rfuchs/ha-apps/compare/cortendesk-v0.2.5...cortendesk-v0.2.6) (2026-11-27)
 
 

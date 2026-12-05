@@ -12,12 +12,12 @@
   "teamspeak6": "1.2.2",
   "ts6_manager": "1.4.4",
   "matrix_auth_service": "1.0.10",
-  "matrix_ketesa": "0.2.3",
+  "matrix_ketesa": "0.2.4",
   "unifi_toolkit": "0.2.2",
-  "unifi_os_control_center": "0.7.15",
+  "unifi_os_control_center": "0.7.16",
   "vaultwarden": "0.2.2",
-  "cortendesk": "0.2.6",
+  "cortendesk": "0.2.7",
   "linkwarden": "0.3.1",
-  "netbox": "0.1.2",
+  "netbox": "0.1.3",
   "homelab_storybook": "0.0.1"
 }
