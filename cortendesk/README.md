@@ -11,7 +11,7 @@
 RustDesk console with built-in ID server (hbbs) and relay (hbbr) in one container.
 Thin Home Assistant wrapper around the upstream image `ghcr.io/marcpope/cortendesk`.
 
-**Status:** experimental. Unofficial community app: it is neither supported nor recommended by the upstream author.
+**Status:** stable. Unofficial community app: it is neither supported nor recommended by the upstream author.
 Please report bugs in the package (wrapper, options, Home Assistant integration) in the repository
 [pol4rfuchs/ha-apps](https://github.com/pol4rfuchs/ha-apps/issues), and bugs in CortenDesk itself at
 [marcpope/cortendesk](https://github.com/marcpope/cortendesk/issues).

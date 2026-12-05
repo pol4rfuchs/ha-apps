@@ -10,7 +10,7 @@
 
 [NetBox](https://github.com/netbox-community/netbox) as a Home Assistant app – the open source IPAM and DCIM tool to document your network: IP addresses, prefixes, VLANs, racks, devices, cables. PostgreSQL and Valkey are built in, nothing else has to be set up.
 
-**Status:** wip
+**Status:** stable
 
 | Property | Value |
 |---|---|

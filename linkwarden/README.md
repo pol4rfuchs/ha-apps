@@ -10,7 +10,7 @@
 
 [Linkwarden](https://github.com/linkwarden/linkwarden) as a Home Assistant app – a self-hosted bookmark manager that keeps a copy of every page you save (PDF, screenshot, web page copy and readable view), so your articles stay available when the original disappears. PostgreSQL is built in, nothing else has to be set up. Unofficial community app, not endorsed or supported by the upstream project.
 
-**Status:** experimental
+**Status:** stable
 
 | Property | Value |
 |---|---|

@@ -8,7 +8,7 @@
 
 </div>
 
-Experimental, local-first UniFi OS monitoring and management app for Home Assistant.
+Local-first UniFi OS monitoring and management app for Home Assistant.
 
 ## Current scope
 

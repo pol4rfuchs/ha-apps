@@ -2,7 +2,7 @@
 
 This guide starts from zero and explains how to install, configure, connect, and troubleshoot the Home Assistant app.
 
-> **Current status:** Experimental. This version provides live UniFi inventory, device-health monitoring, persistent alerts, optional ntfy delivery, firewall capability detection, read-only firewall diagnostics and analysis, and local policy snapshots where Zone-Based Firewall is available. Firewall mutations remain safety-gated.
+> **Current status:** Stable. This version provides live UniFi inventory, device-health monitoring, persistent alerts, optional ntfy delivery, firewall capability detection, read-only firewall diagnostics and analysis, and local policy snapshots where Zone-Based Firewall is available. Firewall mutations remain safety-gated.
 
 ## 1. What you need
 
@@ -511,7 +511,7 @@ After diagnosis, return the log level to `INFO`.
 
 ### UI opens but values look incomplete
 
-This version is an experimental but functional monitoring milestone. Inventory, alerts, ntfy delivery, device-health transitions, and supported firewall read functions are live; destructive UniFi mutations are not enabled by default.
+This version is a stable monitoring milestone. Inventory, alerts, ntfy delivery, device-health transitions, and supported firewall read functions are live; destructive UniFi mutations are not enabled by default.
 
 ## 13. Security notes
 

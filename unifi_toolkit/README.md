@@ -8,7 +8,7 @@
 
 </div>
 
-Experimental Home Assistant app that packages the open-source
+Home Assistant app that packages the open-source
 [UniFi Toolkit](https://github.com/Crosstalk-Solutions/unifi-toolkit) by Crosstalk Solutions (MIT).
 
 ## Included tools

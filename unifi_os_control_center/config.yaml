@@ -8,7 +8,7 @@ image: "ghcr.io/pol4rfuchs/unifi_os_control_center"
 arch:
   - aarch64
   - amd64
-stage: experimental
+stage: stable
 startup: application
 boot: auto
 init: false

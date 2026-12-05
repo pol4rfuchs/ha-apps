@@ -7,7 +7,7 @@ version: "2.0.6"
 slug: matrix_server
 url: https://github.com/pol4rfuchs/ha-apps
 image: ghcr.io/pol4rfuchs/matrix_synapse
-stage: experimental
+stage: stable
 init: false
 map:
   - type: homeassistant_config

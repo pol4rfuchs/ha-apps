@@ -8,7 +8,7 @@ arch:
   - aarch64
   - amd64
 image: "ghcr.io/pol4rfuchs/linkwarden"
-stage: experimental
+stage: stable
 init: false
 ports:
   3200/tcp: 3200
