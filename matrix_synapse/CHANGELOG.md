@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.0.7](https://github.com/pol4rfuchs/ha-apps/compare/matrix_synapse-v2.0.6...matrix_synapse-v2.0.7) (2026-12-05)
+
+
+### Bug Fixes
+
+* **apps:** set stage to stable for seven HAOS-tested apps ([2673b73](https://github.com/pol4rfuchs/ha-apps/commit/2673b73c5f77f49070d9ad7510cd85f92ca09ebf))
+
 ## [2.0.6](https://github.com/pol4rfuchs/ha-apps/compare/matrix_synapse-v2.0.5...matrix_synapse-v2.0.6) (2026-11-29)
 
 
