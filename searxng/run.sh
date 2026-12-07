@@ -82,6 +82,17 @@ if [ -f "${SETTINGS_FILE}" ]; then
     log "Log level: ${LOG_LEVEL} (general.debug=${DEBUG_BOOL})"
 fi
 
+# ── Contact URL ───────────────────────────────────────────────────────────────
+# Wikipedia, Wikidata and OpenStreetMap only start with general.contact_url.
+# The option overrides settings.yml through SEARXNG_CONTACT_URL.
+CONTACT_URL=$(python3 -c "import json; print(json.load(open('/data/options.json')).get('contact_url') or '')" 2>/dev/null) || CONTACT_URL=""
+if [ -n "${CONTACT_URL}" ]; then
+    export SEARXNG_CONTACT_URL="${CONTACT_URL}"
+    log "Contact URL set: Wikipedia, Wikidata and OpenStreetMap are enabled."
+elif ! grep -Eq '^[[:space:]]*contact_url:[[:space:]]*["'"'"']?(mailto:|https?://)' "${SETTINGS_FILE}" 2>/dev/null; then
+    warn "No contact URL set: Wikipedia, Wikidata and OpenStreetMap stay off. Set the option 'contact_url' to enable them."
+fi
+
 # ── custom.sh hook (first start only) ───────────────────────────────────────
 CUSTOM_SH="/etc/searxng/custom.sh"
 if [ ! -f "${CUSTOM_SH}" ]; then
