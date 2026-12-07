@@ -57,8 +57,7 @@ profile navidrome_addon flags=(attach_disconnected,mediate_deleted) {
   /config/{,**}                         rwlk,
   /addon_configs/{,**}                  rwlk,
 
-  # GPU devices (mapped, not used for audio transcoding) and jukebox audio
-  /dev/dri/{,**}                        rw,
+  # Jukebox audio device
   /dev/snd/{,**}                        rw,
   # Jukebox: mpv probes PulseAudio (config, shared memory) before ALSA and
   # names its threads

@@ -17,9 +17,6 @@ ports:
 ports_description:
   4533/tcp: Web UI / Subsonic API
 devices:
-  - /dev/dri
-  - /dev/dri/card0
-  - /dev/dri/renderD128
   - /dev/snd
   - /dev/snd/controlC0
   - /dev/snd/pcmC0D0p
