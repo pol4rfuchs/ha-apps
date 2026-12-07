@@ -1100,7 +1100,7 @@ def api_config_validate_custom():
         })
 
     try:
-        with tempfile.NamedTemporaryFile(suffix=".conf", delete=False) as tmp:
+        with tempfile.NamedTemporaryFile(suffix=".conf", dir="/tmp", delete=False) as tmp:
             tmp_path = tmp.name
             shutil.copy2(CUSTOM_CONFIG_PATH, tmp_path)
 

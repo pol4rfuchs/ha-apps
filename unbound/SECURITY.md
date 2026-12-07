@@ -42,6 +42,9 @@ Unbound itself after the privilege drop is not possible.
 
 ## Capability Rule
 
+`CAP_KILL` is granted so that `run.sh` can stop the daemon, which runs as the
+`unbound` user.
+
 The AppArmor profile intentionally does **not** grant `CAP_CHOWN` or
 `CAP_DAC_OVERRIDE` to the container at runtime. This means:
 

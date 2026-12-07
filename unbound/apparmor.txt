@@ -9,6 +9,12 @@ profile unbound flags=(attach_disconnected,mediate_deleted) {
   capability setgid,
   capability setuid,
   capability sys_resource,
+  # run.sh and the web UI (root) stop the daemon, which runs as the unbound user.
+  capability kill,
+
+  # Signals between the app's own processes, and stop signals from the container runtime.
+  signal (send, receive) peer=*unbound,
+  signal (receive) peer=unconfined,
 
   # Network access
   network inet dgram,
@@ -84,6 +90,9 @@ profile unbound flags=(attach_disconnected,mediate_deleted) {
   /usr/sbin/unbound-anchor rix,
   /usr/sbin/unbound-checkconf rix,
   /usr/sbin/unbound-control rix,
+  # Creates the control channel keys on the first start.
+  /usr/sbin/unbound-control-setup rix,
+  /usr/bin/openssl rix,
   /etc/unbound/ r,
   /etc/unbound/** r,
   owner /etc/unbound/** rw,
@@ -134,6 +143,8 @@ profile unbound flags=(attach_disconnected,mediate_deleted) {
   /tmp/*.tmp rw,
   /tmp/*.log rw,
   /tmp/tmp.* rw,
+  # Temporary copy used by "Validate Custom Config".
+  /tmp/tmp*.conf rw,
 
   # Explicit denies for sensitive HA mounts
   deny /ssl/** rwklx,

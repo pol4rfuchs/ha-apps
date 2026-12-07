@@ -492,7 +492,8 @@ def generate_unbound_conf(config, include_overlays=True):
             try:
                 size = os.path.getsize(log_file)
                 if size > LOG_MAX_SIZE:
-                    shutil.move(log_file, log_file + ".old")
+                    # Truncate in place: a new file would lose the unbound group.
+                    shutil.copyfile(log_file, log_file + ".old")
                     open(log_file, "w").close()
             except OSError:
                 pass
