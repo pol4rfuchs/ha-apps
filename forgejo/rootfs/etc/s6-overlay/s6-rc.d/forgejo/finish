@@ -6,7 +6,8 @@
 # On a crash the container is stopped so the Supervisor can restart the app
 # (s6-overlay v3: write the exit code, then halt).
 # ==============================================================================
-readonly exit_code_container=$(</run/s6-linux-init-container-results/exitcode)
+exit_code_container=$(</run/s6-linux-init-container-results/exitcode)
+readonly exit_code_container
 readonly exit_code_service="${1}"
 readonly exit_code_signal="${2}"
 readonly service="forgejo"
