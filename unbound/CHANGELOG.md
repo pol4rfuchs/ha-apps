@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.26.2-ha8-pol4r1] - 2026-12-07
+
+- Security: AppArmor is switched on. The old profile did not let the app start; it now allows the control key setup (`unbound-control-setup`, `openssl`), `CAP_KILL` and signals between the app's processes.
+- Fix: a Home Assistant restore reset the query log to `root:root`, so Unbound stopped writing it.
+- Fix: a custom `unbound.conf` that includes the blocklist and local record files (such as a copy of the generated one) failed the check at start, and the app used the web UI settings instead.
+- Fix: "Validate Custom Config" works under AppArmor.
+
+## [1.26.2-ha7-pol4r1] - 2026-12-07
+
+- Feature: export and import all web UI settings as one JSON file (Advanced tab). Files in `/config` are not included.
+- Feature: per record ACME DNS-01 exception for local A and AAAA records.
+- Feature: blocklists accept wildcard lines (`*.domain`). New setting "Allow very large blocklists": 64 MiB per list and 3,000,000 domains instead of 10 MiB and 500,000. Millions of names need more than 1 GB of memory.
+- Change: the limit per list is 10 MiB (was 5 MiB) and there is a new limit of 500,000 blocked domains in total; a list that would exceed it is skipped.
+
+## [1.26.2-ha6-pol4r1] - 2026-12-07
+
+- Feature: new setting "Fallback to Recursion" (`forward-first`) in the Network tab, off by default. Together with forward servers and DNS-over-TLS it selects strict or hybrid forwarding.
+- Feature: button "Use Quad9 DoT" fills in both Quad9 addresses with TLS name and switches DNS-over-TLS on.
+- Fix: switching DNS-over-TLS on in the web UI failed certificate verification until the app was restarted.
+- Docs: the three resolving modes and the AdGuard Home setup; license notice for fenio/ha-addons added.
+
 ## [1.26.2-ha5-pol4r1] - 2026-11-13
 
 - Fix: `config.yaml` uses the current `app_config` map type instead of the legacy `addon_config`, so the Supervisor no longer logs a deprecation warning. The app config folder (`/config` in the container, `/addon_configs/<slug>_unbound/` on the host) is unchanged.
