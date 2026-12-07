@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/pol4rfuchs/ha-apps/compare/cortendesk-v0.2.7...cortendesk-v0.2.8) (2026-12-07)
+
+
+### Bug Fixes
+
+* **cortendesk:** update upstream to 1.24.0 (changelog: https://github.com/marcpope/cortendesk/releases/tag/v1.24.0) ([#1057](https://github.com/pol4rfuchs/ha-apps/issues/1057)) ([60a9feb](https://github.com/pol4rfuchs/ha-apps/commit/60a9feb8aae9de98b835b13f86885866c6a4855b))
+
 ## [0.2.7](https://github.com/pol4rfuchs/ha-apps/compare/cortendesk-v0.2.6...cortendesk-v0.2.7) (2026-12-05)
 
 
