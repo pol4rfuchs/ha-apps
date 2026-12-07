@@ -110,6 +110,11 @@ CONFIG_SCHEMA = {
         "type": "bool",
         "default": False,
     },
+    # Hybrid mode: resolve recursively (plain port 53) when no forward server answers.
+    "forward_first": {
+        "type": "bool",
+        "default": False,
+    },
     "verbosity": {
         "type": "int",
         "default": 1,
@@ -557,10 +562,10 @@ def generate_unbound_conf(config, include_overlays=True):
         # Stub zones are meant to answer with private addresses.
         for name, _addr in load_stub_zones():
             lines.append(f'    private-domain: "{name}"')
-    if config.get("forward_tls", False):
-        # Required for DoT: unbound does not auto-discover system CAs, so without
-        # a bundle every handshake fails with "self-signed certificate in chain".
-        lines.append('    tls-cert-bundle: "/etc/ssl/cert.pem"')
+    # Required for DoT: unbound does not auto-discover system CAs. Always set,
+    # because "unbound-control reload" does not load a bundle that was missing at
+    # start, so switching DoT on in the web UI failed until the app was restarted.
+    lines.append('    tls-cert-bundle: "/etc/ssl/cert.pem"')
     lines.append("")
     lines.append("    # Statistics")
     lines.append("    extended-statistics: yes")
@@ -630,6 +635,7 @@ def generate_unbound_conf(config, include_overlays=True):
         lines.append("forward-zone:")
         lines.append('    name: "."')
         lines.append(f"    forward-tls-upstream: {_bool_to_yesno(config.get('forward_tls', False))}")
+        lines.append(f"    forward-first: {_bool_to_yesno(config.get('forward_first', False))}")
         for server in forward_servers:
             lines.append(f"    forward-addr: {server}")
 

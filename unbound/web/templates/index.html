@@ -898,6 +898,7 @@
                         <input type="text" id="new-forward" placeholder="1.1.1.1@853#cloudflare-dns.com (empty = recursive)">
                         <button class="btn-primary btn-sm" id="add-forward-btn">Add</button>
                     </div>
+                    <button class="btn-primary btn-sm" id="quad9-dot-btn" style="margin-top:8px">Use Quad9 DoT</button>
                 </div>
             </div>
             <div class="setting-row">
@@ -906,6 +907,14 @@
                 </div>
                 <div class="setting-input">
                     <label class="toggle"><input type="checkbox" id="cfg-forward_tls"><span class="toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label">Fallback to Recursion
+                    <span class="tooltip-icon">?<span class="tooltip-text">Off (strict): if no forward server answers, queries fail. On (hybrid): Unbound then resolves them itself, unencrypted on port 53. Requires forward servers.</span></span>
+                </div>
+                <div class="setting-input">
+                    <label class="toggle"><input type="checkbox" id="cfg-forward_first"><span class="toggle-slider"></span></label>
                 </div>
             </div>
             <div class="setting-row">
@@ -1990,7 +1999,7 @@
         function renderSettings(config, schema) {
             // Boolean toggles
             var boolKeys = ["custom_config", "do_ip4", "do_ip6", "prefer_ip4",
-                            "forward_tls", "prefetch", "minimal_responses",
+                            "forward_tls", "forward_first", "prefetch", "minimal_responses",
                             "serve_expired", "aggressive_nsec",
                             "enable_dnssec", "qname_minimisation",
                             "hide_identity", "hide_version", "use_caps_for_id",
@@ -2064,7 +2073,7 @@
             var config = {};
             // Booleans
             ["custom_config", "do_ip4", "do_ip6", "prefer_ip4",
-             "forward_tls", "prefetch", "minimal_responses",
+             "forward_tls", "forward_first", "prefetch", "minimal_responses",
              "serve_expired", "aggressive_nsec",
              "enable_dnssec", "qname_minimisation",
              "hide_identity", "hide_version", "use_caps_for_id",
@@ -2228,6 +2237,12 @@
         _bind('refresh-query-log-btn',  function() { fetchQueryLog(); fetchTopDomains(); });
         _bind('add-acl-btn',            function() { addListItem('acl'); });
         _bind('add-forward-btn',        function() { addListItem('forward'); });
+        // Fills the form only; nothing changes until the settings are saved.
+        _bind('quad9-dot-btn',          function() {
+            settingsForward = ["9.9.9.9@853#dns.quad9.net", "149.112.112.112@853#dns.quad9.net"];
+            renderListItems("forward", settingsForward);
+            document.getElementById("cfg-forward_tls").checked = true;
+        });
         _bind('flush-domain-btn',       function() { flushDomain(); });
         _bind('flush-all-cache-btn',    function() { flushAllCache(); });
         _bind('validate-custom-config-btn', function() { validateCustomConfig(); });
