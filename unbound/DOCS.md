@@ -39,6 +39,25 @@ Unbound does not check the server certificate, and the web UI shows a note when 
 a setup. This app does not offer a DNS-over-TLS **server** for clients: put that in front of it,
 for example in AdGuard Home, and use `<ha-host>:5053` as its upstream.
 
+### Three modes (Network tab)
+
+The default is **recursive**. **Use Quad9 DoT** fills in both Quad9 addresses and switches
+DNS-over-TLS on; press save to apply.
+
+| Mode | Settings | If Quad9 is unreachable |
+|---|---|---|
+| Recursive | no forward servers | not affected; all queries go unencrypted to the authoritative servers |
+| Strict | Quad9, DNS-over-TLS on, Fallback to Recursion off | names that are not cached fail |
+| Hybrid | Quad9, DNS-over-TLS on, Fallback to Recursion on | Unbound resolves them itself, unencrypted on port 53 |
+
+DNSSEC validation stays local in all three modes. Hybrid also takes the fallback when Quad9
+answers `SERVFAIL`, and the fallback is not reported in the web UI.
+
+### Behind AdGuard Home
+
+Set `<ha-host>:5053` as the **only** upstream and leave AdGuard Home's fallback DNS servers
+empty (no Cloudflare or similar). Otherwise queries bypass Unbound and the mode chosen here.
+
 ## Hardening options (Security tab)
 
 | Option | Default | Effect |

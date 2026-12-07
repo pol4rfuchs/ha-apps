@@ -24,7 +24,7 @@
 |---|---|
 | **Upstream** | `nlnetlabs/unbound` |
 | **Unbound version** | `1.26.2` |
-| **App version** | `1.26.2-ha5-pol4r1` |
+| **App version** | `1.26.2-ha6-pol4r1` |
 | **Default port** | `5053` (mapped from container `53`) |
 | **Config** | Web UI (no YAML editing) |
 | **Arch** | `amd64`, `aarch64` |
@@ -48,7 +48,7 @@
 - **Query Log**: Recent queries viewer, top domains chart, filter by domain/client
 
 ### Server Settings (all hot-reloaded, no restart needed)
-- **Network**: Access control, forward servers (`IP[@port][#tls-name]`), DNS-over-TLS to the upstream, IPv4/IPv6, optional IPv6 listener
+- **Network**: Access control, forward servers (`IP[@port][#tls-name]`), DNS-over-TLS to the upstream (strict, or with fallback to recursion), IPv4/IPv6, optional IPv6 listener
 - **Performance**: Thread count, prefetch, fast server selection, EDNS buffer size, minimal responses
 - **Cache**: Message/RRset/negative cache sizing, min/max TTL, negative TTL, serve expired, aggressive NSEC
 - **Security & Privacy**: DNSSEC, QNAME minimisation, identity/version hiding, CAPS for ID (0x20), DNS rebinding protection, refuse `ANY`, per-zone and per-client rate limits, harden-large-queries / harden-short-bufsize, unwanted-reply threshold
