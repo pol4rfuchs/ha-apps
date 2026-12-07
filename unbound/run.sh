@@ -176,6 +176,9 @@ bashio::log.info "Configuration valid. Starting Unbound..."
 if [ ! -f /data/unbound_queries.log ]; then
     install -m 0660 -g unbound /dev/null /data/unbound_queries.log
 fi
+# A Home Assistant restore resets group and mode, and Unbound then cannot write the log.
+chgrp unbound /data/unbound_queries.log
+chmod 0660 /data/unbound_queries.log
 
 # Start web UI in background
 bashio::log.info "Starting web UI on port 2137..."
