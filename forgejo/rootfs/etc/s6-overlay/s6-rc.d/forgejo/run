@@ -87,8 +87,17 @@ if [ -n "${DOMAIN}" ] && [ "${DOMAIN}" != "null" ]; then
         bashio::log.info "SSL enabled for ${DOMAIN}"
         export FORGEJO__server__ROOT_URL="https://${DOMAIN}/"
         export FORGEJO__server__PROTOCOL="https"
-        export FORGEJO__server__CERT_FILE="/ssl/${CERTFILE}"
-        export FORGEJO__server__KEY_FILE="/ssl/${KEYFILE}"
+        # Forgejo runs as the git user and cannot read a key that is only readable
+        # by root (the usual mode in /ssl). Copy both files to a private folder
+        # owned by git at every start, so a renewed certificate is picked up too.
+        if [ ! -r "/ssl/${CERTFILE}" ] || [ ! -r "/ssl/${KEYFILE}" ]; then
+            bashio::exit.nok "ssl is on, but /ssl/${CERTFILE} or /ssl/${KEYFILE} does not exist."
+        fi
+        install -d -o git -g git -m 0700 /run/forgejo-ssl
+        install -o git -g git -m 0600 "/ssl/${CERTFILE}" /run/forgejo-ssl/cert.pem
+        install -o git -g git -m 0600 "/ssl/${KEYFILE}" /run/forgejo-ssl/key.pem
+        export FORGEJO__server__CERT_FILE="/run/forgejo-ssl/cert.pem"
+        export FORGEJO__server__KEY_FILE="/run/forgejo-ssl/key.pem"
         export ROOT_URL="https://${DOMAIN}/"
     else
         export FORGEJO__server__ROOT_URL="http://${DOMAIN}:3000/"

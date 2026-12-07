@@ -59,10 +59,11 @@ profile forgejo_addon flags=(attach_disconnected,mediate_deleted) {
   /tmp/{,**}                            rwlk,
   /var/tmp/{,**}                        rwlk,
 
-  # App data (addon_config mount): app.ini, repositories, SQLite, SSH host keys;
-  # git hooks in the repositories are executed
+  # App data (addon_config mount): app.ini, repositories, SQLite, SSH host keys.
+  # Git runs Forgejo's hooks from /config/data/home/hooks (core.hooksPath) and
+  # server-side hooks from the repositories
   /config/{,**}                         rwlk,
-  /config/repositories/**/hooks/**      rix,
+  /config/**/hooks/**                   rix,
   /data/{,**}                           r,
 
   # TLS certificates (read-only map)
