@@ -7,7 +7,7 @@ description: >-
   issues, pull requests, CI/CD actions, package registry, wiki, projects and
   more.
 url: https://github.com/pol4rfuchs/ha-apps
-apparmor: false
+apparmor: true
 arch:
   - amd64
   - aarch64

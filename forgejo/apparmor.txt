@@ -3,75 +3,76 @@
 profile forgejo_addon flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
-  # Network (HTTP, SSH, DNS)
-  network udp,
-  network tcp,
-  network dgram,
-  network stream,
-  network inet,
-  network inet6,
-  network netlink raw,
-  network unix dgram,
-  network unix stream,
-
-  # Capabilities for s6 and gosu
+  # Capabilities: s6-overlay and setup (chown/chmod of /config and /var/lib/gitea),
+  # gosu (drop to the git user)
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
   capability setgid,
   capability setuid,
-  capability dac_read_search,
-  capability sys_chroot,
 
-  # s6 overlay init system
-  /init                     ix,
-  /run/{s6,s6-rc*,service}/** ix,
-  /package/**               ix,
-  /command/**               ix,
-  /run/{,**}                rwk,
-  /dev/tty                  rw,
+  # Network: web UI, optional SSH server, outbound (mirrors, webhooks), Supervisor API
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network unix stream,
+  network unix dgram,
 
-  # s6-overlay baseline (minimum per build rules §8): without these three paths
-  # the container crashes on the first clean restart with
-  # "/bin/sh: can't open '/init': Permission denied", because s6-overlay runs
-  # these internal legacy-compat paths again itself during shutdown.
-  /etc/services.d/**        rwix,
-  /etc/cont-init.d/**       rwix,
-  /etc/cont-finish.d/**     rwix,
+  # Signals between s6, the services and Docker
+  signal (send,receive) peer=@{profile_name},
+  signal (receive) peer=unconfined,
+  signal (receive) peer=docker-default,
+  ptrace (read) peer=@{profile_name},
 
-  # Binaries
-  /bin/**                   ix,
-  /usr/bin/**               ix,
-  /usr/sbin/**              ix,
-  /usr/local/bin/**         ix,
-  /app/gitea/**             ix,
+  # s6-overlay baseline (catalog §8): without the legacy paths the container
+  # crash-loops on the first clean restart
+  /init                                 rix,
+  /bin/**                               rix,
+  /usr/bin/**                           rix,
+  /usr/sbin/**                          rix,
+  /usr/local/bin/**                     rix,
+  /usr/lib/**                           mr,
+  /usr/libexec/**                       rix,
+  /lib/**                               mr,
+  /package/**                           rix,
+  /command/**                           rix,
+  /etc/s6-overlay/**                    rix,
+  /run/{,**}                            rwkix,
+  /etc/services.d/{,**}                 rwix,
+  /etc/cont-init.d/{,**}                rwix,
+  /etc/cont-finish.d/{,**}              rwix,
+  /dev/tty                              rw,
+  /dev/null                             rw,
 
   # bashio
-  /usr/lib/bashio/**        ix,
+  /usr/lib/bashio/**                    rix,
 
-  # s6 scripts
-  /etc/s6/**                rix,
-  /etc/s6-overlay/**        rix,
-  /run/s6/**                rix,
+  # Forgejo binary, template and work directories
+  /app/gitea/gitea                      mrix,
+  /etc/templates/app.ini                r,
+  /var/lib/gitea/{,**}                  rwlk,
+  /tmp/{,**}                            rwlk,
+  /var/tmp/{,**}                        rwlk,
 
-  # System data
-  /var/run/**               mrwkl,
-  /tmp/**                   mrkwl,
+  # App data (addon_config mount): app.ini, repositories, SQLite, SSH host keys;
+  # git hooks in the repositories are executed
+  /config/{,**}                         rwlk,
+  /config/repositories/**/hooks/**      rix,
+  /data/{,**}                           r,
 
-  # Add-on data (addon_config mount)
-  /config/**                rw,
+  # TLS certificates (read-only map)
+  /ssl/{,**}                            r,
 
-  # SSL certificates (read-only)
-  /ssl/**                   r,
-
-  # Git user home
-  /var/lib/gitea/**         rw,
-
-  # Proc (for gosu / process information)
-  @{PROC}/**                r,
-  @{PROC}/*/fd/             rw,
-  @{PROC}/*/status          r,
-
-  # ptrace for Docker introspection
-  ptrace (trace,read) peer=docker-default,
-
-  # Signal from the Docker daemon
-  signal (receive) set=(kill,term) peer=/usr/bin/docker,
+  # System files
+  /etc/**                               r,
+  /usr/share/**                         r,
+  @{PROC}/**                            r,
+  @{PROC}/*/fd/                         r,
+  /sys/fs/cgroup/**                     r,
+  /sys/kernel/mm/transparent_hugepage/* r,
 }
