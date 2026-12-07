@@ -78,6 +78,9 @@ else
 fi
 
 # ── 4. Domain / ROOT_URL / SSL ────────────────────────────────────────────────
+# environment-to-ini keeps values in app.ini, so set the protocol on every start:
+# otherwise switching ssl off would leave PROTOCOL = https behind.
+export FORGEJO__server__PROTOCOL="http"
 if [ -n "${DOMAIN}" ] && [ "${DOMAIN}" != "null" ]; then
     # Explicit domain set → derive ROOT_URL from it
     export DOMAIN
