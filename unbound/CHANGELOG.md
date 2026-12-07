@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.26.2-ha9-pol4r1] - 2026-12-07
+
+- Feature: upstream status in the Overview and the Network tab: mode, forward servers answering, DoT on or off, and whether hybrid mode used the unencrypted fallback in the last 15 minutes. The app log warns when the fallback starts.
+- Change: "Allow very large blocklists" shows the measured memory use below the switch.
+
 ## [1.26.2-ha8-pol4r1] - 2026-12-07
 
 - Security: AppArmor is switched on. The old profile did not let the app start; it now allows the control key setup (`unbound-control-setup`, `openssl`), `CAP_KILL` and signals between the app's processes.
