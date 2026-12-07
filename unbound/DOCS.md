@@ -58,6 +58,24 @@ answers `SERVFAIL`, and the fallback is not reported in the web UI.
 Set `<ha-host>:5053` as the **only** upstream and leave AdGuard Home's fallback DNS servers
 empty (no Cloudflare or similar). Otherwise queries bypass Unbound and the mode chosen here.
 
+## Export and import (Advanced tab)
+
+One JSON file with the settings, blocklist URLs, whitelist, local records and stub zones. An
+import is checked completely first and replaces all of them; if Unbound rejects the result, the
+previous files are restored. Files you placed in `/config` are not included.
+
+## ACME DNS-01 (Local Records tab)
+
+A local A or AAAA record hides everything below its name, including `_acme-challenge.<name>`.
+Switch **ACME DNS-01** on for a record to let public DNS answer that one name, so a certificate
+can be issued for it. The record itself keeps answering with your local address.
+
+## Very large blocklists (Advanced tab)
+
+Default: 10 MiB per list and 500,000 blocked domains in total. With **Allow very large
+blocklists**: 64 MiB per list and 3,000,000 domains. Measured: 600,000 names about 340 MB, 2.6 million about 1.2 GB of
+memory, which is too much for small hosts. A list that would exceed the total is skipped.
+
 ## Hardening options (Security tab)
 
 | Option | Default | Effect |
