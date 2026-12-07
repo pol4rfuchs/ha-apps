@@ -24,7 +24,7 @@
 |---|---|
 | **Upstream** | `nlnetlabs/unbound` |
 | **Unbound version** | `1.26.2` |
-| **App version** | `1.26.2-ha6-pol4r1` |
+| **App version** | `1.26.2-ha7-pol4r1` |
 | **Default port** | `5053` (mapped from container `53`) |
 | **Config** | Web UI (no YAML editing) |
 | **Arch** | `amd64`, `aarch64` |
@@ -41,9 +41,10 @@
 - Dark mode
 
 ### DNS Management
-- **Blocklists**: Add/remove blocklist URLs, one-click refresh & apply, automatic daily refresh. Formats: hosts files, one domain per line, Adblock/AdGuard domain rules (`||domain^`). Blocked domains and their subdomains resolve to `0.0.0.0` / `::`; if a download fails, the last good copy stays in use
+- **Blocklists**: Add/remove blocklist URLs, one-click refresh & apply, automatic daily refresh. Formats: hosts files, one domain per line, wildcard lines (`*.domain`), Adblock/AdGuard domain rules (`||domain^`). Blocked domains and their subdomains resolve to `0.0.0.0` / `::`; if a download fails, the last good copy stays in use
 - **Whitelist**: Exclude domains from blocklists, including subdomains of a blocked domain
 - **Local DNS Records**: Custom hostname-to-IP mappings with instant apply
+- **Export & Import**: all web UI settings as one JSON file (Advanced tab)
 - **Cache Controls**: Flush individual domains or entire cache
 - **Query Log**: Recent queries viewer, top domains chart, filter by domain/client
 

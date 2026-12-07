@@ -791,6 +791,7 @@
                 </select>
                 <input type="text" id="new-record-value" placeholder="192.168.1.100" style="max-width:240px">
                 <input type="number" id="new-record-ttl" placeholder="TTL" value="300" min="30" max="86400" style="max-width:110px">
+                <label class="text-muted" title="A and AAAA records only: let public DNS answer _acme-challenge.&lt;hostname&gt;, so a certificate can be issued for this name."><input type="checkbox" id="new-record-acme"> ACME DNS-01</label>
                 <button class="btn-primary" id="add-local-record-btn">Add</button>
             </div>
             <table>
@@ -1184,6 +1185,27 @@
                     <button class="btn-primary btn-sm" style="margin-top:8px" id="validate-custom-config-btn">Validate Custom Config</button>
                     <div id="custom-config-validate-result" class="status-msg" style="margin-top:8px"></div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Export / Import -->
+        <div class="section">
+            <h2>Export &amp; Import</h2>
+            <p class="text-muted">Settings, blocklist URLs, whitelist, local records and stub zones as one JSON file. Your own files in <code>/config</code> are not included.</p>
+            <button class="btn-primary btn-sm" id="export-settings-btn">Export Settings</button>
+            <button class="btn-secondary btn-sm" id="import-settings-btn">Import Settings</button>
+            <input type="file" id="import-settings-file" accept="application/json,.json" style="display:none">
+            <div id="import-status" class="status-msg" style="margin-top:8px"></div>
+        </div>
+
+        <!-- Blocklist limits -->
+        <div class="section">
+            <h2>Blocklist Limits</h2>
+            <div class="setting-row">
+                <div class="setting-label">Allow very large blocklists
+                    <span class="tooltip-icon">?<span class="tooltip-text">Off: 10 MiB per list, 500,000 blocked domains. On: 64 MiB per list, 3,000,000 domains. Large lists need a lot of memory and make start and reload slow. Save, then Refresh &amp; Apply All on the Blocklists tab.</span></span>
+                </div>
+                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-allow_large_blocklists"><span class="toggle-slider"></span></label></div>
             </div>
         </div>
 
@@ -1708,7 +1730,10 @@
                         '<td>' + escapeHtml(type) + '</td>' +
                         '<td>' + escapeHtml(value) + '</td>' +
                         '<td>' + escapeHtml(ttl) + '</td>' +
-                        '<td><button class="btn-danger btn-sm" data-action="removeLocalRecord" data-index="' + i + '">Remove</button></td>' +
+                        '<td>' + (type === "A" || type === "AAAA"
+                            ? '<button class="btn-secondary btn-sm" data-action="toggleAcme" data-enabled="' + (rec.allow_acme_challenge ? "1" : "0") + '" data-index="' + i + '">ACME ' + (rec.allow_acme_challenge ? "on" : "off") + '</button> '
+                            : '') +
+                        '<button class="btn-danger btn-sm" data-action="removeLocalRecord" data-index="' + i + '">Remove</button></td>' +
                         '</tr>';
                 }).join("");
             } catch (e) {
@@ -1730,7 +1755,8 @@
                 var res = await fetch(apiUrl("/api/local-records"), {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify({hostname: hostname, type: type, value: value, ttl: ttl})
+                    body: JSON.stringify({hostname: hostname, type: type, value: value, ttl: ttl,
+                                          allow_acme_challenge: document.getElementById("new-record-acme").checked})
                 });
                 var data = await res.json();
                 if (res.ok) {
@@ -1743,6 +1769,59 @@
                 }
             } catch (e) {
                 showSectionStatus("local-records-status", "Failed: " + e.message, "error");
+            }
+        }
+
+        async function toggleAcme(idx, enabled) {
+            try {
+                var res = await fetch(apiUrl("/api/local-records/" + idx), {
+                    method: "PATCH",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({allow_acme_challenge: enabled})
+                });
+                var data = await res.json();
+                showReloadStatus("local-records-status", data, "ACME exception " + (enabled ? "on." : "off."));
+                fetchLocalRecords();
+            } catch (e) {
+                showSectionStatus("local-records-status", "Failed: " + e.message, "error");
+            }
+        }
+
+        async function exportSettings() {
+            try {
+                var res = await fetch(apiUrl("/api/settings/export"));
+                if (!res.ok) throw new Error("export failed");
+                var link = document.createElement("a");
+                link.href = URL.createObjectURL(await res.blob());
+                link.download = "unbound-settings.json";
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(function() { URL.revokeObjectURL(link.href); }, 1000);
+            } catch (e) {
+                showToast("Export failed: " + e.message, "error");
+            }
+        }
+
+        async function importSettings(input) {
+            var file = input.files[0];
+            input.value = "";
+            if (!file) return;
+            if (!confirm("Replace ALL settings, lists, records and stub zones with " + file.name + "?")) return;
+            showSectionStatus("import-status", "Importing...", "success");
+            try {
+                var res = await fetch(apiUrl("/api/settings/import"), {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: await file.text()
+                });
+                var data = await res.json();
+                showSectionStatus("import-status", data.message, data.ok ? "success" : "error");
+                if (data.ok) {
+                    fetchSettings(); fetchBlocklists(); fetchWhitelist(); fetchLocalRecords(); fetchStubZones();
+                }
+            } catch (e) {
+                showSectionStatus("import-status", "Import failed: " + e.message, "error");
             }
         }
 
@@ -1999,7 +2078,7 @@
         function renderSettings(config, schema) {
             // Boolean toggles
             var boolKeys = ["custom_config", "do_ip4", "do_ip6", "prefer_ip4",
-                            "forward_tls", "forward_first", "prefetch", "minimal_responses",
+                            "forward_tls", "forward_first", "allow_large_blocklists", "prefetch", "minimal_responses",
                             "serve_expired", "aggressive_nsec",
                             "enable_dnssec", "qname_minimisation",
                             "hide_identity", "hide_version", "use_caps_for_id",
@@ -2073,7 +2152,7 @@
             var config = {};
             // Booleans
             ["custom_config", "do_ip4", "do_ip6", "prefer_ip4",
-             "forward_tls", "forward_first", "prefetch", "minimal_responses",
+             "forward_tls", "forward_first", "allow_large_blocklists", "prefetch", "minimal_responses",
              "serve_expired", "aggressive_nsec",
              "enable_dnssec", "qname_minimisation",
              "hide_identity", "hide_version", "use_caps_for_id",
@@ -2220,6 +2299,9 @@
         _bind('refresh-blocklists-btn', function() { refreshBlocklists(); });
         _bind('add-whitelist-btn',      function() { addWhitelist(); });
         _bind('add-local-record-btn',   function() { addLocalRecord(); });
+        _bind('export-settings-btn',    function() { exportSettings(); });
+        _bind('import-settings-btn',    function() { document.getElementById('import-settings-file').click(); });
+        document.getElementById('import-settings-file').addEventListener('change', function() { importSettings(this); });
         var RECORD_PLACEHOLDERS = {
             A:     ["nas.home.arpa", "192.168.1.100"],
             AAAA:  ["nas.home.arpa", "fd00::100"],
@@ -2265,6 +2347,7 @@
                 case 'removeBlocklist':    removeBlocklist(idx);        break;
                 case 'removeWhitelist':    removeWhitelist(idx);        break;
                 case 'removeLocalRecord':  removeLocalRecord(idx);      break;
+                case 'toggleAcme':         toggleAcme(idx, el.dataset.enabled !== "1"); break;
                 case 'removeStubZone':     removeStubZone(idx);         break;
                 case 'removeListItem':     removeListItem(prefix, idx); break;
             }

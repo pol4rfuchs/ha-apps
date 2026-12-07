@@ -22,6 +22,8 @@ LOCAL_RECORDS_CONF = "/etc/unbound/local_records.conf"
 STUB_ZONES_FILE = "/data/stub_zones.json"
 QUERY_LOG_FILE = "/data/unbound_queries.log"
 LOG_MAX_SIZE = 50 * 1024 * 1024  # 50 MB
+# Checking and reloading a config with millions of blocked names takes far longer than 10 s.
+SLOW_COMMAND_TIMEOUT = 180
 
 # Optional overlay files: user-supplied snippets that augment the generated
 # config without forcing them into full custom-config mode. See README.
@@ -227,6 +229,11 @@ CONFIG_SCHEMA = {
         "type": "bool",
         "default": False,
         "restart_required": True,
+    },
+    # Expert setting: bigger blocklists need much more memory and reload time.
+    "allow_large_blocklists": {
+        "type": "bool",
+        "default": False,
     },
     # EDNS Client Subnet (ECS) — forward client subnet info to authoritative
     # servers so CDNs can pick a geographically appropriate edge.
@@ -669,7 +676,7 @@ def check_conf():
     try:
         result = subprocess.run(
             ["unbound-checkconf", UNBOUND_CONF],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=SLOW_COMMAND_TIMEOUT,
         )
         output = (result.stdout + result.stderr).strip()
         return result.returncode == 0, output
@@ -725,7 +732,7 @@ def _reload_unbound():
         try:
             result = subprocess.run(
                 ["unbound-control", "reload"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True, text=True, timeout=SLOW_COMMAND_TIMEOUT,
             )
             last_output = (result.stdout + result.stderr).strip()
             if result.returncode == 0:

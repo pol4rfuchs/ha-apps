@@ -90,11 +90,21 @@ DOMAIN_RE = re.compile(
     r"(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))*\.?$"
 )
 ALLOWED_LOCAL_RECORD_TYPES = {"A", "AAAA", "CNAME", "PTR"}
-BLOCKLIST_MAX_BYTES = 5 * 1024 * 1024
+# (bytes per list, blocked names per list and in total, download seconds)
+BLOCKLIST_LIMITS = (10 * 1024 * 1024, 500_000, 30)
+BLOCKLIST_LIMITS_LARGE = (64 * 1024 * 1024, 3_000_000, 180)
 # Blocked names get 0.0.0.0 / :: (like Pi-hole's default NULL mode). REFUSED
 # made some clients retry the next DNS server, bypassing the block.
 BLOCK_ACTION = "always_null"
-BLOCKLIST_TIMEOUT_SECONDS = 30
+SETTINGS_EXPORT_FORMAT = "ha-unbound-settings"
+SETTINGS_IMPORT_MAX_BYTES = 2 * 1024 * 1024
+_settings_lock = threading.Lock()
+
+
+def blocklist_limits():
+    """Return the active (max bytes, max domains, timeout) for blocklists."""
+    large = config_gen.load_config().get("allow_large_blocklists") is True
+    return BLOCKLIST_LIMITS_LARGE if large else BLOCKLIST_LIMITS
 
 
 def is_valid_domain(value):
@@ -122,6 +132,7 @@ def fetch_blocklist(url):
     ok, error = validate_blocklist_url(url)
     if not ok:
         return None, error
+    max_bytes, _max_domains, timeout = blocklist_limits()
     try:
         result = subprocess.run(
             [
@@ -133,16 +144,16 @@ def fetch_blocklist(url):
                 "--connect-timeout",
                 "10",
                 "--max-time",
-                str(BLOCKLIST_TIMEOUT_SECONDS),
+                str(timeout),
                 "--max-filesize",
-                str(BLOCKLIST_MAX_BYTES),
+                str(max_bytes),
                 "--max-redirs",
                 "3",
                 url,
             ],
             capture_output=True,
             text=True,
-            timeout=BLOCKLIST_TIMEOUT_SECONDS + 5,
+            timeout=timeout + 5,
         )
     except subprocess.TimeoutExpired:
         return None, "download timeout"
@@ -162,6 +173,9 @@ def parse_blocklist_line(line):
     cannot be expressed as a DNS block and are skipped.
     """
     line = line.strip()
+    if line.startswith("*."):
+        # Wildcard format: a blocked zone covers its subdomains anyway.
+        line = line[2:]
     if not line or line.startswith(("#", "!", "[")):
         return None
     if line.startswith("||"):
@@ -178,7 +192,7 @@ def parse_blocklist_line(line):
     parts = line.split()
     candidate = None
     if len(parts) == 1:
-        candidate = parts[0]
+        candidate = parts[0].removeprefix("*.")
     elif len(parts) >= 2 and parts[0] in ("0.0.0.0", "127.0.0.1", "::", "::1"):
         candidate = parts[1]
     if not candidate:
@@ -218,9 +232,16 @@ def normalize_local_record(record):
     if ttl < 30 or ttl > 86400:
         raise ValueError("ttl must be between 30 and 86400")
 
+    acme = record.get("allow_acme_challenge", False)
+    if not isinstance(acme, bool):
+        raise ValueError("allow_acme_challenge must be true or false")
+
     normalized = {"hostname": hostname, "type": rtype, "value": value, "ttl": ttl}
     if rtype == "A":
         normalized["ip"] = value
+    # Only A/AAAA records create a static zone that hides _acme-challenge.<hostname>.
+    if acme and rtype in {"A", "AAAA"}:
+        normalized["allow_acme_challenge"] = True
     return normalized
 
 
@@ -313,6 +334,7 @@ def write_local_records_conf(records):
         f.write("# Generated local records\n")
         f.write("# Do not edit manually\n\n")
         f.write("server:\n")
+        acme_zones = set()
         for raw in records:
             try:
                 rec = normalize_local_record(raw)
@@ -322,6 +344,8 @@ def write_local_records_conf(records):
             rtype = rec["type"]
             value = rec["value"]
             ttl = rec["ttl"]
+            if rec.get("allow_acme_challenge"):
+                acme_zones.add(f"_acme-challenge.{hostname}")
             if rtype in {"A", "AAAA"}:
                 f.write(f'    local-zone: "{hostname}." static\n')
                 f.write(f'    local-data: "{hostname}. {ttl} IN {rtype} {value}"\n')
@@ -330,6 +354,9 @@ def write_local_records_conf(records):
                 f.write(f'    local-data: "{hostname}. {ttl} IN CNAME {value}."\n')
             elif rtype == "PTR":
                 f.write(f'    local-data-ptr: "{hostname} {value}."\n')
+        # A more specific transparent zone lets public DNS answer the certificate challenge.
+        for zone in sorted(acme_zones):
+            f.write(f'    local-zone: "{zone}." transparent\n')
 
 
 def parse_query_log(text):
@@ -379,7 +406,8 @@ def run_unbound_control(cmd, retries=0):
         try:
             result = subprocess.run(
                 ["unbound-control"] + cmd,
-                capture_output=True, text=True, timeout=5
+                capture_output=True, text=True,
+                timeout=config_gen.SLOW_COMMAND_TIMEOUT if cmd[0] == "reload" else 5
             )
             if result.returncode == 0:
                 return result.stdout, True
@@ -400,7 +428,7 @@ def validate_unbound_config(path=UNBOUND_CONF):
             ["unbound-checkconf", path],
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=config_gen.SLOW_COMMAND_TIMEOUT,
         )
     except (subprocess.TimeoutExpired, FileNotFoundError) as e:
         return False, config_gen.subprocess_error("unbound-checkconf", e)
@@ -662,6 +690,7 @@ def write_blocklist_conf():
 
     all_domains = set()
     errors = []
+    max_domains = blocklist_limits()[1]
 
     for url in blocklists:
         url_domains = set()
@@ -689,6 +718,13 @@ def write_blocklist_conf():
             if domain:
                 url_domains.add(domain)
 
+        added = len(url_domains - all_domains)
+        if len(all_domains) + added > max_domains:
+            error = (f"skipped: more than {max_domains} blocked domains in total "
+                     "(see Allow very large blocklists)")
+            errors.append({"url": url, "error": error})
+            status[url] = {"domains": 0, "last_refresh": time.time(), "error": error}
+            continue
         all_domains |= url_domains
         status[url] = {
             "domains": len(url_domains),
@@ -820,6 +856,27 @@ def api_local_records_add():
     reload_payload, status_code = apply_reload_pipeline("add_local_record", retries=1)
     payload = {"status": "added", "record": record}
     return jsonify(merge_reload_result(payload, reload_payload)), 201 if reload_payload["ok"] else status_code
+
+
+@app.route("/api/local-records/<int:idx>", methods=["PATCH"])
+def api_local_records_update(idx):
+    """Switch the ACME DNS-01 exception of a local record on or off."""
+    data = request.get_json() or {}
+    enabled = data.get("allow_acme_challenge")
+    records = load_local_records()
+    if idx < 0 or idx >= len(records):
+        return jsonify({"error": "Invalid index"}), 404
+    try:
+        if not isinstance(enabled, bool):
+            raise ValueError("allow_acme_challenge must be true or false")
+        records[idx] = normalize_local_record(dict(records[idx], allow_acme_challenge=enabled))
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return jsonify({"error": "Invalid local record data"}), 400
+
+    save_local_records(records)
+    write_local_records_conf(records)
+    reload_payload, status_code = apply_reload_pipeline("update_local_record", retries=1)
+    return jsonify(merge_reload_result({"status": "updated"}, reload_payload)), status_code
 
 
 @app.route("/api/local-records/<int:idx>", methods=["DELETE"])
@@ -1063,6 +1120,135 @@ def api_config_validate_custom():
         return jsonify({"ok": False, "message": "Failed to validate custom config"})
 
 
+# --- Settings export / import ---
+# Covers what the web UI manages. The user's own files in /config are not exported or
+# written here; they are part of a Home Assistant backup.
+
+def export_settings():
+    return {
+        "format": SETTINGS_EXPORT_FORMAT,
+        "version": 1,
+        "config": config_gen.load_config(),
+        "blocklists": load_blocklists(),
+        "whitelist": load_whitelist(),
+        "local_records": load_local_records(),
+        "stub_zones": load_stub_zones(),
+    }
+
+
+def check_settings_import(data):
+    """Return (normalized settings, None) or (None, error). Writes nothing."""
+    if (not isinstance(data, dict) or data.get("format") != SETTINGS_EXPORT_FORMAT
+            or data.get("version") != 1):
+        return None, "not an Unbound settings export"
+    if not isinstance(data.get("config"), dict):
+        return None, "config is missing"
+    for key in ("blocklists", "whitelist", "local_records", "stub_zones"):
+        if not isinstance(data.get(key), list):
+            return None, f"{key} is missing"
+
+    config = config_gen._defaults()
+    config.update({k: v for k, v in data["config"].items() if k in config_gen.CONFIG_SCHEMA})
+    errors = config_gen.validate_config(config)
+    if errors:
+        return None, "; ".join(errors)
+
+    if not all(isinstance(u, str) and validate_blocklist_url(u)[0] for u in data["blocklists"]):
+        return None, "invalid blocklist URL"
+    if not all(is_valid_domain(d) for d in data["whitelist"]):
+        return None, "invalid whitelist domain"
+    records, skipped = split_local_records(data["local_records"])
+    if skipped:
+        return None, "invalid local record"
+    zones = []
+    for zone in data["stub_zones"]:
+        if not isinstance(zone, dict):
+            return None, "invalid stub zone"
+        name, addr, error = config_gen.check_stub_zone(zone.get("name", ""), zone.get("addr", ""))
+        if error:
+            return None, f"invalid stub zone: {error}"
+        zones.append({"name": name, "addr": addr})
+
+    return {
+        "config": config,
+        "blocklists": data["blocklists"],
+        "whitelist": [d.strip().lower().rstrip(".") for d in data["whitelist"]],
+        "local_records": records,
+        "stub_zones": zones,
+    }, None
+
+
+def _snapshot(paths):
+    snapshot = {}
+    for path in paths:
+        try:
+            with open(path, "rb") as f:
+                snapshot[path] = f.read()
+        except FileNotFoundError:
+            snapshot[path] = None
+    return snapshot
+
+
+def _restore(snapshot):
+    for path, content in snapshot.items():
+        if content is None:
+            if os.path.exists(path):
+                os.unlink(path)
+        else:
+            with open(path, "wb") as f:
+                f.write(content)
+
+
+def import_settings(settings):
+    """Write and apply checked settings; put the previous files back on failure."""
+    snapshot = _snapshot([
+        config_gen.CONFIG_FILE, BLOCKLISTS_FILE, BLOCKLIST_STATUS_FILE, WHITELIST_FILE,
+        LOCAL_RECORDS_FILE, STUB_ZONES_FILE, BLOCKLIST_CONF, LOCAL_RECORDS_CONF, UNBOUND_CONF,
+    ])
+    try:
+        save_blocklists(settings["blocklists"])
+        save_whitelist(settings["whitelist"])
+        save_local_records(settings["local_records"])
+        save_stub_zones(settings["stub_zones"])
+        write_local_records_conf(settings["local_records"])
+        # The list limits depend on the imported setting, so store it before downloading.
+        config_gen.save_config(settings["config"])
+        _count, errors = write_blocklist_conf()
+        # apply_config() compares with the stored values to detect "restart required".
+        if snapshot[config_gen.CONFIG_FILE] is not None:
+            _restore({config_gen.CONFIG_FILE: snapshot[config_gen.CONFIG_FILE]})
+        result = config_gen.apply_config(settings["config"])
+        if result["ok"] and (result.get("reload_ok") or result.get("restart_required")):
+            if errors:
+                result["message"] += f" {len(errors)} blocklist(s) could not be loaded."
+            return result
+    except Exception:
+        _logger.exception("Settings import failed")
+        result = {"message": "Settings import failed"}
+
+    _restore(snapshot)
+    apply_reload_pipeline("restore_after_import", retries=1)
+    return {"ok": False, "message": "Import rejected, previous settings restored. " + result["message"]}
+
+
+@app.route("/api/settings/export")
+def api_settings_export():
+    response = jsonify(export_settings())
+    response.headers["Content-Disposition"] = 'attachment; filename="unbound-settings.json"'
+    return response
+
+
+@app.route("/api/settings/import", methods=["POST"])
+def api_settings_import():
+    # get_json() only accepts application/json, which a cross-site form cannot send.
+    settings, error = check_settings_import(request.get_json(silent=True))
+    if error:
+        return jsonify({"ok": False, "message": f"Import rejected: {error}"}), 400
+    with _settings_lock:
+        result = import_settings(settings)
+    return jsonify(result), 200 if result["ok"] else 400
+
+
 # --- Query log size cap ---
 
 QUERY_LOG_CHECK_INTERVAL = 10 * 60  # seconds
@@ -1154,4 +1340,4 @@ if __name__ == "__main__":
     threading.Thread(target=_query_log_rotation_loop, daemon=True).start()
 
     port = int(os.environ.get("INGRESS_PORT", 2137))
-    serve(app, host="0.0.0.0", port=port)
+    serve(app, host="0.0.0.0", port=port, max_request_body_size=SETTINGS_IMPORT_MAX_BYTES)
