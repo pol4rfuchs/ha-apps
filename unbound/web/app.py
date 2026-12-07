@@ -1120,6 +1120,89 @@ def api_config_validate_custom():
         return jsonify({"ok": False, "message": "Failed to validate custom config"})
 
 
+# --- Upstream (DoT) status ---
+# Unbound's infra cache keeps every server it talked to for about 15 minutes, with
+# round-trip time and timeout counters. With forwarding, any other server in it means
+# Unbound resolved recursively, which in hybrid mode is the unencrypted fallback.
+
+_INFRA_RE = re.compile(r"^(\S+)\s+\S+\s+ttl\s+\d+.*?\brtt\s+(\d+)\s+rto\s+(\d+)\s+tA\s+(\d+)\s+tAAAA\s+(\d+)\s+tother\s+(\d+)")
+# Unbound backs off a server after timeouts; above this it is treated as not answering.
+_RTO_DOWN_MS = 12000
+
+
+def parse_infra(text, forward_servers):
+    """Return (per forward server status, number of other servers contacted)."""
+    wanted = {}
+    for server in forward_servers:
+        addr = str(server).split("#", 1)[0]
+        wanted[addr if "@" in addr else addr + "@53"] = server
+    seen, others = {}, set()
+    for line in text.splitlines():
+        m = _INFRA_RE.match(line.strip())
+        if not m:
+            continue
+        host = m.group(1) if "@" in m.group(1) else m.group(1) + "@53"
+        if host in wanted:
+            timeouts = sum(int(m.group(i)) for i in (4, 5, 6))
+            rto = int(m.group(3))
+            seen[host] = {"rtt_ms": int(m.group(2)), "timeouts": timeouts,
+                          "ok": rto < _RTO_DOWN_MS and timeouts == 0}
+        else:
+            others.add(host)
+    servers = [dict({"server": wanted[h]}, **seen.get(h, {"ok": None}))
+               for h in wanted]
+    return servers, len(others)
+
+
+def upstream_status():
+    config = config_gen.load_config()
+    forwards = config.get("forward_servers") or []
+    if config.get("custom_config"):
+        return {"mode": "custom"}
+    if not forwards:
+        return {"mode": "recursive"}
+    mode = "hybrid" if config.get("forward_first") else "strict"
+    raw, ok = run_unbound_control(["dump_infra"])
+    if not ok:
+        return {"mode": mode, "error": "infra cache not readable"}
+    servers, others = parse_infra(raw, forwards)
+    return {
+        "mode": mode,
+        "tls": bool(config.get("forward_tls")),
+        "servers": servers,
+        # Only meaningful in hybrid mode; strict mode never resolves recursively.
+        "fallback_recent": mode == "hybrid" and others > 0,
+        "fallback_servers": others,
+    }
+
+
+@app.route("/api/upstream-status")
+def api_upstream_status():
+    return jsonify(upstream_status())
+
+
+UPSTREAM_CHECK_INTERVAL = 60
+
+
+def _upstream_watch_loop():
+    """Log when hybrid mode starts and stops using the unencrypted fallback."""
+    was = False
+    while True:
+        time.sleep(UPSTREAM_CHECK_INTERVAL)
+        try:
+            status = upstream_status()
+        except Exception:
+            _logger.exception("Upstream status check failed")
+            continue
+        now = bool(status.get("fallback_recent"))
+        if now and not was:
+            _logger.warning("Forward servers not answering: hybrid mode is resolving "
+                            "recursively, unencrypted on port 53")
+        elif was and not now:
+            _logger.info("Hybrid mode: no recursive fallback in the last 15 minutes")
+        was = now
+
+
 # --- Settings export / import ---
 # Covers what the web UI manages. The user's own files in /config are not exported or
 # written here; they are part of a Home Assistant backup.
@@ -1338,6 +1421,7 @@ if __name__ == "__main__":
     t = threading.Thread(target=_blocklist_auto_refresh, daemon=True)
     t.start()
     threading.Thread(target=_query_log_rotation_loop, daemon=True).start()
+    threading.Thread(target=_upstream_watch_loop, daemon=True).start()
 
     port = int(os.environ.get("INGRESS_PORT", 2137))
     serve(app, host="0.0.0.0", port=port, max_request_body_size=SETTINGS_IMPORT_MAX_BYTES)

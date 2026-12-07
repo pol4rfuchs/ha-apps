@@ -51,7 +51,11 @@ DNS-over-TLS on; press save to apply.
 | Hybrid | Quad9, DNS-over-TLS on, Fallback to Recursion on | Unbound resolves them itself, unencrypted on port 53 |
 
 DNSSEC validation stays local in all three modes. Hybrid also takes the fallback when Quad9
-answers `SERVFAIL`, and the fallback is not reported in the web UI.
+answers `SERVFAIL`.
+
+The Overview (Upstream) and the Network tab show the mode, how many forward servers answer, and
+whether hybrid mode used the unencrypted fallback in the last 15 minutes. The app log also gets
+a warning when the fallback starts.
 
 ### Behind AdGuard Home
 

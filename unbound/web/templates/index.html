@@ -685,6 +685,11 @@
             </div>
             <span class="info-sep">&middot;</span>
             <div class="info-item">
+                <span class="info-label">Upstream</span>
+                <span class="info-value" id="upstream-mode">--</span>
+            </div>
+            <span class="info-sep">&middot;</span>
+            <div class="info-item">
                 <span class="info-label">Unwanted</span>
                 <span class="info-value"><span id="unwanted-queries">0</span>q / <span id="unwanted-replies">0</span>r</span>
             </div>
@@ -877,6 +882,7 @@
     <div class="tab-content" id="tab-network">
         <div class="section">
             <h2>Network &amp; Forwarding</h2>
+            <div id="upstream-status" class="status-msg" style="display:none"></div>
             <div class="setting-row">
                 <div class="setting-label">Access Control Networks
                     <span class="tooltip-icon">?<span class="tooltip-text">IP ranges allowed to query this DNS server, in CIDR notation (e.g. 192.168.0.0/16).</span></span>
@@ -1205,7 +1211,8 @@
                 <div class="setting-label">Allow very large blocklists
                     <span class="tooltip-icon">?<span class="tooltip-text">Off: 10 MiB per list, 500,000 blocked domains. On: 64 MiB per list, 3,000,000 domains. Large lists need a lot of memory and make start and reload slow. Save, then Refresh &amp; Apply All on the Blocklists tab.</span></span>
                 </div>
-                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-allow_large_blocklists"><span class="toggle-slider"></span></label></div>
+                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-allow_large_blocklists"><span class="toggle-slider"></span></label>
+                    <p class="text-muted" style="margin-top:6px">Needs a lot of memory: about 340 MB for 600,000 domains and 1.2 GB for 2.6 million (measured). On a Raspberry Pi leave it off unless you have checked the free memory.</p></div>
             </div>
         </div>
 
@@ -1475,7 +1482,43 @@
                 '<div class="donut-legend">' + legend + '</div></div>';
         }
 
+        async function fetchUpstreamStatus() {
+            try {
+                var res = await fetch(apiUrl("/api/upstream-status"));
+                if (!res.ok) throw new Error("status " + res.status);
+                var s = await res.json();
+                var mode = {recursive: "Recursive", strict: "DoT strict", hybrid: "DoT hybrid", custom: "Custom config"}[s.mode] || s.mode;
+                var text = "", level = "success";
+                if (s.error) {
+                    text = mode + ": " + s.error; level = "error";
+                } else if (s.servers) {
+                    var answering = s.servers.filter(function(x) { return x.ok === true; }).length;
+                    var down = s.servers.filter(function(x) { return x.ok === false; }).length;
+                    var enc = s.tls ? "encrypted (DoT)" : "NOT encrypted (DNS-over-TLS is off)";
+                    text = mode + ": " + answering + " of " + s.servers.length + " forward servers answering, " + enc + ".";
+                    if (!s.tls) level = "error";
+                    if (down) { text += " " + down + " not answering."; level = "error"; }
+                    if (answering === 0 && !down) text += " No queries forwarded in the last 15 minutes.";
+                    if (s.fallback_recent) {
+                        text += " Fallback used: queries were resolved recursively, unencrypted on port 53, in the last 15 minutes.";
+                        level = "error";
+                    }
+                    mode += s.fallback_recent ? " (fallback!)" : (down ? " (problem)" : "");
+                } else {
+                    text = mode + ": queries go unencrypted to the authoritative servers.";
+                }
+                document.getElementById("upstream-mode").textContent = mode;
+                var el = document.getElementById("upstream-status");
+                el.textContent = text;
+                el.className = "status-msg " + level;
+                el.style.display = "block";
+            } catch (e) {
+                document.getElementById("upstream-mode").textContent = "?";
+            }
+        }
+
         async function fetchStats() {
+            fetchUpstreamStatus();
             try {
                 var res = await fetch(apiUrl("/api/stats"));
                 if (!res.ok) throw new Error("Stats fetch failed");
