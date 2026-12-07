@@ -113,6 +113,12 @@ done
 # Seed config.json from options.json on first run
 python3 /web/config_gen.py --seed-if-needed
 
+# Prepare the include targets before any config check. A custom unbound.conf may include
+# them too (a copy of the generated one does), and a new container does not have them yet.
+init_blocklists
+apply_blocklists
+init_local_records
+
 # Check custom_config from config.json
 CUSTOM_CONFIG_WARNING="/data/custom_config_warning.txt"
 USE_CUSTOM=false
@@ -146,11 +152,6 @@ else
 fi
 
 if [ "${USE_CUSTOM}" = "false" ]; then
-    # Generated config mode: prepare include targets before --generate so the
-    # built-in validate-with-overlay-fallback step in config_gen.py sees them.
-    init_blocklists
-    apply_blocklists
-    init_local_records
     [ -f /data/stub_zones.json ] || echo '[]' > /data/stub_zones.json
 
     bashio::log.info "Generating and validating Unbound configuration..."
