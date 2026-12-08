@@ -12,7 +12,7 @@ init: false
 ingress: true
 ingress_port: 8080
 panel_icon: mdi:magnify
-apparmor: false
+apparmor: true
 ports:
   8080/tcp: 8080
 ports_description:
@@ -25,7 +25,9 @@ options:
   set_base_url_for_ingress: true
   log_level: info
   enable_tor: false
+  contact_url: ""
 schema:
   set_base_url_for_ingress: bool
   log_level: list(debug|info|warning|error)
   enable_tor: bool
+  contact_url: str?

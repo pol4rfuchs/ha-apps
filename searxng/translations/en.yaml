@@ -6,6 +6,12 @@ configuration:
   log_level:
     name: Log Level
     description: "SearXNG itself only exposes an on/off debug switch. Selecting 'debug' enables verbose logging (general.debug: true); info/warning/error all result in standard (non-debug) logging, since SearXNG doesn't distinguish further below debug."
+  contact_url:
+    name: Contact URL
+    description: >-
+      Contact address SearXNG sends to Wikipedia, Wikidata and OpenStreetMap with every request (for
+      example 'mailto:you@example.com' or a URL). These three engines refuse to start without it. Leave
+      empty to keep them off.
   enable_tor:
     name: Enable Tor (onion search engines)
     description: "Starts a Tor client inside the app and switches on the ahmia and torch engines, which search .onion sites. Their traffic goes through Tor, all other engines keep their direct connection. The start waits up to 2 minutes for Tor to connect; if that fails, SearXNG starts without Tor."
