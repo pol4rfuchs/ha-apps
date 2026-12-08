@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.16](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.15...navidrome-v2.1.16) (2026-12-08)
+
+
+### Bug Fixes
+
+* **navidrome:** enable AppArmor and fix stale option texts ([#1073](https://github.com/pol4rfuchs/ha-apps/issues/1073)) ([3bf944d](https://github.com/pol4rfuchs/ha-apps/commit/3bf944d12dc07c4371cc6d8bfef01bd209feb24b))
+
 ## [2.1.15](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.14...navidrome-v2.1.15) (2026-12-03)
 
 
