@@ -12,7 +12,7 @@
 [![Forgejo Version](https://img.shields.io/badge/Forgejo-17.0.2-609926?style=for-the-badge&logo=forgejo&logoColor=white)](https://codeberg.org/forgejo/forgejo)
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/addons/)
 
-**Forgejo v16** – The free, self-hosted Git platform directly in Home Assistant.
+**Forgejo** – The free, self-hosted Git platform directly in Home Assistant.
 
 </div>
 
@@ -49,7 +49,7 @@
 | `certfile` | `fullchain.pem` | SSL certificate from `/ssl/` |
 | `keyfile` | `privkey.pem` | SSL key from `/ssl/` |
 | `ssh_enabled` | `false` | SSH Git access |
-| `ssh_port` | `22` | SSH port |
+| `ssh_port` | `22` | SSH port shown in clone URLs (the host port mapped to 22/tcp) |
 | `log_level` | `Info` | Log verbosity |
 
 ## Data persistence
@@ -117,3 +117,5 @@ Apache-2.0 (app wrapper)  /  GPL-3.0-or-later (Forgejo)
 The app wrapper (metadata, Dockerfile, scripts and documentation in this directory) is licensed under the Apache License 2.0, see [`../LICENSE`](../LICENSE).
 
 Forgejo itself is licensed under the [GPL version 3.0 or any later version](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/LICENSE); versions before 9.0 were MIT.
+
+The store icon (`icon.png`) is the Forgejo logo by Caesar Schinas, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), redrawn as PNG.

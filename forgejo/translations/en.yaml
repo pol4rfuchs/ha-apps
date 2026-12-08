@@ -15,7 +15,6 @@ configuration:
     description: >-
       Enables HTTPS for direct access. Requires 'domain' and valid
       certificate files in the HA SSL directory (/ssl/).
-      Not needed for Ingress — HA handles SSL itself.
 
   certfile:
     name: "SSL Certificate"
@@ -33,7 +32,7 @@ configuration:
 
   ssh_port:
     name: "SSH Port"
-    description: "External SSH port for Git operations (default: 22)."
+    description: "SSH port shown in clone URLs: the host port you mapped to 22/tcp (default: 22)."
 
   log_level:
     name: "Log Level"
@@ -42,5 +41,5 @@ configuration:
       'Debug' or 'Trace' for troubleshooting (very verbose).
 
 network:
-  3000/tcp: "Web UI Port - Direct HTTP access. Prefer Ingress — this port is optional."
+  3000/tcp: "Web UI port - direct HTTP access (the app has no Ingress)."
   22/tcp: "SSH Git Port - Only needed if 'Enable SSH Git Access' is on."

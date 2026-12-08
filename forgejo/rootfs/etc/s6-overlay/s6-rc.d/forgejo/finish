@@ -3,15 +3,27 @@
 # ==============================================================================
 # Forgejo – s6 Finish Script
 # Called when the run process ends (crash or normal exit).
-# Prints the exit code and signal, shuts s6 down.
+# On a crash the container is stopped so the Supervisor can restart the app
+# (s6-overlay v3: write the exit code, then halt).
 # ==============================================================================
+exit_code_container=$(</run/s6-linux-init-container-results/exitcode)
+readonly exit_code_container
 readonly exit_code_service="${1}"
 readonly exit_code_signal="${2}"
 readonly service="forgejo"
 
-bashio::log.warning \
+bashio::log.info \
     "Service ${service} exited with code ${exit_code_service}" \
-    "(Signal ${exit_code_signal})"
+    "(by signal ${exit_code_signal})"
 
-# Shut down s6 supervision → container ends → HA Supervisor restarts it
-s6-svscanctl -t /run/s6/services
+if [[ "${exit_code_service}" -eq 256 ]]; then
+    if [[ "${exit_code_container}" -eq 0 ]]; then
+        echo $((128 + exit_code_signal)) > /run/s6-linux-init-container-results/exitcode
+    fi
+    [[ "${exit_code_signal}" -eq 15 ]] && exec /run/s6/basedir/bin/halt
+elif [[ "${exit_code_service}" -ne 0 ]]; then
+    if [[ "${exit_code_container}" -eq 0 ]]; then
+        echo "${exit_code_service}" > /run/s6-linux-init-container-results/exitcode
+    fi
+    exec /run/s6/basedir/bin/halt
+fi
