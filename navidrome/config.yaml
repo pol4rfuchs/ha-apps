@@ -1,11 +1,11 @@
 ---
 name: Navidrome
-version: "2.1.15"
+version: "2.1.16"
 slug: navidrome
 description: Modern Music Server and Streamer compatible with Subsonic/Airsonic
 url: https://github.com/pol4rfuchs/ha-apps
 image: ghcr.io/pol4rfuchs/navidrome
-apparmor: false
+apparmor: true
 arch:
   - aarch64
   - amd64
@@ -17,9 +17,6 @@ ports:
 ports_description:
   4533/tcp: Web UI / Subsonic API
 devices:
-  - /dev/dri
-  - /dev/dri/card0
-  - /dev/dri/renderD128
   - /dev/snd
   - /dev/snd/controlC0
   - /dev/snd/pcmC0D0p

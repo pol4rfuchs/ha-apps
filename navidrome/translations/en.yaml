@@ -15,7 +15,7 @@ configuration:
     name: Data folder
     description: >-
       Location for the database and cache.
-      Default: /config/addons_config/navidrome
+      Default: /data (kept in Home Assistant backups)
   log_level:
     name: Log level
     description: "Log verbosity of Navidrome and the app: trace, debug, info, warning, error."
@@ -104,7 +104,7 @@ configuration:
     name: Enable Jukebox
     description: >-
       Play audio directly on the server hardware (e.g. speakers attached to
-      a Raspberry Pi). Requires an ALSA device and privileged mode.
+      a Raspberry Pi). Requires an ALSA device (/dev/snd).
   ND_DEFAULTPLAYLISTPUBLICVISIBILITY:
     name: Playlists Public by Default
     description: Set newly imported playlists to public by default.

@@ -12,8 +12,9 @@
 # ==============================================================================
 set -e
 
+FORGEJO_VERSION="$(/app/gitea/gitea --version 2>/dev/null | sed -n 's/.*(release name \([^)]*\)).*/\1/p')" || true
 bashio::log.info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-bashio::log.info " Forgejo v16 – Home Assistant add-on"
+bashio::log.info " Forgejo ${FORGEJO_VERSION:-unknown version} – Home Assistant app"
 bashio::log.info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # ── 1. Read the HA configuration ─────────────────────────────────────────────────
@@ -60,12 +61,14 @@ if [ "${SSH_ENABLED}" = "true" ]; then
     bashio::log.info "SSH enabled on port ${SSH_PORT}"
     export DISABLE_SSH="false"
     export START_SSH_SERVER="true"
+    # ssh_port is the port users connect to (shown in clone URLs). Inside the container
+    # Forgejo always listens on 22, the port mapped as 22/tcp in config.yaml.
     export SSH_PORT
-    export SSH_LISTEN_PORT="${SSH_PORT}"
+    export SSH_LISTEN_PORT=22
     export FORGEJO__server__DISABLE_SSH="false"
     export FORGEJO__server__START_SSH_SERVER="true"
     export FORGEJO__server__SSH_PORT="${SSH_PORT}"
-    export FORGEJO__server__SSH_LISTEN_PORT="${SSH_PORT}"
+    export FORGEJO__server__SSH_LISTEN_PORT=22
     export FORGEJO__server__SSH_SERVER_HOST_KEYS="/config/ssh/forgejo_host_ed25519,/config/ssh/forgejo_host_rsa"
 else
     bashio::log.info "SSH disabled"
@@ -75,6 +78,9 @@ else
 fi
 
 # ── 4. Domain / ROOT_URL / SSL ────────────────────────────────────────────────
+# environment-to-ini keeps values in app.ini, so set the protocol on every start:
+# otherwise switching ssl off would leave PROTOCOL = https behind.
+export FORGEJO__server__PROTOCOL="http"
 if [ -n "${DOMAIN}" ] && [ "${DOMAIN}" != "null" ]; then
     # Explicit domain set → derive ROOT_URL from it
     export DOMAIN
@@ -84,8 +90,17 @@ if [ -n "${DOMAIN}" ] && [ "${DOMAIN}" != "null" ]; then
         bashio::log.info "SSL enabled for ${DOMAIN}"
         export FORGEJO__server__ROOT_URL="https://${DOMAIN}/"
         export FORGEJO__server__PROTOCOL="https"
-        export FORGEJO__server__CERT_FILE="/ssl/${CERTFILE}"
-        export FORGEJO__server__KEY_FILE="/ssl/${KEYFILE}"
+        # Forgejo runs as the git user and cannot read a key that is only readable
+        # by root (the usual mode in /ssl). Copy both files to a private folder
+        # owned by git at every start, so a renewed certificate is picked up too.
+        if [ ! -r "/ssl/${CERTFILE}" ] || [ ! -r "/ssl/${KEYFILE}" ]; then
+            bashio::exit.nok "ssl is on, but /ssl/${CERTFILE} or /ssl/${KEYFILE} does not exist."
+        fi
+        install -d -o git -g git -m 0700 /run/forgejo-ssl
+        install -o git -g git -m 0600 "/ssl/${CERTFILE}" /run/forgejo-ssl/cert.pem
+        install -o git -g git -m 0600 "/ssl/${KEYFILE}" /run/forgejo-ssl/key.pem
+        export FORGEJO__server__CERT_FILE="/run/forgejo-ssl/cert.pem"
+        export FORGEJO__server__KEY_FILE="/run/forgejo-ssl/key.pem"
         export ROOT_URL="https://${DOMAIN}/"
     else
         export FORGEJO__server__ROOT_URL="http://${DOMAIN}:3000/"

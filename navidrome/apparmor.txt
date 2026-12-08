@@ -1,80 +1,84 @@
 #include <tunables/global>
 
-# NOTE: this add-on has no s6-overlay at all — ENTRYPOINT is a plain bash
-# script (/ha_entrypoint.sh) that sources /etc/cont-init.d/* itself before
-# exec'ing navidrome-run.sh, so none of the s6 baseline paths required for
-# HA-base-image add-ons apply here. Test a full start, a library scan, and
-# a clean restart before relying on this in production. If something
-# breaks with "Permission denied", check `dmesg | grep -i apparmor` (or
-# journalctl -k) for the exact DENIED path and add it here.
+# The app runs on the official deluan/navidrome image without s6-overlay:
+# /ha_entrypoint.sh loads bashio, sources /etc/cont-init.d/* and execs
+# /usr/bin/navidrome-run.sh, which execs /app/navidrome. ffmpeg (in /usr/bin)
+# is started by Navidrome for transcoding and for the ffmpeg tag extractor.
 profile navidrome_addon flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
-  # Network: Subsonic API / web UI, optional Last.fm / ListenBrainz scrobbling
-  network tcp,
-  network inet,
-  network inet6,
+  # chmod of the init scripts and the env file, data folder owned by root
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
 
-  # Shell + coreutils
-  /bin/**                      ix,
-  /usr/bin/**                  ix,
-  /usr/sbin/**                 ix,
-  /usr/local/bin/**            ix,
+  # Web UI / Subsonic API, Supervisor API (bashio), scrobbling, artwork lookups
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network unix stream,
+  network unix dgram,
 
-  # The add-on's own entrypoint + init scripts — need ix, not just r
-  /ha_entrypoint.sh             ix,
-  /etc/cont-init.d/**           rwix,
+  signal (send,receive) peer=@{profile_name},
+  signal (receive) peer=unconfined,
+  signal (receive) peer=docker-default,
+  ptrace (read) peer=@{profile_name},
 
-  # bashio
-  /usr/lib/bashio/**            ix,
+  # Entrypoint, init scripts, bashio, shell tools, ffmpeg
+  /ha_entrypoint.sh                     rix,
+  /etc/cont-init.d/{,**}                rix,
+  /usr/lib/bashio/{,**}                 rix,
+  /bin/**                               rix,
+  /usr/bin/**                           rix,
+  /usr/sbin/**                          rix,
+  /usr/local/bin/**                     rix,
+  /usr/lib/**                           mr,
+  /lib/**                               mr,
 
-  # Navidrome binary itself
-  /app/**                       ix,
+  # Navidrome binary
+  /app/                                 r,
+  /app/navidrome                        mrix,
 
-  # Runtime env file written by 10-config.sh, read by navidrome-run.sh
-  /run/navidrome.env            rw,
-  /run/                         rw,
+  # Env file written by 10-config.sh
+  /run/{,**}                            rwk,
 
-  # Persistent add-on data (ND_DATAFOLDER)
-  /data/                        rw,
-  /data/**                      rw,
+  # App data (ND_DATAFOLDER, default /data): SQLite database, caches
+  /data/{,**}                           rwlk,
 
-  # Mapped folders
-  /media/                       rw,
-  /media/**                     rw,
-  /homeassistant/               rw,
-  /homeassistant/**             rw,
-  /share/                       rw,
-  /share/**                     rw,
-  /addon_configs/               rw,
-  /addon_configs/**             rw,
+  # Mapped folders: music, playlists, optional data folder under addon_configs
+  /media/{,**}                          rwlk,
+  /share/{,**}                          rwlk,
+  /homeassistant/{,**}                  rwlk,
+  /config/{,**}                         rwlk,
+  /addon_configs/{,**}                  rwlk,
 
-  # Optional hardware transcoding / audio devices
-  /dev/dri/                     rw,
-  /dev/dri/**                   rw,
-  /dev/snd/                     rw,
-  /dev/snd/**                   rw,
+  # Jukebox audio device
+  /dev/snd/{,**}                        rw,
+  # Jukebox: mpv probes PulseAudio (config, shared memory) before ALSA and
+  # names its threads
+  /root/.config/{,**}                   rw,
+  /dev/shm/{,**}                        rwlk,
+  @{PROC}/@{pid}/task/*/comm            rw,
 
-  # /tmp
-  /tmp/                         rw,
-  /tmp/**                       rw,
+  # Temp files (transcoding, SQLite)
+  /tmp/{,**}                            rwlk,
+  /var/tmp/{,**}                        rwlk,
 
   # System files
-  /etc/passwd                   r,
-  /etc/group                    r,
-  /etc/hosts                    r,
-  /etc/resolv.conf              r,
-  /etc/nsswitch.conf            r,
-  /etc/ssl/**                   r,
-  /etc/localtime                r,
-  /usr/share/zoneinfo/**        r,
-
-  # Proc
-  @{PROC}/**                    r,
-  owner @{PROC}/*/status        r,
-  owner @{PROC}/*/fd/           r,
-
-  # ptrace / signal for Docker's own process introspection
-  ptrace (trace,read) peer=docker-default,
-  signal (receive) set=(kill,term) peer=/usr/bin/docker,
+  /etc/**                               r,
+  /usr/share/**                         r,
+  /dev/null                             rw,
+  /dev/urandom                          r,
+  /dev/tty                              rw,
+  @{PROC}/**                            r,
+  @{PROC}/*/fd/                         r,
+  /sys/fs/cgroup/**                     r,
+  /sys/devices/system/cpu/**            r,
+  /sys/devices/system/node/{,**}        r,
+  /sys/kernel/mm/transparent_hugepage/* r,
 }

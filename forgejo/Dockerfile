@@ -14,7 +14,7 @@
 # No need to install these tools manually.
 # ==============================================================================
 # BUILD_FROM must be declared before the first FROM (Docker multi-stage rule)
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.0.7
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
 ARG BUILD_VERSION
 ARG FORGEJO_IMAGE_VERSION=17.0.2
 
@@ -68,6 +68,7 @@ RUN apk add --no-cache \
 COPY --from=forgejo /app/gitea/gitea                    /app/gitea/gitea
 COPY --from=forgejo /usr/local/bin/environment-to-ini   /usr/local/bin/environment-to-ini
 COPY --from=forgejo /etc/templates/app.ini              /etc/templates/app.ini
+RUN /app/gitea/gitea --version
 # Create the git user (uid/gid 1000, identical to the Forgejo default)
 RUN addgroup -S -g 1000 git \
     && adduser -S -H -D \

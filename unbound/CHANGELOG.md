@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.26.2-ha10-pol4r1] - 2026-12-07
+
+- Change: upstream status is yellow, not red, when one forward server had timeouts and another still answers. Red is kept for no server answering, DoT off or the unencrypted fallback.
+
 ## [1.26.2-ha9-pol4r1] - 2026-12-07
 
 - Feature: upstream status in the Overview and the Network tab: mode, forward servers answering, DoT on or off, and whether hybrid mode used the unencrypted fallback in the last 15 minutes. The app log warns when the fallback starts.

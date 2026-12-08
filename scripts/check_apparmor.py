@@ -50,6 +50,8 @@ S6_BASELINE = {
 # vendor image), so the s6 baseline does not apply to their profile. Keep this
 # list short and give the reason; every other add-on needs the baseline.
 NO_S6 = {
+    "navidrome": "vendor image (deluan/navidrome) with a plain bash entrypoint, no s6-overlay",
+    "searxng": "vendor image (searxng/searxng) with a plain sh entrypoint, no s6-overlay",
     "teamspeak6": "vendor image with a plain bash entrypoint, no s6-overlay",
 }
 

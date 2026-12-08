@@ -15,7 +15,6 @@ fi
 
 for script in /etc/cont-init.d/*; do
   [ -f "$script" ] || continue
-  chmod +x "$script"
   echo "[entrypoint] Sourcing: $script"
   # shellcheck source=/dev/null
   . "$script" || { echo "[entrypoint] ERROR: $script failed (exit $?)"; exit 1; }

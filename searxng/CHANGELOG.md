@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.17](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.16...searxng-v1.1.17) (2026-12-08)
+
+
+### Bug Fixes
+
+* **searxng:** enable AppArmor and add a contact_url option ([#1072](https://github.com/pol4rfuchs/ha-apps/issues/1072)) ([757a577](https://github.com/pol4rfuchs/ha-apps/commit/757a577c8294783ab96f6ba51d30233c15738e7b))
+
 ## [1.1.16](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.15...searxng-v1.1.16) (2026-12-07)
 
 

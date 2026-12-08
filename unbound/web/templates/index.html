@@ -301,6 +301,7 @@
             white-space: pre-wrap;
         }
         .status-msg.success { display: block; background: var(--status-success-bg); color: var(--status-success-text); }
+        .status-msg.warning { display: block; background: var(--status-warning-bg); color: var(--status-warning-text); }
         .status-msg.error { display: block; background: var(--status-error-bg); color: var(--status-error-text); }
 
         .empty-state {
@@ -1497,13 +1498,20 @@
                     var enc = s.tls ? "encrypted (DoT)" : "NOT encrypted (DNS-over-TLS is off)";
                     text = mode + ": " + answering + " of " + s.servers.length + " forward servers answering, " + enc + ".";
                     if (!s.tls) level = "error";
-                    if (down) { text += " " + down + " not answering."; level = "error"; }
+                    if (down && answering) {
+                        // Unbound simply uses the other server; occasional timeouts are normal.
+                        text += " " + down + " had timeouts recently, Unbound uses the other.";
+                        if (level === "success") level = "warning";
+                    } else if (down) {
+                        text += " None answering: names that are not cached " + (s.mode === "hybrid" ? "are resolved recursively, unencrypted." : "fail.");
+                        level = "error";
+                    }
                     if (answering === 0 && !down) text += " No queries forwarded in the last 15 minutes.";
                     if (s.fallback_recent) {
                         text += " Fallback used: queries were resolved recursively, unencrypted on port 53, in the last 15 minutes.";
                         level = "error";
                     }
-                    mode += s.fallback_recent ? " (fallback!)" : (down ? " (problem)" : "");
+                    mode += s.fallback_recent ? " (fallback!)" : ((down && !answering) ? " (down!)" : "");
                 } else {
                     text = mode + ": queries go unencrypted to the authoritative servers.";
                 }
