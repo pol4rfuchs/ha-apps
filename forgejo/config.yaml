@@ -1,6 +1,6 @@
 ---
 name: Forgejo
-version: "16.0.24"
+version: "16.0.25"
 slug: forgejo
 description: >-
   Self-hosted Git platform – the free GitHub alternative. Repositories,
