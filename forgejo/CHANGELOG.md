@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.0.25](https://github.com/pol4rfuchs/ha-apps/compare/forgejo-v16.0.24...forgejo-v16.0.25) (2026-12-08)
+
+
+### Bug Fixes
+
+* **forgejo:** enable AppArmor, fix crash handling, SSH port and stale texts ([#1071](https://github.com/pol4rfuchs/ha-apps/issues/1071)) ([776bdec](https://github.com/pol4rfuchs/ha-apps/commit/776bdecfb64b6a1d21408b61a863c2890eca0696))
+
 ## [16.0.24](https://github.com/pol4rfuchs/ha-apps/compare/forgejo-v16.0.23...forgejo-v16.0.24) (2026-11-27)
 
 
