@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.5](https://github.com/pol4rfuchs/ha-apps/compare/ts6_manager-v1.4.4...ts6_manager-v1.4.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ts6_manager:** update upstream to 527da5389bbb (changelog: https://github.com/pol4rfuchs/ts6-manager/commit/527da5389bbb7e3e4c4b9644d12ea2745c6027ac) ([#1080](https://github.com/pol4rfuchs/ha-apps/issues/1080)) ([eab655b](https://github.com/pol4rfuchs/ha-apps/commit/eab655b2cff352497ff4a772e8af21f56cfda526))
+
 ## [1.4.4](https://github.com/pol4rfuchs/ha-apps/compare/ts6_manager-v1.4.3...ts6_manager-v1.4.4) (2026-12-03)
 
 
