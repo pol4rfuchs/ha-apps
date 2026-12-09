@@ -227,11 +227,19 @@
     "2026-12-06": {
       "count": 1,
       "uniques": 1
+    },
+    "2026-12-07": {
+      "count": 1,
+      "uniques": 1
+    },
+    "2026-12-08": {
+      "count": 10,
+      "uniques": 4
     }
   },
   "downloads": {
     "cortendesk": 219,
-    "forgejo": 375,
+    "forgejo": 383,
     "homelab_storybook": 21,
     "intiface_central": 162,
     "linkwarden": 84,
@@ -241,14 +249,14 @@
     "matrix_synapse": 1170,
     "matrix_telegram_bridge": 349,
     "matrix_whatsapp_bridge": 327,
-    "navidrome": 455,
+    "navidrome": 492,
     "netbox": 119,
     "nextcloud": 299,
     "nginx_proxy_manager": 129,
     "ntfy": 1497,
     "ntfy_manager": 601,
     "restic_backup": 132,
-    "searxng": 2987,
+    "searxng": 3075,
     "teamspeak6": 827,
     "ts6_manager": 843,
     "unbound": 491,
