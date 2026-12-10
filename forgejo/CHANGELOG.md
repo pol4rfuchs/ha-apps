@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.0.26](https://github.com/pol4rfuchs/ha-apps/compare/forgejo-v16.0.25...forgejo-v16.0.26) (2026-12-10)
+
+
+### Bug Fixes
+
+* **forgejo:** update upstream to 17.0.3 (changelog: https://codeberg.org/forgejo/forgejo/releases/tag/v17.0.3) ([#1084](https://github.com/pol4rfuchs/ha-apps/issues/1084)) ([fefbfca](https://github.com/pol4rfuchs/ha-apps/commit/fefbfca273ca4f1f20272db8dac007a01d0c0a30))
+
 ## [16.0.25](https://github.com/pol4rfuchs/ha-apps/compare/forgejo-v16.0.24...forgejo-v16.0.25) (2026-12-08)
 
 
