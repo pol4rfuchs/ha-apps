@@ -24,7 +24,7 @@
 |---|---|
 | **Upstream image** | `forgejo/forgejo` (rootless), pulled from Forgejo's mirror `data.forgejo.org` |
 | **Forgejo version** | `17.0.3` |
-| **App version** | `16.0.25` |
+| **App version** | `16.0.26` |
 | **SSH Git access** | optional (`ssh_enabled`) |
 | **Arch** | `amd64`, `aarch64` |
 
