@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/pol4rfuchs/ha-apps/compare/teamspeak6-v1.2.2...teamspeak6-v1.2.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **teamspeak6:** update upstream to 6.0.0-beta15 (changelog: https://github.com/teamspeak/teamspeak6-server/releases) ([#1085](https://github.com/pol4rfuchs/ha-apps/issues/1085)) ([ffa8e99](https://github.com/pol4rfuchs/ha-apps/commit/ffa8e9983575b6b8e5dfe365178a00d6aff36cfc))
+
 ## [1.2.2](https://github.com/pol4rfuchs/ha-apps/compare/teamspeak6-v1.2.1...teamspeak6-v1.2.2) (2026-11-20)
 
 
