@@ -6,8 +6,9 @@ that is built, versioned and released on its own. Remote: `pol4rfuchs/ha-apps`.
 Binding rule catalog: skill `ha-apps-buildrules` (`references/appbuildrules.md`, port table in
 `references/port-table.md`). Use the skill when working on a Dockerfile, `config.yaml`, `apparmor.txt`, translations or
 workflows. Layout of an app folder and CI rules: `CONTRIBUTING.md`.
-Open backlog: `BACKLOG.md` in the maintainer's private repository `ha-backlog`, never in this repo; follow the skill
-`backlog` (read it before starting work, record new, finished and blocked items right away).
+Open work: the maintainer's ADHD hub is the only work list (MCP server `adhd-hub`), never this repo; follow the skill
+`backlog` (read it before starting work, record new, finished and blocked items right away). The repository
+`ha-backlog` is frozen: read only, never write to it.
 
 Layout: `<app>/` per app (folder with `config.yaml`), `.github/workflows/` (numbered), `scripts/` (`check_apparmor.py`,
 `sync_version_badges.py`, `validate_wiki.py`), `wiki/` (wiki pages), `docs/`, manifests in the root directory.
