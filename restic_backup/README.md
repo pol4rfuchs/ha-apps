@@ -22,7 +22,7 @@ Scheduled [restic](https://restic.net/) backups for Home Assistant, with [ntfy](
 
 1. Set `restic_password` to something strong and **back it up somewhere outside this app**. Without it, the repository is unrecoverable.
 2. Leave `repository` as the local default, or point it at a remote (e.g. `s3:https://minio.local/bucket-name`) and fill in `aws_access_key_id` / `aws_secret_access_key` if required.
-3. Optionally set `ntfy_url` + `ntfy_topic` to get notified. Fits naturally into an existing `ha-system`-style topic.
+3. Optionally set `ntfy_url` + `ntfy_topic` to get notified. Fits naturally into an existing `system`-style topic.
 4. Start the app. Check the log for `Repository initialized.` on first run.
 5. Enable `run_on_start` once to verify the config, then turn it back off and let `cron_schedule` handle it.
 

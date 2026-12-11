@@ -150,7 +150,7 @@ export default function ReservationsPage({
               className="input font-mono"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="ha-alerts"
+              placeholder="alerts"
             />
           </div>
           <div>

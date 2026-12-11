@@ -189,7 +189,7 @@ export default function DebugPage({
               className="input font-mono flex-1 min-w-[200px]"
               value={topics}
               onChange={(e) => setTopics(e.target.value)}
-              placeholder="ha-alerts,ha-info,…"
+              placeholder="alerts,info,…"
             />
             {state === "CONNECTED" || state === "CONNECTING" || state === "RECONNECTING" ? (
               <button onClick={stop} className="btn btn-danger text-xs">

@@ -12,7 +12,7 @@ const PRIO_LABEL: Record<number, string> = {
 };
 
 export default function SendPage() {
-  const [topic, setTopic] = useState("ha-notify");
+  const [topic, setTopic] = useState("notify");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [prio, setPrio] = useState(3);
@@ -49,12 +49,12 @@ export default function SendPage() {
     setTags("");
     setClick("");
     setMessage("");
-    setTopic("ha-notify");
+    setTopic("notify");
     setPrio(3);
   }
 
   function example() {
-    setTopic("ha-notify");
+    setTopic("notify");
     setTitle("Test Notification");
     setMessage("Hello from ntfy Manager!");
     setTags("house,test");

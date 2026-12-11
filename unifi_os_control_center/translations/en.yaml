@@ -49,7 +49,7 @@ configuration:
     description: Base URL of the self-hosted or public ntfy server.
   ntfy_topic:
     name: ntfy topic
-    description: Topic path used for notifications, for example ha-alerts.
+    description: Topic path used for notifications, for example alerts.
   ntfy_token:
     name: ntfy access token
     description: Optional bearer token for protected ntfy topics.

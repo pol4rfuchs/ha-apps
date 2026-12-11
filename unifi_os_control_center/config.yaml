@@ -41,7 +41,7 @@ options:
   log_level: "INFO"
   ntfy_enabled: false
   ntfy_url: "https://ntfy.example.invalid"
-  ntfy_topic: "ha-alerts"
+  ntfy_topic: "alerts"
   ntfy_token: ""
   notify_on_connection_failure: true
   notify_on_connection_recovery: true

@@ -86,7 +86,7 @@ Full admin control panel for an ntfy server running as a HAOS app.
 | `ntfy_username` | `""` | Default username (for `basic`) |
 | `ntfy_password` | `""` | Default password (for `basic`) |
 | `ntfy_bearer_token` | `""` | Default token (for `bearer`) |
-| `default_topics` | `[ha-alerts, ha-info, ha-notify, ha-system, ha-planty]` | Default topics for Messages/SSE |
+| `default_topics` | `[alerts, info, notify, system]` | Default topics for Messages/SSE |
 | `allow_login_override` | `true` | Allows an interactive login in addition to the defaults |
 
 ## Auth flow

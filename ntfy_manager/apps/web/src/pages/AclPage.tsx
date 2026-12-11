@@ -194,13 +194,13 @@ export default function AclPage({
           </div>
           <div>
             <label className="text-xs font-extrabold uppercase tracking-wider text-muted block mb-1.5">
-              Topic (supports * wildcard, e.g. ha-*)
+              Topic (supports * wildcard, e.g. alerts-*)
             </label>
             <input
               className="input font-mono"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="ha-* or ha-notify"
+              placeholder="alerts-* or notify"
             />
           </div>
           <div>

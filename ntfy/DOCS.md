@@ -85,7 +85,7 @@ This app no longer ships its own management UI. For a full web-based admin inter
 - **Send** — compose and send test notifications, with live preview
 - **Users** — create, delete, change password
 - **Tokens** — create personal access tokens
-- **Access Control** — per-user, per-topic permissions (wildcards supported, e.g. `ha-*` or `*`)
+- **Access Control** — per-user, per-topic permissions (wildcards supported, e.g. `alerts-*` or `*`)
 - **Reservations** — reserve topics for your account
 - **Messages** — browse cached notifications across topics
 - **Server** — connection info + auto-generated `rest_command` snippet for `configuration.yaml`
@@ -133,7 +133,7 @@ Automation example:
 action:
   - service: rest_command.ntfy_notify
     data:
-      topic: ha-alerts
+      topic: alerts
       message: "Front door opened"
       title: "Door Alert"
       priority: "4"

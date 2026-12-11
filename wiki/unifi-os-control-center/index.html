@@ -542,7 +542,7 @@ read_only: true</code></pre>
             <tr><td><code>log_level</code></td><td><code>INFO</code></td><td><code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code> or <code>ERROR</code>.</td></tr>
             <tr><td><code>ntfy_enabled</code></td><td><code>false</code></td><td>Forward selected alerts to ntfy.</td></tr>
             <tr><td><code>ntfy_url</code></td><td><code>https://ntfy.example.invalid</code></td><td>Base URL of your ntfy server.</td></tr>
-            <tr><td><code>ntfy_topic</code></td><td><code>ha-alerts</code></td><td>ntfy topic to publish to.</td></tr>
+            <tr><td><code>ntfy_topic</code></td><td><code>alerts</code></td><td>ntfy topic to publish to.</td></tr>
             <tr><td><code>ntfy_token</code></td><td><em>(empty)</em></td><td>Optional ntfy access token (protected password field, never sent to the browser).</td></tr>
             <tr><td><code>notify_on_connection_failure</code></td><td><code>true</code></td><td>Alert when the controller connection fails.</td></tr>
             <tr><td><code>notify_on_connection_recovery</code></td><td><code>true</code></td><td>Alert when the connection recovers.</td></tr>
@@ -595,7 +595,7 @@ create_prechange_snapshot: true</code></pre>
         <p>Alerts are always stored in SQLite; ntfy delivery is optional. Use <strong>Alerts → Test ntfy</strong> after restarting. The cooldown applies per event key. The Alerts page exports the bounded history as JSON or CSV (no API key or token included).</p>
         <pre><code>ntfy_enabled: true
 ntfy_url: &quot;https://your-ntfy-server.example&quot;
-ntfy_topic: &quot;ha-alerts&quot;
+ntfy_topic: &quot;alerts&quot;
 ntfy_token: &quot;&quot;
 notify_on_connection_failure: true
 notify_on_connection_recovery: true

@@ -44,7 +44,7 @@ configuration:
     description: "Base URL of your ntfy server, e.g. https://ntfy.your-domain.com. Leave empty to disable notifications."
   ntfy_topic:
     name: ntfy Topic
-    description: "Topic to publish backup results to, e.g. ha-system."
+    description: "Topic to publish backup results to, e.g. system."
   ntfy_username:
     name: ntfy Username
     description: "Optional — only needed if the ntfy topic requires authentication."

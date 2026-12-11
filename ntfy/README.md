@@ -153,7 +153,7 @@ Recommended:
 
 - Send notifications to phone, desktop and browser
 - Publish via simple HTTP requests
-- Use topics like `ha-alerts`, `ha-info`, `ha-system`, `ha-planty`
+- Use topics like `alerts`, `info`, `system`, `my-topic`
 - Works nicely with Home Assistant automations and scripts
 
 ### 🔐 Authentication
@@ -392,7 +392,7 @@ Automation action example:
 action:
   - action: rest_command.ntfy_notify
     data:
-      topic: "ha-alerts"
+      topic: "alerts"
       message: "Front door opened"
       title: "Door Alert"
       priority: "4"
@@ -620,7 +620,7 @@ ntfy access '*' HAOS deny
 ### Publish a test notification from CLI
 
 ```bash
-ntfy publish ha-alerts "Hello from HAOS ntfy"
+ntfy publish alerts "Hello from HAOS ntfy"
 ```
 
 ---
@@ -628,7 +628,7 @@ ntfy publish ha-alerts "Hello from HAOS ntfy"
 ### Publish with title and priority
 
 ```bash
-ntfy publish --title="HA Alert" --priority=5 ha-alerts "Something needs attention"
+ntfy publish --title="HA Alert" --priority=5 alerts "Something needs attention"
 ```
 
 > Changes via CLI take effect immediately. No app restart required.

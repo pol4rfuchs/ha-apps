@@ -53,7 +53,7 @@ class Settings:
             log_level=str(raw.get("log_level", "INFO")).upper(),
             ntfy_enabled=bool(raw.get("ntfy_enabled", False)),
             ntfy_url=str(raw.get("ntfy_url", "")).rstrip("/"),
-            ntfy_topic=str(raw.get("ntfy_topic", "ha-alerts")).strip("/"),
+            ntfy_topic=str(raw.get("ntfy_topic", "alerts")).strip("/"),
             ntfy_token=str(raw.get("ntfy_token", "")),
             notify_on_connection_failure=bool(raw.get("notify_on_connection_failure", True)),
             notify_on_connection_recovery=bool(raw.get("notify_on_connection_recovery", True)),

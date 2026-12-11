@@ -44,7 +44,7 @@ configuration:
     description: "Basis-URL deines ntfy-Servers, z.B. https://ntfy.deine-domain.com. Leer lassen, um Benachrichtigungen zu deaktivieren."
   ntfy_topic:
     name: ntfy-Topic
-    description: "Topic, an das Backup-Ergebnisse gesendet werden, z.B. ha-system."
+    description: "Topic, an das Backup-Ergebnisse gesendet werden, z.B. system."
   ntfy_username:
     name: ntfy-Benutzername
     description: "Optional — nur nötig, falls das ntfy-Topic Authentifizierung erfordert."

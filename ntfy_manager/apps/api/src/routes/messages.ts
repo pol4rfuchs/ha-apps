@@ -9,7 +9,7 @@ export const messagesRouter = Router();
 messagesRouter.use(requireAuth);
 
 /**
- * GET /api/ntfy/messages?topic=ha-alerts,ha-info&since=24h&limit=50
+ * GET /api/ntfy/messages?topic=alerts,info&since=24h&limit=50
  *
  * Polls each topic once (poll=1) and returns a flat, sorted array.  This is the
  * Message Browser endpoint.
