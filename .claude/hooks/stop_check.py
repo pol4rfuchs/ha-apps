@@ -12,7 +12,7 @@ Checks (only on files that changed vs. HEAD, plus untracked files):
        shellcheck changed *.sh and s6 run/finish files  (severity error only; the CI has no shellcheck step)
      The hook never pulls images and never waits for Docker: if the Docker engine is unreachable or an image is
      missing locally, that linter is reported as skipped (with the command to fix it), not as passed.
-  5. Work happened but the private BACKLOG.md was not touched    -> blocks once per session (backlog.py)
+  5. Work happened but no ADHD hub entry was updated             -> blocks once per session (backlog.py)
 
 Hook contract (Claude Code): JSON on stdin; to block, print {"decision": "block", "reason": ...} and exit 0.
 Skips itself when stop_hook_active is true so it cannot loop (Claude Code caps blocks at 8 anyway).
@@ -226,7 +226,7 @@ def main() -> int:
             ran.extend(f"{n} ({c} files)" for n, c in counts.items())
             skipped.extend(f"{n} (tool error: {m})" for n, m in tool_errors.items())
 
-    # 5. private backlog not updated although work happened (see backlog.py; at most once per session)
+    # 5. ADHD hub not updated although work happened (see backlog.py; at most once per session)
     try:
         import backlog
 
