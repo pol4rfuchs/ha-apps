@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.9](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.8...ntfy_manager-v0.3.9) (2026-12-11)
+
+
+### Bug Fixes
+
+* **apps:** replace private ntfy topic names with neutral examples ([#1090](https://github.com/pol4rfuchs/ha-apps/issues/1090)) ([a699034](https://github.com/pol4rfuchs/ha-apps/commit/a699034219671d5f1cc4ccec47feedb84c48b2c2))
+
 ## [0.3.8](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.7...ntfy_manager-v0.3.8) (2026-12-05)
 
 
