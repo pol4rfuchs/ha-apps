@@ -163,7 +163,7 @@
 ## 0.6.0
 
 - Add persistent runtime alerts stored in SQLite.
-- Add optional ntfy delivery to the configured `ha-alerts` topic.
+- Add optional ntfy delivery to the configured alert topic.
 - Add notifications for UniFi connection failure, recovery, and newly detected clients.
 - Add configurable cooldown and bounded in-memory de-duplication for repeated alerts.
 - Add ntfy test actions to Alerts and Settings.
