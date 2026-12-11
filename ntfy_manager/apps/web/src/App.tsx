@@ -124,7 +124,7 @@ export default function App() {
           onSelect={selectView}
           user={user}
           ntfyUrl={ntfyUrl}
-          version={config.version ?? "unknown"}
+          version={config.version}
           onLogout={logout}
         />
 
