@@ -1572,7 +1572,7 @@ upstream_base_url: &quot;https://ntfy.sh&quot;
 
       </div>
     </article>
-<article id="default-topics" class="doc-section glass-card" data-search="default topics monitor topic defaults se default topics — &quot;alerts,info,notify,system&quot; you can edit them yourself example below html &lt;label style=&quot;white space:nowrap;&quot; monitor topics:&lt;/label &lt;input type=&quot;text&quot; id=&quot;ssetopicinput&quot;value=&quot;alerts,info,notify,system&quot;style=&quot;flex:1;min width:200px;&quot;/">
+<article id="default-topics" class="doc-section glass-card" data-search="default topics monitor topic defaults sse default topics the ntfy manager app default topics option pre fills the topic field of debug → sse monitor and the message browser with &quot;alerts,info,notify,system&quot; you can edit the field in the panel to change the defaults themselves use settings → apps → ntfy manager → configuration simplified example of the field simple topic names are easy to guess on the public ntfy.sh server anyone who knows a topic name can read and publish to it so use your own ntfy server or access rules users and permissions for anything private html &lt;label style=&quot;white space:nowrap;&quot; monitor topics:&lt;/label &lt;input type=&quot;text&quot; id=&quot;ssetopicinput&quot; value=&quot;alerts,info,notify,system&quot; style=&quot;flex:1;min width:200px;&quot;/">
       <div class="section-topline">
         <div class="section-title-wrap">
           <span class="section-icon">🔔</span>
@@ -1585,10 +1585,11 @@ upstream_base_url: &quot;https://ntfy.sh&quot;
       </div>
       <div class="doc-content">
         <ul>
-<li>SE Default-Topics — the ntfy Manager app (<code>default_topics</code> option) pre-fills &quot;alerts,info,notify,system&quot; (you can edit them yourself) example below</li>
+<li>SSE default topics: the ntfy Manager app (<code>default_topics</code> option) pre-fills the topic field of <strong>Debug → SSE Monitor</strong> (and the Message Browser) with &quot;alerts,info,notify,system&quot;. You can edit the field in the panel; to change the defaults themselves, use <strong>Settings → Apps → ntfy Manager → Configuration</strong>. Simplified example of the field:</li>
+<li>Simple topic names are easy to guess. On the public ntfy.sh server anyone who knows a topic name can read and publish to it, so use your own ntfy server or access rules (users and permissions) for anything private.</li>
 </ul>
 <pre><code class="language-html">&lt;label style=&quot;white-space:nowrap;&quot;&gt;Monitor topics:&lt;/label&gt;
-&lt;input type=&quot;text&quot; id=&quot;sseTopicInput&quot;value=&quot;alerts,info,notify,system&quot;style=&quot;flex:1;min-width:200px;&quot;/&gt;
+&lt;input type=&quot;text&quot; id=&quot;sseTopicInput&quot; value=&quot;alerts,info,notify,system&quot; style=&quot;flex:1;min-width:200px;&quot;/&gt;
 </code></pre>
 
       </div>
