@@ -18,7 +18,7 @@ import Modal from "./components/Modal";
 
 type ConfigResp = {
   appName: string;
-  version: string;
+  version?: string;
   ntfyBaseUrl: string;
   defaultTopics: string[];
   allowOverride: boolean;
@@ -52,7 +52,6 @@ export default function App() {
     } catch {
       setConfig({
         appName: "ntfy Manager",
-        version: "0.2.0",
         ntfyBaseUrl: "",
         defaultTopics: [],
         allowOverride: true,

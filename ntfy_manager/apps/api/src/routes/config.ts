@@ -9,7 +9,9 @@ configRouter.get("/", (req, res) => {
   const s = resolveSession(req);
   res.json({
     appName: "ntfy Manager",
-    version: "0.2.0",
+    // The build version is shown only to sessions with credentials (basic or bearer),
+    // never to anonymous clients on the LAN port.
+    ...(s && s.authType !== "none" ? { version: env.APP_VERSION } : {}),
     ntfyBaseUrl: env.NTFY_BASE_URL,
     defaultTopics: DEFAULT_TOPICS,
     allowOverride: env.ALLOW_LOGIN_OVERRIDE,

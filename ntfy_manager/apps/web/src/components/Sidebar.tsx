@@ -52,7 +52,7 @@ export default function Sidebar({
   onSelect: (k: ViewKey) => void;
   user: string | null;
   ntfyUrl: string | null;
-  version: string;
+  version?: string;
   onLogout: () => void;
 }) {
   return (
@@ -119,10 +119,12 @@ export default function Sidebar({
 
       {/* Footer */}
       <div className="card mx-1 mt-3 px-3 py-3 space-y-2">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="text-muted font-extrabold uppercase tracking-wider">Version</span>
-          <span className="font-mono">{version}</span>
-        </div>
+        {version && (
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-muted font-extrabold uppercase tracking-wider">Version</span>
+            <span className="font-mono">{version}</span>
+          </div>
+        )}
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-muted font-extrabold uppercase tracking-wider">User</span>
           <span className="font-mono">{user ?? "—"}</span>

@@ -7,6 +7,12 @@ const EnvSchema = z.object({
   SESSION_COOKIE_NAME: z.string().default("ntfy_admin_token"),
   LOG_LEVEL: z.string().default("info"),
 
+  // App version, set from the BUILD_VERSION build arg; empty or missing means "unknown"
+  APP_VERSION: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : "unknown")),
+
   // ntfy connection (from add-on options)
   NTFY_BASE_URL: z.string().url(),
   NTFY_AUTH_TYPE: z.enum(["none", "basic", "bearer"]).default("none"),
