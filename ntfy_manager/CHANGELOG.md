@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.10](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.9...ntfy_manager-v0.3.10) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ntfy_manager:** report the build version and show it only to sessions with credentials ([#1097](https://github.com/pol4rfuchs/ha-apps/issues/1097)) ([66a12fb](https://github.com/pol4rfuchs/ha-apps/commit/66a12fb1183d129be48e6bde8fdb617bc9cc40bf))
+
 ## [0.3.9](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.8...ntfy_manager-v0.3.9) (2026-12-11)
 
 
