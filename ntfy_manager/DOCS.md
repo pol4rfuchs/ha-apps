@@ -71,7 +71,7 @@ Admin users can't be changed or deleted from the panel (the panel hides those bu
 Create new API tokens. ntfy's REST API doesn't expose existing tokens server-wide, so the listing has to happen in ntfy's own web UI. We show a clear notice and link there. Newly created tokens are displayed once with a copy button. When the panel reads the account from ntfy (`GET /api/ntfy/account`), the backend shortens every access token in the answer to its first characters, because the panel never needs them.
 
 ### Access Control
-Lists ACL grants per user/topic. Add new rules with the right-hand form. Topics support the `*` wildcard anywhere in the pattern (e.g. `ha-*` matches all topics starting with `ha-`), same as ntfy's own `ntfy access` CLI command.
+Lists ACL grants per user/topic. Add new rules with the right-hand form. Topics support the `*` wildcard anywhere in the pattern (e.g. `alerts-*` matches all topics starting with `alerts-`), same as ntfy's own `ntfy access` CLI command.
 
 ### Reservations
 Topic reservations for the current account. Reserved topics can be configured to allow or deny access for everyone else.

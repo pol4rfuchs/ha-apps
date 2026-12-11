@@ -612,7 +612,7 @@ Version 0.6.0 can store runtime alerts in SQLite and optionally forward selected
 ```yaml
 ntfy_enabled: true
 ntfy_url: "https://your-ntfy-server.example"
-ntfy_topic: "ha-alerts"
+ntfy_topic: "alerts"
 ntfy_token: ""
 notify_on_connection_failure: true
 notify_on_connection_recovery: true

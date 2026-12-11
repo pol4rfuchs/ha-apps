@@ -24,10 +24,10 @@ options:
   ntfy_password: ''
   ntfy_bearer_token: ''
   default_topics:
-    - ha-alerts
-    - ha-info
-    - ha-notify
-    - ha-system
+    - alerts
+    - info
+    - notify
+    - system
   allow_login_override: true
   log_level: info
 schema:

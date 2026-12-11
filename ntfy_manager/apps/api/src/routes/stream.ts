@@ -9,7 +9,7 @@ export const streamRouter = Router();
 streamRouter.use(requireAuth);
 
 /**
- * GET /api/ntfy/stream?topic=ha-alerts,ha-info
+ * GET /api/ntfy/stream?topic=alerts,info
  *
  * Opens an SSE stream on ntfy upstream and pipes the byte stream straight to
  * the browser as text/event-stream.  We don't reformat events — ntfy already
