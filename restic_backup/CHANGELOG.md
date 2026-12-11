@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/pol4rfuchs/ha-apps/compare/restic_backup-v0.2.4...restic_backup-v0.2.5) (2026-12-11)
+
+
+### Bug Fixes
+
+* **apps:** replace private ntfy topic names with neutral examples ([#1090](https://github.com/pol4rfuchs/ha-apps/issues/1090)) ([a699034](https://github.com/pol4rfuchs/ha-apps/commit/a699034219671d5f1cc4ccec47feedb84c48b2c2))
+
 ## [0.2.4](https://github.com/pol4rfuchs/ha-apps/compare/restic_backup-v0.2.3...restic_backup-v0.2.4) (2026-11-13)
 
 
