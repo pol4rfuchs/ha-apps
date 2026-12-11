@@ -9,7 +9,7 @@ configRouter.get("/", (req, res) => {
   const s = resolveSession(req);
   res.json({
     appName: "ntfy Manager",
-    version: "0.2.0",
+    version: env.APP_VERSION,
     ntfyBaseUrl: env.NTFY_BASE_URL,
     defaultTopics: DEFAULT_TOPICS,
     allowOverride: env.ALLOW_LOGIN_OVERRIDE,

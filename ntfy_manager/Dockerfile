@@ -46,7 +46,8 @@ RUN apk add --no-cache \
 
 ENV NODE_ENV=production \
     API_PORT=3000 \
-    SESSION_COOKIE_NAME=ntfy_admin_token
+    SESSION_COOKIE_NAME=ntfy_admin_token \
+    APP_VERSION="${BUILD_VERSION}"
 
 WORKDIR /opt/ntfy-admin
 

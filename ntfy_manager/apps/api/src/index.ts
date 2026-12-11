@@ -56,7 +56,7 @@ app.use(
 );
 
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", app: "ntfy-haos-admin", version: "0.2.0" });
+  res.json({ status: "ok", app: "ntfy-haos-admin", version: env.APP_VERSION });
 });
 
 app.use("/api/config", configRouter);

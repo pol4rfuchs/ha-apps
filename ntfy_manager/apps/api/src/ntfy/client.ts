@@ -1,4 +1,4 @@
-import { NTFY_BASE } from "../env.js";
+import { NTFY_BASE, env } from "../env.js";
 import type { SessionPayload } from "../services/auth.js";
 import { audit, redactCredentials } from "../services/logger.js";
 
@@ -14,7 +14,7 @@ export type NtfyResult<T = unknown> = {
 function buildHeaders(session: SessionPayload | undefined, extra?: Record<string, string>): Headers {
   const h = new Headers(extra);
   if (session?.authHeader) h.set("Authorization", session.authHeader);
-  if (!h.has("User-Agent")) h.set("User-Agent", "ntfy-haos-admin/0.2.0");
+  if (!h.has("User-Agent")) h.set("User-Agent", `ntfy-haos-admin/${env.APP_VERSION}`);
   return h;
 }
 

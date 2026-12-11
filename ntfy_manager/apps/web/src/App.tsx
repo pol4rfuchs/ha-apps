@@ -52,7 +52,7 @@ export default function App() {
     } catch {
       setConfig({
         appName: "ntfy Manager",
-        version: "0.2.0",
+        version: "unknown",
         ntfyBaseUrl: "",
         defaultTopics: [],
         allowOverride: true,
