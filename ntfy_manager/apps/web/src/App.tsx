@@ -18,7 +18,7 @@ import Modal from "./components/Modal";
 
 type ConfigResp = {
   appName: string;
-  version: string;
+  version?: string;
   ntfyBaseUrl: string;
   defaultTopics: string[];
   allowOverride: boolean;
@@ -52,7 +52,6 @@ export default function App() {
     } catch {
       setConfig({
         appName: "ntfy Manager",
-        version: "unknown",
         ntfyBaseUrl: "",
         defaultTopics: [],
         allowOverride: true,
@@ -125,7 +124,7 @@ export default function App() {
           onSelect={selectView}
           user={user}
           ntfyUrl={ntfyUrl}
-          version={config.version}
+          version={config.version ?? "unknown"}
           onLogout={logout}
         />
 
