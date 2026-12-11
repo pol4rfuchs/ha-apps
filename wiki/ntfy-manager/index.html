@@ -703,7 +703,7 @@ auth-default-access: deny-all</pre>
       <div class="alert-icon">✅</div>
       <div class="alert-body">
         <strong>Recommendation: token instead of password in HA</strong>
-        Create a dedicated token for HA automations (topic: <code>alerts-*</code>, no expiry) and store it in <code>secrets.yaml</code> — not the admin user directly.
+        Create a dedicated user for HA automations, grant it write access only to the topics it needs (for example <code>alerts</code>; with <code>deny-all</code> the user needs this explicit grant), create a token for that user (no expiry) and store it in <code>secrets.yaml</code> — not the admin user directly.
       </div>
     </div>
   </div>
