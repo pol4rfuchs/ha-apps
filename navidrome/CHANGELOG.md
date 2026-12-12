@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.17](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.16...navidrome-v2.1.17) (2026-12-12)
+
+
+### Bug Fixes
+
+* **navidrome:** exclude the regenerable cache from backups and describe port 4533 ([#1102](https://github.com/pol4rfuchs/ha-apps/issues/1102)) ([33785f3](https://github.com/pol4rfuchs/ha-apps/commit/33785f311df40bdb9ae8bfe9229de9b0f10ca419))
+
 ## [2.1.16](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.15...navidrome-v2.1.16) (2026-12-08)
 
 
