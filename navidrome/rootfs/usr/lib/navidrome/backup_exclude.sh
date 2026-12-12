@@ -37,11 +37,27 @@ nd_normalize_path() {
   ND_NORMALIZED_PATH="/$(IFS=/; echo "${out[*]}")"
 }
 
+# nd_glob_to_regex <glob segment>: "?" = one character, "*" = any characters, everything else
+# literal. Result in ND_GLOB_REGEX (anchored), used with =~ (no unquoted glob matching needed).
+nd_glob_to_regex() {
+  local glob="$1" c i
+  ND_GLOB_REGEX="^"
+  for ((i = 0; i < ${#glob}; i++)); do
+    c="${glob:i:1}"
+    case "${c}" in
+      "?") ND_GLOB_REGEX+="." ;;
+      "*") ND_GLOB_REGEX+=".*" ;;
+      [A-Za-z0-9_]) ND_GLOB_REGEX+="${c}" ;;
+      *) ND_GLOB_REGEX+="\\${c}" ;;
+    esac
+  done
+  ND_GLOB_REGEX+="$"
+}
+
 # nd_datafolder_excluded <absolute path>: exit 0 if the path, or one of its parents below /data,
 # ends like a NAVIDROME_BACKUP_EXCLUDE pattern, so that the files in it would be left out of a
 # backup. Only paths below /data are checked (nothing else is backed up as app data).
 # Sets ND_EXCLUDED_BY_PATH and ND_EXCLUDED_BY_PATTERN for the message (read by 10-config.sh).
-# shellcheck disable=SC2034
 nd_datafolder_excluded() {
   local pattern i j n m ok
   local -a segs pat
@@ -59,12 +75,14 @@ nd_datafolder_excluded() {
     for ((i = m + 1; i <= n; i++)); do
       ok=1
       for ((j = 0; j < m; j++)); do
-        # shellcheck disable=SC2053  # the right side is meant as a glob pattern
-        [[ "${segs[i - m + j]}" == ${pat[j]} ]] || { ok=0; break; }
+        nd_glob_to_regex "${pat[j]}"
+        [[ "${segs[i - m + j]}" =~ ${ND_GLOB_REGEX} ]] || { ok=0; break; }
       done
       if [ "${ok}" -eq 1 ]; then
+        # exported (not only set) because 10-config.sh reads them after the call
         ND_EXCLUDED_BY_PATH="/$(IFS=/; echo "${segs[*]:0:i}")"
         ND_EXCLUDED_BY_PATTERN="${pattern}"
+        export ND_EXCLUDED_BY_PATH ND_EXCLUDED_BY_PATTERN
         return 0
       fi
     done

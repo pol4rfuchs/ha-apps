@@ -59,3 +59,22 @@ def test_guard_matches_supervisor_rule():
     for path in ok + refused:
         if path.startswith("/data") and ".." not in path and "//" not in path and not path.endswith("/"):
             assert _guard(path) == _supervisor_would_exclude(path), path
+
+
+def _normalized(path):
+    script = f'. "{HELPER}"; nd_normalize_path "$1"; printf %s "$ND_NORMALIZED_PATH"'
+    return subprocess.run(["bash", "-c", script, "x", path], check=True, capture_output=True, text=True).stdout
+
+
+def test_trailing_slash_data_folder_is_normalized():
+    # 10-config.sh compares the normalized path with /data/cache; "/data/" must not look different
+    assert _normalized("/data/") == "/data"
+    assert _normalized("/data//cache/") == "/data/cache"
+    assert _normalized("/data/./cache/../cache") == "/data/cache"
+    assert _normalized("/") == "/"
+
+
+def test_start_script_uses_normalized_path_for_cache_comparison():
+    text = (APP / "rootfs" / "etc" / "cont-init.d" / "10-config.sh").read_text(encoding="utf-8")
+    assert 'nd_normalize_path "${ND_DATAFOLDER}"' in text
+    assert '"${ND_DATAFOLDER_NORM}/cache" != "${ND_CACHEFOLDER}"' in text

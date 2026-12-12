@@ -15,7 +15,8 @@ configuration:
     name: Data folder
     description: >-
       Speicherort der Datenbank (nicht des Caches: der liegt immer in /data/cache).
-      Standard: /data. Home-Assistant-Backups enthalten die Datenbank, lassen aber
+      Standard: /data. Home-Assistant-Backups enthalten die Datenbank (solange der Datenordner nicht
+      wie eines der folgenden Muster endet, sonst startet die App nicht), lassen aber
       die Cache-Dateien in den Hash-Unterordnern zweiter Ebene von
       /data/cache/images und /data/cache/transcoding aus sowie den
       kompilierten Plugin-Cache (/data/cache/plugins/wazero-*); Markerdateien und

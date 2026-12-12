@@ -100,13 +100,16 @@ esac
 # the persistent volume and lets config.yaml (backup_exclude) name the regenerable
 # cache folders, which the Supervisor cannot do for a movable folder.
 ND_CACHEFOLDER="/data/cache"
-case "${ND_DATAFOLDER}" in
+# compare the normalized path ("/data/" and "/data//cache" must behave like "/data" and "/data/cache")
+nd_normalize_path "${ND_DATAFOLDER}"
+ND_DATAFOLDER_NORM="${ND_NORMALIZED_PATH}"
+case "${ND_DATAFOLDER_NORM}" in
   "${ND_CACHEFOLDER}"|"${ND_CACHEFOLDER}"/*)
     bashio::log.warning "ND_DATAFOLDER=${ND_DATAFOLDER} lies in the cache folder ${ND_CACHEFOLDER}: the database sits next to (or inside) the caches. Use /data instead and move navidrome.db, navidrome.db-wal and navidrome.db-shm there."
     ;;
 esac
 # An old cache below a custom data folder is no longer used (it stays on disk)
-if [ "${ND_DATAFOLDER}/cache" != "${ND_CACHEFOLDER}" ] && [ -d "${ND_DATAFOLDER}/cache" ]; then
+if [ "${ND_DATAFOLDER_NORM}/cache" != "${ND_CACHEFOLDER}" ] && [ -d "${ND_DATAFOLDER}/cache" ]; then
   bashio::log.info "Old cache folder ${ND_DATAFOLDER}/cache is no longer used (cache is now ${ND_CACHEFOLDER}); you can delete it."
 fi
 

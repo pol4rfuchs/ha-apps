@@ -37,7 +37,7 @@ Key options:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `ND_MUSICFOLDER` | `/media/music` | **Required.** Path to your music library. |
-| `ND_DATAFOLDER` | `/data` | Database location. The cache is not affected: it is always `/data/cache`. **Must stay under `/data`** (always persistent) or under `/config/addons_config/navidrome` *only if* `addon_config` is in the app's `map` config — any other path is wiped on restart. |
+| `ND_DATAFOLDER` | `/data` | Database location. The cache is not affected: it is always `/data/cache`. **Must stay under `/data`** (always persistent) or under `/config/addons_config/navidrome` *only if* `app_config` is in the app's `map` config — any other path is wiped on restart. |
 | `ND_SCANNER_SCHEDULE` | `@every 24h` | When the library is scanned automatically. Allowed: an interval such as `@every 24h` or `@every 1h30m`, the descriptors `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`, or a cron expression with 5 or 6 fields (for example `0 3 * * *` = every day at 03:00). `0` switches the automatic scan off (checked with Navidrome 0.64.2: no periodic scan is scheduled). An invalid value would make Navidrome stop at start, so the app replaces it with `@every 24h` and writes a warning to its log; the check is coarse and does not test the value ranges inside a cron field. |
 | `log_level` | `info` | `trace / debug / info / warning / error`. Sets Navidrome's `ND_LOGLEVEL` (`warning` → `warn`) and the app's own log output. Replaces the former `ND_LOGLEVEL` option. |
 | `ND_EXTRA_MUSIC_FOLDERS` | — | Comma-separated extra music folders (e.g. `/share/music2,/media/usb/music`). Each existing folder is linked into `ND_MUSICFOLDER` at start. |
@@ -60,15 +60,17 @@ The app runs Navidrome as **root**; there is no `PUID`/`PGID` option. Last.fm AP
 
 ## Backup and cache
 
-The app always keeps its cache in `/data/cache`, independent of `ND_DATAFOLDER`. Home Assistant backups of this app contain `/data` with the database (`navidrome.db`, `-wal`, `-shm`) but not the regenerable cache files. The paths below are relative to `/data` and name exactly what is left out:
+The app always keeps its cache in `/data/cache`, independent of `ND_DATAFOLDER`. Home Assistant backups of this app contain `/data` with the database (`navidrome.db`, `-wal`, `-shm`, as long as the data folder does not end like a pattern below) but not the regenerable cache files. The paths below are relative to `/data` and name exactly what is left out:
 
-- `cache/images/<xx>/<xx>/` (cover art cache, the hash folders of the second level, `<xx>` are two hex characters)
-- `cache/transcoding/<xx>/<xx>/` (transcoding cache, same layout)
+- `cache/images/??/??` (cover art cache; `??` means any two characters, in practice Navidrome's two-character hash folders `<xx>/<xx>`)
+- `cache/transcoding/??/??` (transcoding cache, same layout)
 - `cache/plugins/wazero-*` (compiled plugin code)
 
 Everything else stays in the backup: `cache/backgrounds`, the marker files `cache/images/.nd-migrated` and `cache/transcoding/.nd-migrated`, files placed directly in `cache/images` or `cache/transcoding`, and the empty `<xx>` folders. After a restore Navidrome rebuilds the caches on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
 
-**The Supervisor matches these patterns at the end of every path, not at `/data`.** A folder that ends like a pattern is left out of the backup with all its files, wherever it is (also an old cache below a custom data folder, for example `/data/music-db/cache/images/ab/cd/`, which is fine because that is only a cache). That would take the database with it if the data folder ended like a pattern. So the app **refuses to start** in that case: it logs a `FATAL` message naming the folder and the pattern and exits; nothing is changed or deleted. Examples that are refused: `/data/cache/images/aa/bb`, `/data/xyz/cache/images/aa/bb`, `/data/cache/transcoding/ab/cd`, and any folder below them. Use `/data` (the default) or another folder below `/data` such as `/data/music-db`. The check only looks at the folder path, it does not follow symlinks.
+**The Supervisor matches these patterns at the end of every path, not at `/data`.** A folder that ends like a pattern is left out of the backup with all its files, wherever it is (also an old cache below a custom data folder, for example `/data/music-db/cache/images/ab/cd/`, which is fine because that is only a cache). That would take the database with it if the data folder, or any folder above it below `/data`, ended like a pattern. So the app **refuses to start** in that case: it logs a `FATAL` message naming the folder and the pattern and exits; nothing is changed or deleted. Examples that are refused: `/data/cache/images/aa/bb`, `/data/xyz/cache/images/aa/bb`, `/data/cache/transcoding/ab/cd`, and any folder below them (a parent that ends like a pattern is enough). Use `/data` (the default) or another folder below `/data` such as `/data/music-db`. The check only looks at the folder path, it does not follow symlinks.
+
+**Limitation:** the database is only part of the backup while the data folder does not end like one of these patterns. If you already have a database in such a folder (for example from an earlier setup), the app does not start until you change `ND_DATAFOLDER`: stop the app, move `navidrome.db`, `navidrome.db-wal` and `navidrome.db-shm` to the new folder (for example `/data`), set `ND_DATAFOLDER` to it and start again. The app does not move or delete anything itself.
 
 `ND_DATAFOLDER=/data/cache` or `/data/cache/images` is not refused and starts, but the database then sits next to the caches, so the app logs a warning. Use `/data` instead.
 
