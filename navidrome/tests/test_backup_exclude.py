@@ -49,7 +49,7 @@ def test_guard_matches_supervisor_rule():
     refused = [
         "/data/xyz/cache/images/aa/bb", "/data/cache/transcoding/ab/cd",
         "/data//cache/images/aa/bb/", "/data/cache/images/aa/bb/sub",
-        "/data/cache/plugins/wazero-v1.12.0-amd64-linux", "/data/a/../cache/images/aa/bb",
+        "/data/cache/transcoding/ab/cd/x", "/data/a/../cache/images/aa/bb",
     ]
     for path in ok:
         assert not _guard(path), path
@@ -78,3 +78,30 @@ def test_start_script_uses_normalized_path_for_cache_comparison():
     text = (APP / "rootfs" / "etc" / "cont-init.d" / "10-config.sh").read_text(encoding="utf-8")
     assert 'nd_normalize_path "${ND_DATAFOLDER}"' in text
     assert '"${ND_DATAFOLDER_NORM}/cache" != "${ND_CACHEFOLDER}"' in text
+
+
+def test_user_plugin_named_wazero_is_not_excluded():
+    # a user plugin in <cache>/plugins must stay in the backup, so no wazero pattern exists
+    assert not any("wazero" in p or "plugins" in p for p in _config_patterns())
+    assert not _guard("/data/cache/plugins/wazero-demo.ndp")
+    assert not _supervisor_would_exclude("/data/cache/plugins/wazero-demo.ndp")
+
+
+def _has_control_chars(value):
+    script = f'. "{HELPER}"; nd_has_control_chars "$1"'
+    return subprocess.run(["bash", "-c", script, "x", value], check=False).returncode == 0
+
+
+def test_control_characters_in_data_folder_are_detected():
+    for bad in ["/data/a\nb", "/data\n/cache/images/aa/bb", "/data/a\tb", "/data/a\rb", "/data/a\x01b", "\n"]:
+        assert _has_control_chars(bad), repr(bad)
+    for good in ["/data", "/data/music-db", "/data/with space", "/data/ünï"]:
+        assert not _has_control_chars(good), repr(good)
+
+
+def test_start_script_refuses_control_characters_before_the_path_checks():
+    text = (APP / "rootfs" / "etc" / "cont-init.d" / "10-config.sh").read_text(encoding="utf-8")
+    guard = text.index('nd_has_control_chars "${ND_DATAFOLDER}"')
+    assert guard < text.index('nd_datafolder_excluded "${ND_DATAFOLDER}"')
+    block = text[guard:text.index("fi", guard)]
+    assert "bashio::log.fatal" in block and "exit 1" in block

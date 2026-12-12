@@ -15,15 +15,15 @@ configuration:
     name: Data folder
     description: >-
       Location of the database (not of the cache: that is always /data/cache).
-      Default: /data. Home Assistant backups keep the database (as long as the data folder does not
-      end like one of the patterns below, otherwise the app does not start) but leave out the
-      cached files in the second-level hash folders of /data/cache/images and
-      /data/cache/transcoding and the compiled plugin cache
-      (/data/cache/plugins/wazero-*); marker files and files placed directly in
-      those folders stay. The Supervisor matches these patterns at the end of a
-      path, so the app refuses to start if the data folder (or a parent of it)
-      ends like one of them, for example /data/cache/images/aa/bb. Do not put
-      the data folder inside /data/cache; the app warns about that.
+      Default: /data. Home Assistant backups keep the database as long as the data folder
+      lies in /data and its path does not end like one of the patterns below (otherwise the app
+      does not start). They leave out the second-level hash folders of /data/cache/images and
+      /data/cache/transcoding (<xx>/<xx>, with all their files); the empty first-level folders,
+      marker files, files placed directly in those folders and everything else stay. The
+      Supervisor matches these patterns at the end of a path, so the app refuses to start if
+      the data folder (or a parent of it) ends like one of them, for example
+      /data/cache/images/aa/bb. Do not put the data folder inside /data/cache; the app
+      warns about that unless the path is refused.
   log_level:
     name: Log level
     description: "Log verbosity of Navidrome and the app: trace, debug, info, warning, error."

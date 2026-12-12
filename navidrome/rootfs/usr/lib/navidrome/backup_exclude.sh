@@ -14,8 +14,14 @@
 NAVIDROME_BACKUP_EXCLUDE=(
   "cache/images/??/??"
   "cache/transcoding/??/??"
-  "cache/plugins/wazero-*"
 )
+
+# nd_has_control_chars <string>: exit 0 if the string contains a newline or any other control
+# character. The path checks below read one line only, so such a data folder is refused
+# outright (10-config.sh) instead of being checked on its first line.
+nd_has_control_chars() {
+  [[ "$1" =~ [[:cntrl:]] ]]
+}
 
 # nd_normalize_path <path>: collapse "//", drop "." and trailing "/", resolve ".." (no symlinks).
 # Result in ND_NORMALIZED_PATH (not via $(...), the segments of the caller stay untouched).

@@ -32,7 +32,6 @@ map:
 backup_exclude:
   - "cache/images/??/??"
   - "cache/transcoding/??/??"
-  - "cache/plugins/wazero-*"
 options:
   ND_MUSICFOLDER: /media/music
   ND_DATAFOLDER: /data
