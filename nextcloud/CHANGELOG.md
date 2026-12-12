@@ -1,5 +1,12 @@
 # Changelog
 
+## [33.0.27](https://github.com/pol4rfuchs/ha-apps/compare/nextcloud-v33.0.26...nextcloud-v33.0.27) (2026-12-12)
+
+
+### Bug Fixes
+
+* **nextcloud:** update upstream to 35.0.4-apach (changelog: https://github.com/nextcloud/server/releases) ([#1088](https://github.com/pol4rfuchs/ha-apps/issues/1088)) ([efcb7be](https://github.com/pol4rfuchs/ha-apps/commit/efcb7be2a7da18f69087e8baa6177231a91e41c3))
+
 ## [33.0.26](https://github.com/pol4rfuchs/ha-apps/compare/nextcloud-v33.0.25...nextcloud-v33.0.26) (2026-11-14)
 
 
