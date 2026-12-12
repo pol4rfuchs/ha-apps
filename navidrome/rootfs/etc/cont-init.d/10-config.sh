@@ -57,11 +57,13 @@ fi
 
 # --- Control characters in the data folder ---
 # The backup collision check below reads one line only; a newline or another control
-# character in the path would hide the rest of it. Refuse such a value; nothing is changed.
+# character in the path would hide the rest of it. A newline at the END would even be
+# dropped by "$(bashio::config ...)" before the check, so the raw value in options.json is
+# checked as well. Refuse such a value; nothing is changed.
 # shellcheck source=/dev/null
 . /usr/lib/navidrome/backup_exclude.sh
-if nd_has_control_chars "${ND_DATAFOLDER}"; then
-  bashio::log.fatal "ND_DATAFOLDER contains a newline or another control character and cannot be used. Nothing was changed. Set ND_DATAFOLDER to a plain path such as /data (the default)."
+if nd_has_control_chars "${ND_DATAFOLDER}" || nd_option_has_control_chars "${JSONSOURCE}" ND_DATAFOLDER; then
+  bashio::log.fatal "ND_DATAFOLDER contains a newline (also at the end) or another control character and cannot be used. Nothing was changed. Set ND_DATAFOLDER to a plain path such as /data (the default)."
   exit 1
 fi
 
@@ -118,7 +120,7 @@ case "${ND_DATAFOLDER_NORM}" in
 esac
 # An old cache below a custom data folder is no longer used (it stays on disk)
 if [ "${ND_DATAFOLDER_NORM}/cache" != "${ND_CACHEFOLDER}" ] && [ -d "${ND_DATAFOLDER}/cache" ]; then
-  bashio::log.info "Old cache folder ${ND_DATAFOLDER}/cache is no longer used (cache is now ${ND_CACHEFOLDER}); you can delete it."
+  bashio::log.info "The old cache folders ${ND_DATAFOLDER}/cache/images and ${ND_DATAFOLDER}/cache/transcoding are no longer used (cache is now ${ND_CACHEFOLDER}); you can delete these two folders. Do not delete anything else in ${ND_DATAFOLDER}/cache, for example plugins."
 fi
 
 # --- Create folders ---

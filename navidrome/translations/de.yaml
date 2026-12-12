@@ -16,14 +16,14 @@ configuration:
     description: >-
       Speicherort der Datenbank (nicht des Caches: der liegt immer in /data/cache).
       Standard: /data. Home-Assistant-Backups enthalten die Datenbank, solange der Datenordner
-      in /data liegt und sein Pfad nicht wie eines der folgenden Muster endet (sonst startet die
-      App nicht). Sie lassen die Hash-Unterordner zweiter Ebene von /data/cache/images und
-      /data/cache/transcoding aus (<xx>/<xx>, mit allen Dateien); die leeren Ordner erster
-      Ebene, Markerdateien, direkt in diesen Ordnern abgelegte Dateien und alles andere
+      in /data liegt und weder er noch ein übergeordneter Ordner (unterhalb von /data) wie eines
+      der folgenden Muster endet (sonst startet die App nicht). Sie lassen die Hash-Unterordner zweiter Ebene von
+      /data/cache/images und /data/cache/transcoding aus (<xx>/<xx>, mit allen Dateien); die leeren Ordner erster
+      Ebene, Markerdateien, jede Datei, deren Pfad auf kein Muster passt, und alles andere
       bleiben. Der Supervisor gleicht diese Muster am Pfadende ab, deshalb startet die App
       nicht, wenn der Datenordner (oder ein übergeordneter Ordner) so endet, zum Beispiel
-      /data/cache/images/aa/bb. Den Datenordner nicht innerhalb von /data/cache anlegen; die
-      App warnt davor, sofern der Pfad nicht ohnehin abgelehnt wird.
+      /data/cache/images/aa/bb (nur für Datenordner unter /data). Den Datenordner nicht innerhalb von
+      /data/cache anlegen; die App warnt davor, sofern der Pfad nicht ohnehin abgelehnt wird.
   log_level:
     name: Log-Level
     description: "Detailgrad der Logs von Navidrome und der App: trace, debug, info, warning, error."

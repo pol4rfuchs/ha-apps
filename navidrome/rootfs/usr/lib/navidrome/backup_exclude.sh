@@ -23,6 +23,14 @@ nd_has_control_chars() {
   [[ "$1" =~ [[:cntrl:]] ]]
 }
 
+# nd_option_has_control_chars <options.json> <key>: exit 0 if the raw JSON value of the option
+# contains a control character (also a newline at the END, which "$(...)" would strip before
+# the checks above ever see it). jq reads the file directly, no command substitution. Exit 1 if
+# the file or the key is missing or the value is clean.
+nd_option_has_control_chars() {
+  jq -e --arg k "$2" '(.[$k] // "") | tostring | test("[[:cntrl:]]")' "$1" > /dev/null 2>&1
+}
+
 # nd_normalize_path <path>: collapse "//", drop "." and trailing "/", resolve ".." (no symlinks).
 # Result in ND_NORMALIZED_PATH (not via $(...), the segments of the caller stay untouched).
 nd_normalize_path() {
