@@ -1,6 +1,7 @@
 """The data folder guard in the start script must follow backup_exclude in config.yaml."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -28,9 +29,13 @@ def _helper_patterns():
     return re.findall(r'"([^"]+)"', block.group(1))
 
 
-def _guard(path):
+def _guard(path, locale=None):
     script = f'. "{HELPER}"; nd_datafolder_excluded "$1"'
-    return subprocess.run(["bash", "-c", script, "x", path], check=False).returncode == 0
+    env = None
+    if locale is not None:
+        env = {**os.environ, "LC_ALL": locale}
+        env.pop("LANG", None)
+    return subprocess.run(["bash", "-c", script, "x", path], check=False, env=env).returncode == 0
 
 
 def _supervisor_would_exclude(path):
@@ -63,6 +68,24 @@ def test_guard_matches_supervisor_rule():
     for path in ok + refused:
         if path.startswith("/data") and ".." not in path and "//" not in path and not path.endswith("/"):
             assert _guard(path) == _supervisor_would_exclude(path), path
+
+
+def test_question_mark_matches_one_unicode_character_in_any_locale():
+    # Python's Path.match treats "?" as one character; the guard must do the same whatever LC_ALL is.
+    # Non-ASCII characters are written as escapes (the repo is English only).
+    paths = [
+        "/data/cache/images/\u00e4a/bb",  # 2-byte character
+        "/data/cache/images/aa/\u20ac\u20ac",  # two 3-byte characters, "?" must not need 3 matches
+        "/data/cache/transcoding/\U0001f600b/cd",  # 4-byte character
+        "/data/cache/images/\u00e4\u00e4a/bb",  # three characters: no match
+        "/data/\u00e4/cache/images/aa/bb",
+        "/data/cache/images/aa",
+    ]
+    for path in paths:
+        expected = _supervisor_would_exclude(path)
+        for locale in ("C", "C.UTF-8", "POSIX"):
+            assert _guard(path, locale) == expected, (path, locale)
+    assert _guard(paths[0], "C") and not _guard(paths[3], "C")
 
 
 def _normalized(path):

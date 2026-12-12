@@ -17,7 +17,8 @@ configuration:
       Speicherort der Datenbank (nicht des Caches: der liegt immer in /data/cache).
       Standard: /data. Home-Assistant-Backups enthalten die Datenbank, solange der Datenordner
       in /data liegt und weder er noch ein übergeordneter Ordner (unterhalb von /data) wie eines
-      der folgenden Muster endet (sonst startet die App nicht). Sie lassen die Hash-Unterordner zweiter Ebene von
+      der folgenden Muster endet (kollidiert ein Datenordner unter /data mit einem Muster, startet die App nicht;
+      ein Datenordner außerhalb von /data startet, gehört aber nicht zum /data-Backup). Sie lassen die Hash-Unterordner zweiter Ebene von
       /data/cache/images und /data/cache/transcoding aus (<xx>/<xx>, mit allen Dateien); die leeren Ordner erster
       Ebene, Markerdateien, jede Datei, deren Pfad auf kein Muster passt, und alles andere
       bleiben. Der Supervisor gleicht diese Muster am Pfadende ab, deshalb startet die App

@@ -72,14 +72,25 @@ nd_glob_to_regex() {
 # ends like a NAVIDROME_BACKUP_EXCLUDE pattern, so that the files in it would be left out of a
 # backup. Only paths below /data are checked (nothing else is backed up as app data).
 # Sets ND_EXCLUDED_BY_PATH and ND_EXCLUDED_BY_PATTERN for the message (read by 10-config.sh).
+# "?" must match exactly one character as in Python (a Unicode character, not a byte), whatever
+# locale the caller has: the regex matching below therefore runs under a UTF-8 locale (local to
+# this function). If that locale cannot be set, a path with non-ASCII characters is refused
+# (fail closed) instead of being compared byte by byte.
 nd_datafolder_excluded() {
   local pattern i j n m ok
+  local LC_ALL=C.UTF-8
   local -a segs pat
   nd_normalize_path "$1"
   case "${ND_NORMALIZED_PATH}" in
     /data | /data/*) ;;
     *) return 1 ;;
   esac
+  if ! [[ $'\xc3\xa4' =~ ^.$ ]] && [[ "${ND_NORMALIZED_PATH}" =~ [^\ -~] ]]; then
+    ND_EXCLUDED_BY_PATH="${ND_NORMALIZED_PATH}"
+    ND_EXCLUDED_BY_PATTERN="(UTF-8 locale unavailable, non-ASCII path)"
+    export ND_EXCLUDED_BY_PATH ND_EXCLUDED_BY_PATTERN
+    return 0
+  fi
   IFS=/ read -r -a segs <<< "${ND_NORMALIZED_PATH#/}"
   n="${#segs[@]}"
   for pattern in "${NAVIDROME_BACKUP_EXCLUDE[@]}"; do
