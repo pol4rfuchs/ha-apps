@@ -79,5 +79,5 @@ configuration:
 network:
   8599/tcp: >-
     Nicht verwendet. Die Oberfläche ist nur über Home Assistant Ingress erreichbar.
-    Die App hat keine eigene Anmeldung und weist jede Verbindung ab, die nicht vom Ingress-Gateway kommt,
-    daher diesen Port leer lassen. Nur im LAN oder über ein VPN nutzen, nie ins Internet weiterleiten.
+    Die App hat keine eigene Anmeldung: Sie nimmt nur Verbindungen vom Ingress-Gateway
+    (und von lokalem Loopback im Container) an, daher diesen Port leer lassen.
