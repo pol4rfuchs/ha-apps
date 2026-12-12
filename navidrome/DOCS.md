@@ -37,7 +37,7 @@ Key options:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `ND_MUSICFOLDER` | `/media/music` | **Required.** Path to your music library. |
-| `ND_DATAFOLDER` | `/data` | Database and cache location. **Must stay under `/data`** (always persistent) or under `/config/addons_config/navidrome` *only if* `addon_config` is in the app's `map` config — any other path is wiped on restart. |
+| `ND_DATAFOLDER` | `/data` | Database location. The cache is not affected: it is always `/data/cache`. **Must stay under `/data`** (always persistent) or under `/config/addons_config/navidrome` *only if* `addon_config` is in the app's `map` config — any other path is wiped on restart. |
 | `ND_SCANNER_SCHEDULE` | `@every 24h` | When the library is scanned automatically. Allowed: an interval such as `@every 24h` or `@every 1h30m`, the descriptors `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`, or a cron expression with 5 or 6 fields (for example `0 3 * * *` = every day at 03:00). `0` switches the automatic scan off (checked with Navidrome 0.64.2: no periodic scan is scheduled). An invalid value would make Navidrome stop at start, so the app replaces it with `@every 24h` and writes a warning to its log; the check is coarse and does not test the value ranges inside a cron field. |
 | `log_level` | `info` | `trace / debug / info / warning / error`. Sets Navidrome's `ND_LOGLEVEL` (`warning` → `warn`) and the app's own log output. Replaces the former `ND_LOGLEVEL` option. |
 | `ND_EXTRA_MUSIC_FOLDERS` | — | Comma-separated extra music folders (e.g. `/share/music2,/media/usb/music`). Each existing folder is linked into `ND_MUSICFOLDER` at start. |
@@ -60,10 +60,22 @@ The app runs Navidrome as **root**; there is no `PUID`/`PGID` option. Last.fm AP
 
 ## Backup and cache
 
-Home Assistant backups of this app contain `/data` with the database (`navidrome.db`) but not the regenerable caches: the image cache (`cache/images`), the transcoding cache (`cache/transcoding`) and the plugin compilation cache (`cache/plugins/wazero-*`) below the cache folder (`/data/cache` by default). Only these three folders are excluded, so a database or installed plugins stored under a custom `ND_DATAFOLDER` such as `/data/cache` stay in the backup. After a restore Navidrome rebuilds the caches on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
+The app always keeps its cache in `/data/cache`, independent of `ND_DATAFOLDER`. Home Assistant backups of this app contain `/data` with the database (`navidrome.db`, `-wal`, `-shm`) but not the regenerable cache files. The paths below are relative to `/data` and name exactly what is left out:
+
+- `cache/images/<xx>/<xx>/` (cover art cache, `<xx>` are two hex characters)
+- `cache/transcoding/<xx>/<xx>/` (transcoding cache)
+- `cache/plugins/wazero-*` (compiled plugin code)
+
+Everything else stays in the backup, including `cache/backgrounds`, the marker files `cache/images/.nd-migrated` and `cache/transcoding/.nd-migrated`, and the empty `<xx>` folders. The patterns are matched against the end of the path, so they would also hit an old cache below a custom data folder (for example `/data/music-db/cache/images/ab/cd/`), which is fine because that cache is only a cache. After a restore Navidrome rebuilds the caches on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
+
+**Do not put `ND_DATAFOLDER` inside `/data/cache`** (for example `/data/cache` or `/data/cache/images`): the database would sit next to the caches. The app still starts and the backup still keeps the database, but it writes a warning to its log. Use `/data` instead.
+
+**Update note:** before this change Navidrome put its cache in `<ND_DATAFOLDER>/cache`. With the default `/data` nothing changes. With another data folder, for example `/data/music-db`, the old cache folder stays on disk, is no longer used and is not touched; the app logs a hint, and you can delete it by hand. Navidrome fills the new cache in `/data/cache` on demand.
 
 ## Local and external access
 
 **Local (LAN):** open `http://<ha-host>:4533`; Subsonic clients use the same URL. Access is protected by Navidrome's own login. There is no `ssl` option, so use a reverse proxy if you need HTTPS.
+
+**Access scope:** use port `4533` only in your LAN or over a VPN. The app has no Ingress, so this port is the only way in.
 
 **External (internet):** recommendation **ok, but only through a reverse proxy with TLS.** Never forward port `4533` directly. Public share links stay off (`ND_ENABLESHARING: false` by default), and the outgoing services (Last.fm, ListenBrainz, insights collector, Gravatar) are all off by default; keep them opt-in.

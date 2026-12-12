@@ -81,6 +81,21 @@ case "${ND_DATAFOLDER}" in
     ;;
 esac
 
+# --- Cache folder ---
+# The cache is always /data/cache, independent of ND_DATAFOLDER. That keeps it on
+# the persistent volume and lets config.yaml (backup_exclude) name the regenerable
+# cache folders, which the Supervisor cannot do for a movable folder.
+ND_CACHEFOLDER="/data/cache"
+case "${ND_DATAFOLDER}" in
+  "${ND_CACHEFOLDER}"|"${ND_CACHEFOLDER}"/*)
+    bashio::log.warning "ND_DATAFOLDER=${ND_DATAFOLDER} lies in the cache folder ${ND_CACHEFOLDER}: the database sits next to (or inside) the caches. Use /data instead and move navidrome.db, navidrome.db-wal and navidrome.db-shm there."
+    ;;
+esac
+# An old cache below a custom data folder is no longer used (it stays on disk)
+if [ "${ND_DATAFOLDER}/cache" != "${ND_CACHEFOLDER}" ] && [ -d "${ND_DATAFOLDER}/cache" ]; then
+  bashio::log.info "Old cache folder ${ND_DATAFOLDER}/cache is no longer used (cache is now ${ND_CACHEFOLDER}); you can delete it."
+fi
+
 # --- Create folders ---
 mkdir -p "${ND_DATAFOLDER}"
 
@@ -90,6 +105,7 @@ else
   bashio::log.info "Music folder: ${ND_MUSICFOLDER}"
 fi
 bashio::log.info "Data folder : ${ND_DATAFOLDER}"
+bashio::log.info "Cache folder: ${ND_CACHEFOLDER}"
 
 # --- Multiple music folders via Symlinks ---
 if bashio::config.has_value 'ND_EXTRA_MUSIC_FOLDERS'; then
@@ -127,6 +143,7 @@ _env_write() {
 # Always set the required fields
 _env_write ND_MUSICFOLDER "${ND_MUSICFOLDER}"
 _env_write ND_DATAFOLDER  "${ND_DATAFOLDER}"
+_env_write ND_CACHEFOLDER "${ND_CACHEFOLDER}"
 _env_write ND_ADDRESS     "0.0.0.0"
 _env_write ND_PORT        "4533"
 # Navidrome uses "warn" instead of "warning"

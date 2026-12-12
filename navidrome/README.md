@@ -66,7 +66,7 @@ All options map 1:1 to [Navidrome environment variables](https://www.navidrome.o
 | Option | Default | Description |
 |---|---|---|
 | `ND_MUSICFOLDER` | `/media/music` | **Required.** Path to your music library. |
-| `ND_DATAFOLDER` | `/data` | Database and cache location. |
+| `ND_DATAFOLDER` | `/data` | Database location. The cache is always `/data/cache`, independent of this option. |
 | `ND_SCANNER_SCHEDULE` | `@every 24h` | Cron or duration. `0` = disabled. |
 | `log_level` | `info` | `trace / debug / info / warning / error`. Sets Navidrome's `ND_LOGLEVEL` (`warning` → `warn`) and the app's own log output. Replaces the former `ND_LOGLEVEL` option. |
 | `ND_ENABLEDOWNLOADS` | `true` | Allow downloading tracks from the UI. |
@@ -106,10 +106,10 @@ Full option reference: <https://www.navidrome.org/docs/usage/configuration-optio
 ```text
 /data/
 ├── navidrome.db      ← Library database
-└── cache/            ← Image, transcoding and plugin caches (not in HA backups)
+└── cache/            ← Fixed cache folder (cover art, transcoding, compiled plugin code)
 ```
 
-HA backups include the app `/data` directory automatically, except `cache/images`, `cache/transcoding` and `cache/plugins/wazero-*` (compiled plugin code). These caches are rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
+HA backups include the app `/data` directory automatically, except the cached files below `/data/cache`: the cover art cache (`cache/images/<xx>/<xx>/`), the transcoding cache (`cache/transcoding/<xx>/<xx>/`) and the compiled plugin cache (`cache/plugins/wazero-*`). Empty cache folders and the marker `.nd-migrated` stay in the backup. The caches are rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
 
 ---
 

@@ -30,9 +30,9 @@ map:
   - type: app_config
     read_only: false
 backup_exclude:
-  - "**/cache/images"
-  - "**/cache/transcoding"
-  - "**/cache/plugins/wazero-*"
+  - "cache/images/??/??"
+  - "cache/transcoding/??/??"
+  - "cache/plugins/wazero-*"
 options:
   ND_MUSICFOLDER: /media/music
   ND_DATAFOLDER: /data

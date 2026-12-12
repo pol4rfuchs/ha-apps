@@ -14,8 +14,12 @@ configuration:
   ND_DATAFOLDER:
     name: Data folder
     description: >-
-      Speicherort für Datenbank und Cache.
-      Standard: /data (die Datenbank ist in Home-Assistant-Backups enthalten, der Cache nicht)
+      Speicherort für die Datenbank. Der Cache liegt immer in /data/cache,
+      unabhängig von diesem Wert. Standard: /data. Home-Assistant-Backups
+      enthalten die Datenbank, aber nicht den Cover-Cache und den Transcoding-Cache
+      (die Dateien unter /data/cache/images und /data/cache/transcoding) und
+      nicht den kompilierten Plugin-Cache (/data/cache/plugins/wazero-*).
+      Den Datenordner nicht innerhalb von /data/cache anlegen.
   log_level:
     name: Log-Level
     description: "Detailgrad der Logs von Navidrome und der App: trace, debug, info, warning, error."
