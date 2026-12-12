@@ -60,7 +60,7 @@ The app runs Navidrome as **root**; there is no `PUID`/`PGID` option. Last.fm AP
 
 ## Backup and cache
 
-Home Assistant backups of this app contain `/data` with the database (`navidrome.db`) but not the cache (`/data/cache`: image cache, transcoding cache). After a restore Navidrome creates the folder again and rebuilds the cache on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
+Home Assistant backups of this app contain `/data` with the database (`navidrome.db`) but not the regenerable caches: the image cache (`cache/images`), the transcoding cache (`cache/transcoding`) and the plugin compilation cache (`cache/plugins/wazero-*`) below the cache folder (`/data/cache` by default). Only these three folders are excluded, so a database or installed plugins stored under a custom `ND_DATAFOLDER` such as `/data/cache` stay in the backup. After a restore Navidrome rebuilds the caches on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
 
 ## Local and external access
 

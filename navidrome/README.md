@@ -106,10 +106,10 @@ Full option reference: <https://www.navidrome.org/docs/usage/configuration-optio
 ```text
 /data/
 ├── navidrome.db      ← Library database
-└── cache/            ← Transcoding cache, artwork cache (not in HA backups)
+└── cache/            ← Image, transcoding and plugin caches (not in HA backups)
 ```
 
-HA backups include the app `/data` directory automatically, except `cache/`. The cache is rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
+HA backups include the app `/data` directory automatically, except `cache/images`, `cache/transcoding` and `cache/plugins/wazero-*` (compiled plugin code). These caches are rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
 
 ---
 

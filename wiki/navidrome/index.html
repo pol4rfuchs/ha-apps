@@ -685,9 +685,9 @@ Data       → /data (database, cache)</code></pre>
       <div class="doc-content">
         <pre><code>/data/
 ├── navidrome.db    # Library database (artists, albums, tracks, ratings)
-└── cache/          # Transcoding cache and artwork cache (not in HA backups)</code></pre>
+└── cache/          # Image, transcoding and plugin caches (not in HA backups)</code></pre>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup</h2>
-        <p>Home Assistant backups include the app <code>/data</code> directory automatically, except <code>cache/</code>, which Navidrome rebuilds on demand after a restore (the first cover and transcoded requests are a little slower). The music files themselves are not backed up — they live outside <code>/data</code> in your media folder.</p>
+        <p>Home Assistant backups include the app <code>/data</code> directory automatically, except <code>cache/images</code>, <code>cache/transcoding</code> and <code>cache/plugins/wazero-*</code>, which Navidrome rebuilds on demand after a restore (the first cover and transcoded requests are a little slower). The music files themselves are not backed up — they live outside <code>/data</code> in your media folder.</p>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>
           <li>For rollback, restore the Navidrome app data partition.</li>
