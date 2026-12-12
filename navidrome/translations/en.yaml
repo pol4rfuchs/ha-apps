@@ -17,10 +17,11 @@ configuration:
       Location of the database (not of the cache: that is always /data/cache).
       Default: /data. Home Assistant backups keep the database as long as the data folder
       lies in /data and neither it nor any folder above it (below /data) ends like one of the
-      patterns below (if a data folder under /data collides with a pattern, the app does not start;
-      a data folder outside /data starts but is not part of the /data backup). They leave out the second-level hash folders
+      patterns below (the backup pattern check stops the app only for a data folder under /data that collides with a pattern;
+      a data folder outside /data passes this check but is not part of the /data backup;
+      a path with a control character is refused anywhere). They leave out the second-level hash folders
       of /data/cache/images and /data/cache/transcoding (<xx>/<xx>, with all their files); the empty first-level folders,
-      marker files, every file whose path matches none of the patterns and everything
+      marker files, every file whose path neither ends like a pattern nor lies below a folder that does and everything
       else stay. The Supervisor matches these patterns at the end of a path, so the app refuses to start if
       the data folder (or a parent of it) ends like one of them, for example
       /data/cache/images/aa/bb (only for data folders under /data). Do not put the data folder inside
