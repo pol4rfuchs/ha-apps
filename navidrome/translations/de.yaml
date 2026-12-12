@@ -15,7 +15,7 @@ configuration:
     name: Data folder
     description: >-
       Speicherort für Datenbank und Cache.
-      Standard: /data (in Home-Assistant-Backups enthalten)
+      Standard: /data (die Datenbank ist in Home-Assistant-Backups enthalten, der Cache nicht)
   log_level:
     name: Log-Level
     description: "Detailgrad der Logs von Navidrome und der App: trace, debug, info, warning, error."
@@ -115,3 +115,11 @@ configuration:
   ND_ENABLEINSIGHTSCOLLECTOR:
     name: Anonyme Nutzungsstatistiken
     description: Anonyme Statistiken an das Navidrome-Projekt senden. Standard deaktiviert.
+
+network:
+  4533/tcp: >-
+    Weboberfläche und Subsonic-API von Navidrome (auch für Subsonic-Clients).
+    Diese App hat kein Ingress, über diesen Port erreichst du sie.
+    Der Zugriff ist durch die eigene Anmeldung von Navidrome geschützt.
+    Nur im LAN oder über ein VPN nutzen. Für Zugriff aus dem Internet einen
+    Reverse Proxy mit TLS verwenden und diesen Port nie direkt weiterleiten.

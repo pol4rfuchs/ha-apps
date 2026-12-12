@@ -58,6 +58,10 @@ The app runs Navidrome as **root**; there is no `PUID`/`PGID` option. Last.fm AP
 | Client can't connect | Use Subsonic API URL: `http://[HA-IP]:4533` |
 | Admin user / library gone after restart (pre-v2.1.3) | `ND_DATAFOLDER` pointed to a non-persistent path. Update the app, then check the log for an automatic migration message. If your data was already lost, recreate the admin user once. |
 
+## Backup and cache
+
+Home Assistant backups of this app contain `/data` with the database (`navidrome.db`) but not the cache (`/data/cache`: image cache, transcoding cache). After a restore Navidrome creates the folder again and rebuilds the cache on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
+
 ## Local and external access
 
 **Local (LAN):** open `http://<ha-host>:4533`; Subsonic clients use the same URL. Access is protected by Navidrome's own login. There is no `ssl` option, so use a reverse proxy if you need HTTPS.

@@ -29,6 +29,8 @@ map:
     read_only: false
   - type: app_config
     read_only: false
+backup_exclude:
+  - "**/cache"
 options:
   ND_MUSICFOLDER: /media/music
   ND_DATAFOLDER: /data
