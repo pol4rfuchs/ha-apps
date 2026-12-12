@@ -17,15 +17,15 @@ configuration:
       Location of the database (not of the cache: that is always /data/cache).
       Default: /data. Home Assistant backups keep the database as long as the data folder
       lies in /data and neither it nor any folder above it (below /data) ends like one of the
-      patterns below (the backup pattern check stops the app only for a data folder under /data that collides with a pattern;
-      a data folder outside /data passes this check but is not part of the /data backup;
-      a path with a control character is refused anywhere). They leave out the second-level hash folders
-      of /data/cache/images and /data/cache/transcoding (<xx>/<xx>, with all their files); the empty first-level folders,
-      marker files, every file whose path neither ends like a pattern nor lies below a folder that does and everything
-      else stay. The Supervisor matches these patterns at the end of a path, so the app refuses to start if
-      the data folder (or a parent of it) ends like one of them, for example
-      /data/cache/images/aa/bb (only for data folders under /data). Do not put the data folder inside
-      /data/cache; the app warns about that unless the path is refused.
+      patterns below. The Supervisor leaves out every file or folder below /data whose path
+      ends like cache/images/??/?? or cache/transcoding/??/?? (?? = any two characters,
+      in practice the hash folders <xx>/<xx> of the cache), with everything below it, at any depth.
+      The empty first-level folders, marker files and all other paths stay. So the app refuses
+      to start if a data folder under /data (or a parent of it) ends like a pattern, for example
+      /data/cache/images/aa/bb. A data folder outside /data is not checked by this, but it is
+      not part of the /data backup; a path with a control character is always refused.
+      Do not put the data folder inside /data/cache; the app warns about that unless the path
+      is refused.
   log_level:
     name: Log level
     description: "Log verbosity of Navidrome and the app: trace, debug, info, warning, error."

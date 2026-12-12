@@ -17,16 +17,16 @@ configuration:
       Speicherort der Datenbank (nicht des Caches: der liegt immer in /data/cache).
       Standard: /data. Home-Assistant-Backups enthalten die Datenbank, solange der Datenordner
       in /data liegt und weder er noch ein übergeordneter Ordner (unterhalb von /data) wie eines
-      der folgenden Muster endet (die Backup-Musterprüfung stoppt die App nur bei einem Datenordner
-      unter /data, der mit einem Muster kollidiert;
-      ein Datenordner außerhalb von /data besteht diese Prüfung, gehört aber nicht zum /data-Backup;
-      ein Pfad mit Steuerzeichen wird überall abgelehnt). Sie lassen die Hash-Unterordner zweiter Ebene von
-      /data/cache/images und /data/cache/transcoding aus (<xx>/<xx>, mit allen Dateien); die leeren Ordner erster
-      Ebene, Markerdateien, jede Datei, deren Pfad weder wie ein Muster endet noch unter einem Ordner liegt, der so endet, und alles andere
-      bleiben. Der Supervisor gleicht diese Muster am Pfadende ab, deshalb startet die App
-      nicht, wenn der Datenordner (oder ein übergeordneter Ordner) so endet, zum Beispiel
-      /data/cache/images/aa/bb (nur für Datenordner unter /data). Den Datenordner nicht innerhalb von
-      /data/cache anlegen; die App warnt davor, sofern der Pfad nicht ohnehin abgelehnt wird.
+      der folgenden Muster endet. Der Supervisor lässt jede Datei und jeden Ordner unterhalb
+      von /data aus, deren Pfad wie cache/images/??/?? oder cache/transcoding/??/?? endet
+      (?? = beliebige zwei Zeichen, in der Praxis die Hash-Ordner <xx>/<xx> des Caches), samt allem
+      darunter, in jeder Tiefe. Die leeren Ordner erster Ebene, Markerdateien und alle anderen
+      Pfade bleiben. Deshalb startet die App nicht, wenn ein Datenordner unter /data (oder ein
+      übergeordneter Ordner) wie ein Muster endet, zum Beispiel /data/cache/images/aa/bb.
+      Ein Datenordner außerhalb von /data wird dadurch nicht geprüft, gehört aber nicht zum
+      /data-Backup; ein Pfad mit Steuerzeichen wird immer abgelehnt. Den Datenordner nicht
+      innerhalb von /data/cache anlegen; die App warnt davor, sofern der Pfad nicht ohnehin
+      abgelehnt wird.
   log_level:
     name: Log-Level
     description: "Detailgrad der Logs von Navidrome und der App: trace, debug, info, warning, error."
