@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.0.8](https://github.com/pol4rfuchs/ha-apps/compare/matrix_synapse-v2.0.7...matrix_synapse-v2.0.8) (2026-12-12)
+
+
+### Bug Fixes
+
+* **matrix_synapse:** update dependency matrix-synapse to v1.167.0 ([#1078](https://github.com/pol4rfuchs/ha-apps/issues/1078)) ([81b6cfd](https://github.com/pol4rfuchs/ha-apps/commit/81b6cfd31d87e13ce2447f9616146ea34886d8a7))
+
 ## [2.0.7](https://github.com/pol4rfuchs/ha-apps/compare/matrix_synapse-v2.0.6...matrix_synapse-v2.0.7) (2026-12-05)
 
 
