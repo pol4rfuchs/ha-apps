@@ -26,3 +26,6 @@ configuration:
   log_level:
     name: Log-Level
     description: "Minimaler Schweregrad, der an das Home-Assistant-Supervisor-Log weitergegeben wird (debug/info/warn/error). Das eigene Debug-Feed der Web-UI zeigt unabhängig davon immer alle Einträge."
+
+network:
+  8099/tcp: "Optionaler direkter Zugriff auf die Web-Oberfläche. Ingress funktioniert auch ohne diesen Port; leere ihn, wenn du nur Ingress willst. Nur im LAN oder über ein VPN nutzen, nie ins Internet weiterleiten."

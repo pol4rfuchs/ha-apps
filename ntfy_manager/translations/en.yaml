@@ -26,3 +26,6 @@ configuration:
   log_level:
     name: Log Level
     description: "Minimum severity forwarded to the Home Assistant Supervisor log (debug/info/warn/error). The web UI's own Debug feed always shows every entry regardless of this setting."
+
+network:
+  8099/tcp: "Optional direct web UI access (web interface). Ingress works without this port; clear it if you only want Ingress. Use it only in your LAN or over a VPN, never forward it to the internet."
