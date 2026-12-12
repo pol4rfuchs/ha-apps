@@ -109,7 +109,9 @@ Full option reference: <https://www.navidrome.org/docs/usage/configuration-optio
 └── cache/            ← Fixed cache folder (cover art, transcoding, compiled plugin code)
 ```
 
-HA backups include the app `/data` directory automatically, except the cached files below `/data/cache`: the cover art cache (`cache/images/<xx>/<xx>/`), the transcoding cache (`cache/transcoding/<xx>/<xx>/`) and the compiled plugin cache (`cache/plugins/wazero-*`). Empty cache folders and the marker `.nd-migrated` stay in the backup. The caches are rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
+HA backups include the app `/data` directory automatically, except the cached files in the second-level hash folders of `cache/images` (`cache/images/<xx>/<xx>/`) and `cache/transcoding` (`cache/transcoding/<xx>/<xx>/`) and the compiled plugin cache (`cache/plugins/wazero-*`), all relative to `/data`. Marker files such as `.nd-migrated`, files placed directly in those folders and empty folders stay in the backup. The caches are rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
+
+The Supervisor matches these patterns at the end of a path, so the app refuses to start (log message `FATAL`, data untouched) if `ND_DATAFOLDER` ends like one of them, for example `/data/cache/images/aa/bb` or `/data/cache/transcoding/ab/cd`.
 
 ---
 

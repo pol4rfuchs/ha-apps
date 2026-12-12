@@ -536,7 +536,7 @@ Data       → /data (database, cache)</code></pre>
         <table>
           <thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><code>ND_DATAFOLDER</code></td><td><code>/data</code></td><td>Database and cache location.</td></tr>
+            <tr><td><code>ND_DATAFOLDER</code></td><td><code>/data</code></td><td>Database location. The cache is not affected: it is always <code>/data/cache</code>. The app refuses to start if the folder ends like a backup exclude pattern (see <a href="#persistence">Persistence</a>).</td></tr>
             <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>trace / debug / info / warning / error</code>. Sets Navidrome's <code>ND_LOGLEVEL</code> and replaces the former <code>ND_LOGLEVEL</code> option.</td></tr>
             <tr><td><code>ND_EXTRA_MUSIC_FOLDERS</code></td><td>—</td><td>Comma-separated extra music folders (e.g. <code>/share/music2,/media/usb/music</code>). Each existing folder is linked into <code>ND_MUSICFOLDER</code> at start.</td></tr>
           </tbody>
@@ -687,7 +687,7 @@ Data       → /data (database, cache)</code></pre>
 ├── navidrome.db    # Library database (artists, albums, tracks, ratings)
 └── cache/          # Fixed cache folder (cover art, transcoding, compiled plugin code)</code></pre>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup</h2>
-        <p>Home Assistant backups include the app <code>/data</code> directory automatically, except the cached files below <code>/data/cache</code> (the cache is always there, independent of <code>ND_DATAFOLDER</code>): <code>cache/images/&lt;xx&gt;/&lt;xx&gt;/</code>, <code>cache/transcoding/&lt;xx&gt;/&lt;xx&gt;/</code> and <code>cache/plugins/wazero-*</code>. Navidrome rebuilds them on demand after a restore (the first cover and transcoded requests are a little slower). Empty cache folders and the <code>.nd-migrated</code> markers stay in the backup. Do not put <code>ND_DATAFOLDER</code> inside <code>/data/cache</code>; the app warns in its log if you do. The music files themselves are not backed up — they live outside <code>/data</code> in your media folder.</p>
+        <p>Home Assistant backups include the app <code>/data</code> directory automatically, except the cached files in the second-level hash folders of the fixed cache folder <code>/data/cache</code> (independent of <code>ND_DATAFOLDER</code>): <code>cache/images/&lt;xx&gt;/&lt;xx&gt;/</code>, <code>cache/transcoding/&lt;xx&gt;/&lt;xx&gt;/</code> and <code>cache/plugins/wazero-*</code>, relative to <code>/data</code>. Navidrome rebuilds them on demand after a restore (the first cover and transcoded requests are a little slower). Marker files such as <code>.nd-migrated</code>, files placed directly in those folders and empty folders stay in the backup. The Supervisor matches these patterns at the end of a path, so the app refuses to start (log message <code>FATAL</code>, data untouched) if <code>ND_DATAFOLDER</code> ends like one of them, for example <code>/data/cache/images/aa/bb</code>. Do not put <code>ND_DATAFOLDER</code> inside <code>/data/cache</code> either; the app only warns then. The music files themselves are not backed up — they live outside <code>/data</code> in your media folder.</p>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>
           <li>For rollback, restore the Navidrome app data partition.</li>

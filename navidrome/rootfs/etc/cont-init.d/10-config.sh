@@ -55,6 +55,20 @@ if bashio::var.is_empty "${ND_MUSICFOLDER}"; then
   exit 1
 fi
 
+# --- Backup collision guard ---
+# config.yaml (backup_exclude) leaves the regenerable cache folders out of Home Assistant
+# backups. The Supervisor matches those patterns against the END of every path, so a data
+# folder that ends like one of them would be left out as a whole, database included, and
+# a restore would come back without it. Refuse to start instead; nothing is changed or
+# deleted. The pattern list lives in backup_exclude.sh (kept equal to config.yaml by
+# navidrome/tests/test_backup_exclude.py).
+# shellcheck source=/dev/null
+. /usr/lib/navidrome/backup_exclude.sh
+if nd_datafolder_excluded "${ND_DATAFOLDER}"; then
+  bashio::log.fatal "ND_DATAFOLDER=${ND_DATAFOLDER} cannot be used: ${ND_EXCLUDED_BY_PATH} matches the backup exclude pattern '${ND_EXCLUDED_BY_PATTERN}' (config.yaml, backup_exclude). Home Assistant backups would leave out this folder with the database and a restore would lose it. Nothing was changed. Set ND_DATAFOLDER to /data (the default) or to another folder below /data whose path does not end like that, for example /data/music-db."
+  exit 1
+fi
+
 # --- Migration: old, NON-persistent data path (bug up to v2.1.2) ---
 # Up to v2.1.2 the default pointed to /config/addons_config/navidrome without
 # "addon_config" being in the map block -> the path lived in the ephemeral

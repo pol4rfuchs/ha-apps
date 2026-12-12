@@ -1,0 +1,73 @@
+# shellcheck shell=bash
+# Sourced by /etc/cont-init.d/10-config.sh (no bashio needed, so the tests can source it too).
+#
+# NAVIDROME_BACKUP_EXCLUDE must stay identical to `backup_exclude:` in config.yaml
+# (same patterns, same order); navidrome/tests/test_backup_exclude.py checks that.
+#
+# How the Supervisor applies them (Supervisor 2026.12.2, apps/app.py, tested in ha-testenv):
+# every file and folder of /data is matched with Path.match(pattern) against its full
+# path. A relative pattern is compared with the LAST segments of the path, so it is not
+# anchored at /data: it hits wherever a path ends like that. A matching folder is left
+# out of the backup together with everything below it.
+# That would also drop the database if the data folder itself, or one of its parents,
+# ends like a pattern. 10-config.sh refuses to start then (nd_datafolder_excluded).
+NAVIDROME_BACKUP_EXCLUDE=(
+  "cache/images/??/??"
+  "cache/transcoding/??/??"
+  "cache/plugins/wazero-*"
+)
+
+# nd_normalize_path <path>: collapse "//", drop "." and trailing "/", resolve ".." (no symlinks).
+# Result in ND_NORMALIZED_PATH (not via $(...), the segments of the caller stay untouched).
+nd_normalize_path() {
+  local part
+  local -a in out=()
+  IFS=/ read -r -a in <<< "$1"
+  for part in "${in[@]}"; do
+    case "${part}" in
+      "" | ".") ;;
+      "..")
+        if [ "${#out[@]}" -gt 0 ]; then
+          unset 'out[${#out[@]}-1]'
+        fi
+        ;;
+      *) out+=("${part}") ;;
+    esac
+  done
+  ND_NORMALIZED_PATH="/$(IFS=/; echo "${out[*]}")"
+}
+
+# nd_datafolder_excluded <absolute path>: exit 0 if the path, or one of its parents below /data,
+# ends like a NAVIDROME_BACKUP_EXCLUDE pattern, so that the files in it would be left out of a
+# backup. Only paths below /data are checked (nothing else is backed up as app data).
+# Sets ND_EXCLUDED_BY_PATH and ND_EXCLUDED_BY_PATTERN for the message (read by 10-config.sh).
+# shellcheck disable=SC2034
+nd_datafolder_excluded() {
+  local pattern i j n m ok
+  local -a segs pat
+  nd_normalize_path "$1"
+  case "${ND_NORMALIZED_PATH}" in
+    /data | /data/*) ;;
+    *) return 1 ;;
+  esac
+  IFS=/ read -r -a segs <<< "${ND_NORMALIZED_PATH#/}"
+  n="${#segs[@]}"
+  for pattern in "${NAVIDROME_BACKUP_EXCLUDE[@]}"; do
+    IFS=/ read -r -a pat <<< "${pattern}"
+    m="${#pat[@]}"
+    # prefix of i segments (i=1 is /data itself); the pattern needs m segments below /data
+    for ((i = m + 1; i <= n; i++)); do
+      ok=1
+      for ((j = 0; j < m; j++)); do
+        # shellcheck disable=SC2053  # the right side is meant as a glob pattern
+        [[ "${segs[i - m + j]}" == ${pat[j]} ]] || { ok=0; break; }
+      done
+      if [ "${ok}" -eq 1 ]; then
+        ND_EXCLUDED_BY_PATH="/$(IFS=/; echo "${segs[*]:0:i}")"
+        ND_EXCLUDED_BY_PATTERN="${pattern}"
+        return 0
+      fi
+    done
+  done
+  return 1
+}
