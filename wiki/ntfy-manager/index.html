@@ -528,7 +528,7 @@
       <div class="alert-icon">⚠️</div>
       <div class="alert-body">
         <strong>External access</strong>
-        Recommendation: <strong>not recommended, VPN only.</strong> The panel manages ntfy users, tokens and ACLs. If it still has to be published: reverse proxy with TLS plus additional access control. The session cookie does not carry the <code>Secure</code> flag.
+        Recommendation: <strong>not recommended, VPN only.</strong> The panel manages ntfy users, tokens and ACLs. Do not publish it with a port forward or a reverse proxy; reach it from outside over a VPN into your home network only. The session cookie does not carry the <code>Secure</code> flag, so it must only travel over your LAN or VPN.
       </div>
     </div>
   </div>

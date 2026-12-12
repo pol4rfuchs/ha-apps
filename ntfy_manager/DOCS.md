@@ -113,7 +113,7 @@ The backend tried `GET /v1/account` against `ntfy_base_url` and got a network er
 Make sure you picked the correct `ntfy_auth_type`. Some ntfy servers block `none` even when defaults look open.
 
 **SSE stream disconnects every minute**
-nginx is set to `proxy_read_timeout 24h`. If you're behind a reverse proxy, check that proxy's read timeout — many CDNs cap at 60s.
+nginx is set to `proxy_read_timeout 24h`. If you run a reverse proxy inside your LAN or VPN in front of it, check that proxy's read timeout — many CDNs cap at 60s.
 
 **Reservation API returns 404**
 You're using a ntfy server too old to support reservations. Reservations are a paid-tier / self-host-with-payments feature.
@@ -136,4 +136,4 @@ Tested by the maintainer on a Raspberry Pi 4 with HAOS 18.5, AppArmor enforcing:
 
 **Local (LAN):** open the panel from the Home Assistant sidebar (Ingress, protected by your HA login) or, optionally, directly on `http://<ha-host>:8099`. The direct port is optional; clear it in the app's Network tab if you only want Ingress. The credentials from the app configuration are only used for requests coming through Ingress; on the direct port the panel always asks for an ntfy login. The session cookie is encrypted.
 
-**External (internet):** recommendation **not recommended, VPN only.** The panel manages ntfy users, tokens and ACLs. If you must publish it, use a reverse proxy with TLS plus an additional access layer. The session cookie is not flagged `Secure` (the panel assumes plain HTTP behind Ingress).
+**External (internet):** recommendation **not recommended, VPN only.** The panel manages ntfy users, tokens and ACLs. Do not publish it with a port forward or a reverse proxy; to reach it from outside, connect to your home network over a VPN and then use Ingress or `http://<ha-host>:8099`. The session cookie is not flagged `Secure` (the panel assumes plain HTTP behind Ingress), so it must only travel over your LAN or VPN.
