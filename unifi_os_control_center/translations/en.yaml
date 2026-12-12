@@ -80,4 +80,5 @@ network:
   8599/tcp: >-
     Not used. The UI is only reachable through Home Assistant Ingress.
     The app has no login of its own: it only accepts connections from the Ingress gateway
-    (and from local loopback inside the container), so leave this port empty.
+    (and from local loopback inside the container). Leave this field empty and never forward
+    the port to the internet.

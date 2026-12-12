@@ -616,7 +616,7 @@ device_offline_grace_polls: 2</code></pre>
       </div>
       <div class="doc-content">
         <ul>
-          <li>The UI is reachable <strong>only through Home Assistant Ingress</strong>; the app has no login of its own and rejects connections that do not come from the Ingress gateway. No host port is published.</li>
+          <li>The UI is reachable <strong>only through Home Assistant Ingress</strong>; the app has no login of its own and rejects connections that do not come from the Ingress gateway (local loopback inside the container is the only other exception). No host port is published.</li>
           <li><code>api_key</code> and <code>ntfy_token</code> use the protected password schema and are never returned to the browser.</li>
           <li>Keep <code>verify_tls: true</code>; prefer a trusted certificate or internal CA over disabling verification.</li>
           <li>Assets are bundled locally: no Google Fonts, no CDN scripts, no analytics, no tracking.</li>
@@ -625,7 +625,7 @@ device_offline_grace_polls: 2</code></pre>
         <h2 id="un-backup"><a class="anchor" href="#un-backup">#</a>Storage & backup</h2>
         <p>Telemetry, alerts and snapshots live in <code>/data/unifi_control_center.db</code> (SQLite WAL). The app declares <code>backup: hot</code>, so Home Assistant backups include it without stopping the app. After a restore or migration, re-check routing/DNS and recreate the API key if needed.</p>
         <h2 id="ext-access"><a class="anchor" href="#ext-access">#</a>Local and external access</h2>
-        <p><strong>Local (LAN):</strong> reachable only through Home Assistant Ingress (sidebar). The app has no host port, and a guard rejects every request that does not come from the Supervisor's ingress gateway.</p>
+        <p><strong>Local (LAN):</strong> reachable only through Home Assistant Ingress (sidebar). The app has no host port, and a guard rejects every request that does not come from the Supervisor's ingress gateway (local loopback inside the container is the only other exception).</p>
         <p><strong>External (internet):</strong> <strong>never publish it.</strong> Reach it through Home Assistant itself (VPN or HA remote access).</p>
       </div>
     </article>
