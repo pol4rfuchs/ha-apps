@@ -75,3 +75,10 @@ configuration:
   device_offline_grace_polls:
     name: Offline-Toleranz in Prüfungen
     description: Anzahl aufeinanderfolgender Offline-Ergebnisse vor dem Erstellen eines Alarms.
+
+network:
+  8599/tcp: >-
+    Nicht verwendet. Die Oberfläche ist nur über Home Assistant Ingress erreichbar.
+    Die App hat keine eigene Anmeldung: Sie nimmt nur Verbindungen vom Ingress-Gateway
+    (und von lokalem Loopback im Container) an. Dieses Feld leer lassen und den Port nie
+    ins Internet weiterleiten.

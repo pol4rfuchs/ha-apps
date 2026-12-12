@@ -516,7 +516,7 @@ This version is a stable monitoring milestone. Inventory, alerts, ntfy delivery,
 ## 13. Security notes
 
 - The app is designed for local operation.
-- The web UI is only reachable through Home Assistant Ingress. The app has no login of its own and rejects every connection that does not come from the Home Assistant Ingress gateway, so no host port is published.
+- The web UI is only reachable through Home Assistant Ingress. The app has no login of its own and rejects every connection that does not come from the Home Assistant Ingress gateway (local loopback inside the container is the only other exception), so no host port is published.
 - Do not expose the app's ingress or UniFi management interface directly to the public internet.
 - Keep `read_only: true` unless management actions are intentionally being tested.
 - Keep `verify_tls: true` whenever possible.
@@ -644,6 +644,6 @@ device_offline_grace_polls: 2
 
 ## Local and external access
 
-**Local (LAN):** reachable only through Home Assistant Ingress (sidebar). The app has no host port, and a guard rejects every request that does not come from the Supervisor's ingress gateway.
+**Local (LAN):** reachable only through Home Assistant Ingress (sidebar). The app has no host port, and a guard rejects every request that does not come from the Supervisor's ingress gateway (local loopback inside the container is the only other exception).
 
 **External (internet):** **never publish it.** Reach it through Home Assistant itself (VPN or HA remote access).
