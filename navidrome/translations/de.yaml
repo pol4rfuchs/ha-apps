@@ -14,8 +14,19 @@ configuration:
   ND_DATAFOLDER:
     name: Data folder
     description: >-
-      Speicherort für Datenbank und Cache.
-      Standard: /data (in Home-Assistant-Backups enthalten)
+      Speicherort der Datenbank (nicht des Caches: der liegt immer in /data/cache).
+      Standard: /data. Home-Assistant-Backups enthalten die Datenbank, solange der Datenordner
+      in /data liegt und weder er noch ein übergeordneter Ordner (unterhalb von /data) wie eines
+      der folgenden Muster endet. Der Supervisor lässt jede Datei und jeden Ordner unterhalb
+      von /data aus, deren Pfad wie cache/images/??/?? oder cache/transcoding/??/?? endet
+      (?? = beliebige zwei Zeichen, in der Praxis die Hash-Ordner <xx>/<xx> des Caches), samt allem
+      darunter, in jeder Tiefe. Die leeren Ordner erster Ebene, Markerdateien und alle anderen
+      Pfade bleiben. Deshalb startet die App nicht, wenn ein Datenordner unter /data (oder ein
+      übergeordneter Ordner) wie ein Muster endet, zum Beispiel /data/cache/images/aa/bb.
+      Ein Datenordner außerhalb von /data wird dadurch nicht geprüft, gehört aber nicht zum
+      /data-Backup; ein Pfad mit Steuerzeichen wird immer abgelehnt. Den Datenordner nicht
+      innerhalb von /data/cache anlegen; die App warnt davor, sofern der Pfad nicht ohnehin
+      abgelehnt wird.
   log_level:
     name: Log-Level
     description: "Detailgrad der Logs von Navidrome und der App: trace, debug, info, warning, error."
@@ -115,3 +126,11 @@ configuration:
   ND_ENABLEINSIGHTSCOLLECTOR:
     name: Anonyme Nutzungsstatistiken
     description: Anonyme Statistiken an das Navidrome-Projekt senden. Standard deaktiviert.
+
+network:
+  4533/tcp: >-
+    Weboberfläche und Subsonic-API von Navidrome (auch für Subsonic-Clients).
+    Diese App hat kein Ingress, über diesen Port erreichst du sie.
+    Der Zugriff ist durch die eigene Anmeldung von Navidrome geschützt.
+    Nur im LAN oder über ein VPN nutzen. Für Zugriff aus dem Internet einen
+    Reverse Proxy mit TLS verwenden und diesen Port nie direkt weiterleiten.

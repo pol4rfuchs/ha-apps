@@ -14,8 +14,18 @@ configuration:
   ND_DATAFOLDER:
     name: Data folder
     description: >-
-      Location for the database and cache.
-      Default: /data (kept in Home Assistant backups)
+      Location of the database (not of the cache: that is always /data/cache).
+      Default: /data. Home Assistant backups keep the database as long as the data folder
+      lies in /data and neither it nor any folder above it (below /data) ends like one of the
+      patterns below. The Supervisor leaves out every file or folder below /data whose path
+      ends like cache/images/??/?? or cache/transcoding/??/?? (?? = any two characters,
+      in practice the hash folders <xx>/<xx> of the cache), with everything below it, at any depth.
+      The empty first-level folders, marker files and all other paths stay. So the app refuses
+      to start if a data folder under /data (or a parent of it) ends like a pattern, for example
+      /data/cache/images/aa/bb. A data folder outside /data is not checked by this, but it is
+      not part of the /data backup; a path with a control character is always refused.
+      Do not put the data folder inside /data/cache; the app warns about that unless the path
+      is refused.
   log_level:
     name: Log level
     description: "Log verbosity of Navidrome and the app: trace, debug, info, warning, error."
@@ -115,3 +125,11 @@ configuration:
   ND_ENABLEINSIGHTSCOLLECTOR:
     name: Anonymous Usage Statistics
     description: Send anonymous usage statistics to the Navidrome project. Disabled by default.
+
+network:
+  4533/tcp: >-
+    Web UI and Subsonic API of Navidrome (also used by Subsonic clients).
+    This app has no Ingress, so this port is how you reach it.
+    Access is protected by Navidrome's own login.
+    Use it only in your LAN or over a VPN. For access from the internet use a
+    reverse proxy with TLS and never forward this port directly.

@@ -55,6 +55,30 @@ if bashio::var.is_empty "${ND_MUSICFOLDER}"; then
   exit 1
 fi
 
+# --- Control characters in the data folder ---
+# The backup collision check below reads one line only; a newline or another control
+# character in the path would hide the rest of it. A newline at the END would even be
+# dropped by "$(bashio::config ...)" before the check, so the raw value in options.json is
+# checked as well. Refuse such a value; nothing is changed.
+# shellcheck source=/dev/null
+. /usr/lib/navidrome/backup_exclude.sh
+if nd_has_control_chars "${ND_DATAFOLDER}" || nd_option_has_control_chars "${JSONSOURCE}" ND_DATAFOLDER; then
+  bashio::log.fatal "ND_DATAFOLDER contains a newline (also at the end) or another control character and cannot be used. Nothing was changed. Set ND_DATAFOLDER to a plain path such as /data (the default)."
+  exit 1
+fi
+
+# --- Backup collision guard ---
+# config.yaml (backup_exclude) leaves the regenerable cache folders out of Home Assistant
+# backups. The Supervisor matches those patterns against the END of every path, so a data
+# folder that ends like one of them would be left out as a whole, database included, and
+# a restore would come back without it. Refuse to start instead; nothing is changed or
+# deleted. The pattern list lives in backup_exclude.sh (kept equal to config.yaml by
+# navidrome/tests/test_backup_exclude.py). Sourced above.
+if nd_datafolder_excluded "${ND_DATAFOLDER}"; then
+  bashio::log.fatal "ND_DATAFOLDER=${ND_DATAFOLDER} cannot be used: ${ND_EXCLUDED_BY_PATH} matches the backup exclude pattern '${ND_EXCLUDED_BY_PATTERN}' (config.yaml, backup_exclude). Home Assistant backups would leave out this folder with the database and a restore would lose it. Nothing was changed. Set ND_DATAFOLDER to /data (the default) or to another folder below /data whose path does not end like that, for example /data/music-db."
+  exit 1
+fi
+
 # --- Migration: old, NON-persistent data path (bug up to v2.1.2) ---
 # Up to v2.1.2 the default pointed to /config/addons_config/navidrome without
 # "addon_config" being in the map block -> the path lived in the ephemeral
@@ -81,6 +105,24 @@ case "${ND_DATAFOLDER}" in
     ;;
 esac
 
+# --- Cache folder ---
+# The cache is always /data/cache, independent of ND_DATAFOLDER. That keeps it on
+# the persistent volume and lets config.yaml (backup_exclude) name the regenerable
+# cache folders, which the Supervisor cannot do for a movable folder.
+ND_CACHEFOLDER="/data/cache"
+# compare the normalized path ("/data/" and "/data//cache" must behave like "/data" and "/data/cache")
+nd_normalize_path "${ND_DATAFOLDER}"
+ND_DATAFOLDER_NORM="${ND_NORMALIZED_PATH}"
+case "${ND_DATAFOLDER_NORM}" in
+  "${ND_CACHEFOLDER}"|"${ND_CACHEFOLDER}"/*)
+    bashio::log.warning "ND_DATAFOLDER=${ND_DATAFOLDER} lies in the cache folder ${ND_CACHEFOLDER}: the database sits next to (or inside) the caches. Use /data instead and move navidrome.db, navidrome.db-wal and navidrome.db-shm there."
+    ;;
+esac
+# An old cache below a custom data folder is no longer used (it stays on disk)
+if [ "${ND_DATAFOLDER_NORM}/cache" != "${ND_CACHEFOLDER}" ] && [ -d "${ND_DATAFOLDER}/cache" ]; then
+  bashio::log.info "The old cache folders ${ND_DATAFOLDER}/cache/images and ${ND_DATAFOLDER}/cache/transcoding are no longer used (cache is now ${ND_CACHEFOLDER}); you can delete these two folders. Do not delete anything else in ${ND_DATAFOLDER}/cache, for example plugins."
+fi
+
 # --- Create folders ---
 mkdir -p "${ND_DATAFOLDER}"
 
@@ -90,6 +132,7 @@ else
   bashio::log.info "Music folder: ${ND_MUSICFOLDER}"
 fi
 bashio::log.info "Data folder : ${ND_DATAFOLDER}"
+bashio::log.info "Cache folder: ${ND_CACHEFOLDER}"
 
 # --- Multiple music folders via Symlinks ---
 if bashio::config.has_value 'ND_EXTRA_MUSIC_FOLDERS'; then
@@ -127,6 +170,7 @@ _env_write() {
 # Always set the required fields
 _env_write ND_MUSICFOLDER "${ND_MUSICFOLDER}"
 _env_write ND_DATAFOLDER  "${ND_DATAFOLDER}"
+_env_write ND_CACHEFOLDER "${ND_CACHEFOLDER}"
 _env_write ND_ADDRESS     "0.0.0.0"
 _env_write ND_PORT        "4533"
 # Navidrome uses "warn" instead of "warning"

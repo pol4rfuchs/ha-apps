@@ -25,6 +25,7 @@ fi
 
 echo "[run] ND_MUSICFOLDER = ${ND_MUSICFOLDER}"
 echo "[run] ND_DATAFOLDER  = ${ND_DATAFOLDER}"
+echo "[run] ND_CACHEFOLDER = ${ND_CACHEFOLDER:-<not set>}"
 echo "[run] ND_BASEURL     = ${ND_BASEURL:-<not set>}"
 
 # Navidrome in the foreground (exec = correct PID 1 signal handling)

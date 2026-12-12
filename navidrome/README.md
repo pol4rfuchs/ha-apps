@@ -66,7 +66,7 @@ All options map 1:1 to [Navidrome environment variables](https://www.navidrome.o
 | Option | Default | Description |
 |---|---|---|
 | `ND_MUSICFOLDER` | `/media/music` | **Required.** Path to your music library. |
-| `ND_DATAFOLDER` | `/data` | Database and cache location. |
+| `ND_DATAFOLDER` | `/data` | Database location. The cache is always `/data/cache`, independent of this option. |
 | `ND_SCANNER_SCHEDULE` | `@every 24h` | Cron or duration. `0` = disabled. |
 | `log_level` | `info` | `trace / debug / info / warning / error`. Sets Navidrome's `ND_LOGLEVEL` (`warning` → `warn`) and the app's own log output. Replaces the former `ND_LOGLEVEL` option. |
 | `ND_ENABLEDOWNLOADS` | `true` | Allow downloading tracks from the UI. |
@@ -106,10 +106,12 @@ Full option reference: <https://www.navidrome.org/docs/usage/configuration-optio
 ```text
 /data/
 ├── navidrome.db      ← Library database
-└── cache/            ← Transcoding cache, artwork
+└── cache/            ← Fixed cache folder (cover art, transcoding, compiled plugin code)
 ```
 
-HA backups include the app `/data` directory automatically.
+HA backups include the app `/data` directory automatically, with the database as long as the data folder lies in `/data` and neither it nor any folder above it (below `/data`) ends like one of the patterns below (so `/data/cache/images/aa/bb/db` is affected as well). The only things left out are files and folders whose path ends like `cache/images/<xx>/<xx>` or `cache/transcoding/<xx>/<xx>` (in the cache folder `/data/cache`, and also deeper in the tree, because the match is made at the end of the path) with all their cached files; an entry whose path ends like a pattern is missing completely, and so is everything below it (for example `cache/images/aa/bb/cover.jpg`). What stays: the empty first-level hash folders `<xx>/`, every file whose path neither ends like a pattern nor lies below a folder that does (for example directly in `cache/images`; `cache/images/aa/zz` does match and is left out), the marker files `.nd-migrated`, and everything else below `cache/` such as `cache/plugins`. The caches are rebuilt on demand after a restore, so the first cover and transcoded requests are a little slower.
+
+The Supervisor matches these patterns at the end of a path, so the app refuses to start (log message `FATAL`, data untouched) if `ND_DATAFOLDER`, or a folder above it, ends like one of them, for example `/data/cache/images/aa/bb` or `/data/cache/transcoding/ab/cd`. A data folder under `/data` that collides with a pattern blocks the start; a data folder outside `/data` is not refused by this check, but it is not part of the `/data` backup at all (and the app warns that it may not be persistent).
 
 ---
 
