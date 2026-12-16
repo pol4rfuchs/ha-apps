@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.26.3-ha1-pol4r1] - 2026-12-16
+
+- Bump Unbound to 1.26.3 (automated by Renovate PR #1115, checksum-verified against NLnetLabs' published sha256).
+- Upstream release notes: https://nlnetlabs.nl/projects/unbound/download/
+
+
 ## [1.26.2-ha10-pol4r1] - 2026-12-07
 
 - Change: upstream status is yellow, not red, when one forward server had timeouts and another still answers. Red is kept for no server answering, DoT off or the unencrypted fallback.
