@@ -2,9 +2,12 @@
 
 ## [1.26.3-ha1-pol4r1] - 2026-12-16
 
-- Bump Unbound to 1.26.3 (automated by Renovate PR #1115, checksum-verified against NLnetLabs' published sha256).
-- Upstream release notes: https://nlnetlabs.nl/projects/unbound/download/
-
+- Security: update Unbound to 1.26.3 (Renovate PR #1115), fixing 11 upstream CVEs (two critical, two high, six medium and one low).
+- Security: address DNS-over-QUIC code execution and logging crashes (CVE-2026-133557, CVE-2026-133569, CVE-2026-131913).
+- Security: fix DNS query and stream processing crashes, DNSCrypt memory disclosure and TCP denial-of-service issues (CVE-2026-129515, CVE-2026-129554, CVE-2026-133572, CVE-2026-134909, CVE-2026-137154).
+- Fix: address fast-reload crashes and DNS64 PTR synthesis (CVE-2026-134904, CVE-2026-134918, CVE-2026-134912).
+- Build: verified the upstream tarball checksum against NLnet Labs' published SHA256; amd64 and aarch64 test builds passed without changes to the required build dependencies or configure flags.
+- Upstream release notes: https://github.com/NLnetLabs/unbound/releases/tag/release-1.26.3
 
 ## [1.26.2-ha10-pol4r1] - 2026-12-07
 
