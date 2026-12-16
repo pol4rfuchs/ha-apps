@@ -245,14 +245,14 @@ jobs:
           Automated version bump, opened after Renovate PR #${RENOVATE_PR_NUMBER} (${RENOVATE_PR_URL}) was merged.
 
           - Tarball checksum verified against NLnetLabs' published sha256 before this PR was opened.
-          - config.yaml, README.md, Dockerfile, CHANGELOG.md updated to ${NEW_FULL}.
+          - App metadata and changelog updated to ${NEW_FULL}; the Dockerfile already contains the upstream version from Renovate.
 
           **Still needs a human look before merging:**
           - [ ] Skim the upstream changelog between the old and new version for any \`./configure\` flag or build-dependency changes.
           - [ ] Add notable upstream changes (CVEs, behaviour changes) to the CHANGELOG.md entry if there are any.
           - [ ] Confirm the ha-tag suffix (\`-ha1-\`) is right - bump to ha2/ha3/... instead if this isn't the first add-on release at this upstream version.
 
-          Merging this PR triggers 03-build-publish-ghcr.yml for unbound automatically (see 26-unbound-auto-bump-trigger-build.yml).
+          Manual merge is required. The app-version change triggers 03-build-publish-ghcr.yml; workflow 26 opens the Pi-test reminder.
           BODY
           )"
 
