@@ -255,6 +255,14 @@
     "2026-12-13": {
       "count": 3,
       "uniques": 3
+    },
+    "2026-12-14": {
+      "count": 0,
+      "uniques": 0
+    },
+    "2026-12-15": {
+      "count": 1,
+      "uniques": 1
     }
   },
   "downloads": {
@@ -273,10 +281,10 @@
     "netbox": 134,
     "nextcloud": 325,
     "nginx_proxy_manager": 159,
-    "ntfy": 1695,
+    "ntfy": 1707,
     "ntfy_manager": 689,
     "restic_backup": 157,
-    "searxng": 3379,
+    "searxng": 3395,
     "teamspeak6": 932,
     "ts6_manager": 963,
     "unbound": 502,
