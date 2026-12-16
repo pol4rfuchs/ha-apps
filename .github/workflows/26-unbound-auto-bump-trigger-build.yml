@@ -4,8 +4,8 @@ name: "26 - Unbound Auto-Bump Trigger Build"
 # Pi" reminder issue.
 #
 # It no longer starts the build itself: unbound is not managed by Release Please, so the
-# push to main that the merge causes already starts 03-build-publish-ghcr.yml for every
-# such app whose folder changed. Dispatching 03 here as well built and published the same
+# push to main that the merge causes already starts 03-build-publish-ghcr.yml when
+# the Unbound app version changes. Dispatching 03 here as well built and published the same
 # version twice (the two runs sit in different concurrency groups).
 
 on:
