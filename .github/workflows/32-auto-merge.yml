@@ -59,6 +59,7 @@ jobs:
             branch="${entry#* }"
 
             case "${branch}" in
+              auto/unbound-bump-*) echo "#${number}: Unbound security release needs human review."; continue ;;
               release-please--branches--main--components--*) kind="release" ; app="${branch##*--}" ;;
               auto/*) kind="fastlane" ; app="${branch#auto/}" ; app="${app%-*}" ;;
               *) continue ;;

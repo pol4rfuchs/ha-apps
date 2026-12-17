@@ -25,11 +25,20 @@ permissions:
   contents: read
   packages: write
 
+# Serialize Unbound publishes across main pushes, tag pushes and manual dispatch.
+# Separate test runs and other apps retain independent concurrency groups.
+concurrency:
+  group: ${{ inputs.app == 'unbound' && inputs.publish && 'unbound-release-publish' || format('app-build-{0}-{1}-{2}-{3}', github.run_id, github.run_attempt, inputs.app, inputs.publish) }}
+  cancel-in-progress: false
+
 jobs:
   # ── 1. Read config.yaml, resolve arch → runner matrix ──────────────────────
   prepare:
     name: Prepare ${{ inputs.app }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
     outputs:
       image: ${{ steps.info.outputs.image }}
       version: ${{ steps.info.outputs.version }}
@@ -123,6 +132,14 @@ jobs:
           print(f"matrix={json.dumps(matrix)}")
           print(f"app={app}")
           PY
+
+      - name: Guard Unbound release version and immutable GHCR tag
+        if: inputs.publish && inputs.app == 'unbound'
+        env:
+          RELEASE_VERSION: ${{ steps.info.outputs.version }}
+          GHCR_ACTOR: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/unbound_release_guard.py
 
       - name: Summary
         shell: bash
@@ -233,17 +250,18 @@ jobs:
   # continue-on-error stays true there permanently, this is observation only.
   # For our own custom-built apps (ntfy_manager, ts6_manager) a startup crash
   # is much more likely to be an actual code bug, so the smoke test is a real
-  # gate there: continue-on-error evaluates to false for exactly those two.
+  # gate there: continue-on-error evaluates to false for these custom apps.
   # teamspeak6 is also a real gate: it runs directly on top of the third-party
   # teamspeaksystems/teamspeak6-server image with a plain bash run.sh
   # entrypoint (no s6-overlay), so a startup crash here is just as likely to
   # be an actual regression in our run.sh as in a first-party app.
+  # Unbound is also a real gate: DNS availability is critical for the home network.
   smoke-test:
     name: Smoke test ${{ inputs.app }}
     needs: [prepare, manifest]
     if: inputs.publish
     runs-on: ubuntu-24.04
-    continue-on-error: ${{ inputs.app != 'ntfy_manager' && inputs.app != 'ts6_manager' && inputs.app != 'teamspeak6' }}
+    continue-on-error: ${{ inputs.app != 'ntfy_manager' && inputs.app != 'ts6_manager' && inputs.app != 'teamspeak6' && inputs.app != 'unbound' }}
     permissions:
       contents: read
       packages: read
@@ -305,6 +323,7 @@ jobs:
           IMAGE: ${{ needs.prepare.outputs.image }}
           VERSION: ${{ needs.prepare.outputs.version }}
           WAIT_SECONDS: "30"
+          APP: ${{ inputs.app }}
         run: |
           set -uo pipefail
           cid="$(docker run -d \
@@ -323,7 +342,26 @@ jobs:
           echo "${logs}"
           echo "── Supervisor stand-in requests ──"
           sort supervisor-mock.log 2>/dev/null | uniq -c || true
+          # Validate the installed binary and a local DNS response. No external
+          # resolver or Internet DNS availability is required for this probe.
+          unbound_probe_failed=0
+          if [[ "${APP}" == "unbound" && "${status}" == "running" ]]; then
+            upstream="${VERSION%%-ha*}"
+            binary_info="$(docker exec "${cid}" unbound -V 2>&1)" || unbound_probe_failed=1
+            if ! grep -Fxq "Version ${upstream}" <<< "${binary_info}"; then
+              echo "::error::Unbound binary version does not match app version."
+              unbound_probe_failed=1
+            fi
+            dns_reply="$(docker exec "${cid}" drill @127.0.0.1 -p 53 localhost 2>&1)" || unbound_probe_failed=1
+            if ! grep -Fq "rcode: NOERROR" <<< "${dns_reply}"; then
+              echo "::error::Unbound did not return a successful local DNS response."
+              unbound_probe_failed=1
+            fi
+          fi
           docker rm -f "${cid}" >/dev/null 2>&1 || true
+          if (( unbound_probe_failed )); then
+            exit 1
+          fi
 
           # A crash signature fails the test even while the container is still
           # "running": s6 keeps the container alive while a service crash-loops,
@@ -339,6 +377,16 @@ jobs:
           # can also be a dependency the test does not provide (MQTT, MariaDB).
           if echo "${logs}" | grep -E -q '\] FATAL: |Could not resolve host: supervisor'; then
             echo "::warning::App reported a fatal startup error (status=${status}) — check the log above."
+          fi
+
+          if [[ "${APP}" == "unbound" && "${status}" != "running" ]]; then
+            echo "::error::Unbound exited during the smoke test."
+            exit 1
+          fi
+
+          if [[ "${APP}" == "unbound" ]] && echo "${logs}" | grep -E -q '\] FATAL: |Could not resolve host: supervisor'; then
+            echo "::error::Unbound reported a fatal startup error."
+            exit 1
           fi
 
           if [[ "${status}" == "running" ]]; then
