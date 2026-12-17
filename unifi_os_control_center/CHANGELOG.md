@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [0.7.18](https://github.com/pol4rfuchs/ha-apps/compare/unifi_os_control_center-v0.7.17...unifi_os_control_center-v0.7.18) (2026-12-17)
+
+
+### Bug Fixes
+
+* **unifi_os_control_center:** update dependency lucide-react to v1.91.0 ([#1118](https://github.com/pol4rfuchs/ha-apps/issues/1118)) ([a77e94b](https://github.com/pol4rfuchs/ha-apps/commit/a77e94bc0c70de44788a8b517c5487bf24ff12ce))
+
 ## [0.7.17](https://github.com/pol4rfuchs/ha-apps/compare/unifi_os_control_center-v0.7.16...unifi_os_control_center-v0.7.17) (2026-12-11)
 
 
