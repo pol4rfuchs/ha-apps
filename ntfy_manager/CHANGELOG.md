@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.11](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.10...ntfy_manager-v0.3.11) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ntfy_manager:** update dependency helmet to v9 ([#1119](https://github.com/pol4rfuchs/ha-apps/issues/1119)) ([488cd27](https://github.com/pol4rfuchs/ha-apps/commit/488cd27ee2a3d94b48df751d81cd6ddc12555f78))
+
 ## [0.3.10](https://github.com/pol4rfuchs/ha-apps/compare/ntfy_manager-v0.3.9...ntfy_manager-v0.3.10) (2026-12-11)
 
 
