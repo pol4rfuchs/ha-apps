@@ -1136,6 +1136,30 @@
                 <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-private_address_protection"><span class="toggle-slider"></span></label></div>
             </div>
             <div class="setting-row">
+                <div class="setting-label">Keep .local Local
+                    <span class="tooltip-icon">?<span class="tooltip-text">Answer names under .local from Local Records only (NXDOMAIN if there is none) and never send them to the forward servers or the root servers. .local belongs to multicast DNS (RFC 6762): clients look it up with mDNS, not with a DNS server. Stub zones and Local Records under .local keep working. Turn this off only if a DNS server of your network really serves .local.</span></span>
+                </div>
+                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-local_names_local"><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label">Keep home.arpa Local
+                    <span class="tooltip-icon">?<span class="tooltip-text">Same for names under home.arpa (RFC 8375, reserved for home networks). Off by default. Stub zones and Local Records under it keep working.</span></span>
+                </div>
+                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-local_names_home_arpa"><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label">Keep .lan Local
+                    <span class="tooltip-icon">?<span class="tooltip-text">Same for names under .lan. Off by default. .lan is not reserved, so turn it on only if you use it for your own network. Stub zones and Local Records under it keep working.</span></span>
+                </div>
+                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-local_names_lan"><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label">Keep .home Local
+                    <span class="tooltip-icon">?<span class="tooltip-text">Same for names under .home. Off by default. .home is not reserved, so turn it on only if you use it for your own network. Stub zones and Local Records under it keep working.</span></span>
+                </div>
+                <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-local_names_home"><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="setting-row">
                 <div class="setting-label">Refuse ANY Queries
                     <span class="tooltip-icon">?<span class="tooltip-text">Answer queries of type ANY with a minimal reply. ANY is mostly used for amplification attacks.</span></span>
                 </div>
@@ -1247,9 +1271,9 @@
             <h2>Logging</h2>
             <div class="setting-row">
                 <div class="setting-label">Verbosity
-                    <span class="tooltip-icon">?<span class="tooltip-text">Logging detail level: 0 = errors only, 1 = operational info, 2 = detailed, 3-5 = debug levels.</span></span>
+                    <span class="tooltip-icon">?<span class="tooltip-text">Unbound logging detail: 0 = errors and warnings only, 1 = operational info, 2 = detailed, 4 = algorithm level. Shows the value in use. It is set by the app option log_level (app Configuration tab) and cannot be changed here.</span></span>
                 </div>
-                <div class="setting-input"><input type="number" id="cfg-verbosity" min="0" max="5" class="setting-number"></div>
+                <div class="setting-input"><input type="number" id="cfg-verbosity" min="0" max="5" class="setting-number" style="opacity:.6" disabled title="Set by the app option log_level"></div>
             </div>
             <div class="setting-row">
                 <div class="setting-label">Log Queries
@@ -1493,14 +1517,21 @@
                 if (s.error) {
                     text = mode + ": " + s.error; level = "error";
                 } else if (s.servers) {
-                    var answering = s.servers.filter(function(x) { return x.ok === true; }).length;
-                    var down = s.servers.filter(function(x) { return x.ok === false; }).length;
+                    // up = no timeouts, slow = answers but had timeouts, down = backed off (not reachable).
+                    var count = function(state) { return s.servers.filter(function(x) { return x.state === state; }).length; };
+                    var slow = count("slow"), down = count("down");
+                    var answering = count("up") + slow;
                     var enc = s.tls ? "encrypted (DoT)" : "NOT encrypted (DNS-over-TLS is off)";
                     text = mode + ": " + answering + " of " + s.servers.length + " forward servers answering, " + enc + ".";
                     if (!s.tls) level = "error";
+                    if (slow) {
+                        // Still answering: a timeout of one query type is normal and clears by itself.
+                        text += " " + slow + " had timeouts recently but still answers.";
+                        if (level === "success") level = "warning";
+                    }
                     if (down && answering) {
-                        // Unbound simply uses the other server; occasional timeouts are normal.
-                        text += " " + down + " had timeouts recently, Unbound uses the other.";
+                        // Unbound simply uses the other server.
+                        text += " " + down + " not reachable, Unbound uses the other.";
                         if (level === "success") level = "warning";
                     } else if (down) {
                         text += " None answering: names that are not cached " + (s.mode === "hybrid" ? "are resolved recursively, unencrypted." : "fail.");
@@ -1508,7 +1539,7 @@
                     }
                     if (answering === 0 && !down) text += " No queries forwarded in the last 15 minutes.";
                     if (s.fallback_recent) {
-                        text += " Fallback used: queries were resolved recursively, unencrypted on port 53, in the last 15 minutes.";
+                        text += " Fallback used: " + s.fallback_servers + " server(s) outside the forward list were contacted in the last 15 minutes. Queries may have been resolved recursively (unencrypted, port 53).";
                         level = "error";
                     }
                     mode += s.fallback_recent ? " (fallback!)" : ((down && !answering) ? " (down!)" : "");
@@ -1525,8 +1556,11 @@
             }
         }
 
+        // The upstream status changes slowly (Unbound keeps its data for 15 minutes) and every
+        // call starts an unbound-control process, so ask only every third stats cycle.
+        var upstreamTick = 0;
         async function fetchStats() {
-            fetchUpstreamStatus();
+            if (upstreamTick++ % 3 === 0) fetchUpstreamStatus();
             try {
                 var res = await fetch(apiUrl("/api/stats"));
                 if (!res.ok) throw new Error("Stats fetch failed");
@@ -2135,6 +2169,7 @@
                             "hide_identity", "hide_version", "use_caps_for_id",
                             "enable_ecs",
                             "private_address_protection", "deny_any",
+                            "local_names_local", "local_names_home_arpa", "local_names_lan", "local_names_home",
                             "harden_large_queries", "harden_short_bufsize",
                             "listen_ipv6",
                             "log_queries", "log_replies"];
@@ -2209,6 +2244,7 @@
              "hide_identity", "hide_version", "use_caps_for_id",
              "enable_ecs",
              "private_address_protection", "deny_any",
+             "local_names_local", "local_names_home_arpa", "local_names_lan", "local_names_home",
              "harden_large_queries", "harden_short_bufsize",
              "listen_ipv6",
              "log_queries", "log_replies"].forEach(function(key) {

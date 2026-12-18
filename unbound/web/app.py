@@ -75,6 +75,12 @@ _BLOCKLIST_SKIP_DOMAINS = frozenset({
 # Reply lines (log-replies: yes) tack on rcode/rtt/size after the class.
 # We anchor strictly enough to skip other info: lines (stats, validation
 # failures, keytag generation, etc.) that previously produced garbage rows.
+# Web server threads (waitress default: 4). Three open dashboards send up to six requests at
+# once, and a long reload or blocklist refresh keeps one thread busy for a while. With fewer
+# free threads than simultaneous requests waitress logs "Task queue depth". Idle threads
+# only sleep, so this costs a little memory, no CPU.
+WEB_THREADS = 8
+
 _LOG_QUERY_RE = re.compile(
     r"\[(\d+)\]\s+unbound\[\d+:\d+\]\s+info:\s+"
     r"(\S+)\s+"                          # client (IP, validated below)
@@ -401,6 +407,9 @@ def run_unbound_control(cmd, retries=0):
     OpenSSL/TLS diagnostics aren't lost. Set retries>0 to retry transient
     failures (e.g. control-channel races during reload).
     """
+    if cmd[0] not in _CONTROL_CACHE_TTL:
+        # Anything else may change what the cached read commands report.
+        invalidate_control_cache()
     last_err = ""
     for attempt in range(retries + 1):
         try:
@@ -419,6 +428,72 @@ def run_unbound_control(cmd, retries=0):
     return last_err or "Unknown error", False
 
 
+
+
+# stats_noreset and dump_infra are read by the dashboard (and dump_infra by the watch loop
+# below). Every call starts an unbound-control process, and a slow call (Unbound is busy or
+# reloading) keeps a web server thread busy, which is what waitress reports as "Task queue
+# depth". So the result is shared for a few seconds, and once there is a result, an expired
+# one is still returned at once while a single background refresh runs. Only the very first
+# call, or one after the result got too old, waits for unbound-control.
+_CONTROL_CACHE_TTL = {"stats_noreset": 3.0, "dump_infra": 20.0}
+_CONTROL_FAILURE_TTL = 2.0
+_CONTROL_STALE_MAX = 60.0
+_control_cache = {}  # command -> (fresh until, output, ok, time of the successful read)
+_control_locks = {name: threading.Lock() for name in _CONTROL_CACHE_TTL}
+
+
+def invalidate_control_cache():
+    """Mark cached read results as expired (after reload, flush or a changed configuration).
+
+    The old value stays usable for a moment: the next request returns it and starts one
+    refresh, instead of every request waiting for unbound-control while it is busy reloading.
+    """
+    for name, (_until, output, ok, stored) in list(_control_cache.items()):
+        _control_cache[name] = (0.0, output, ok, stored)
+
+
+def _refresh_control(cmd):
+    """Run the command and store the result. The caller holds the lock for the command."""
+    name = cmd[0]
+    previous = _control_cache.get(name)
+    output, ok = run_unbound_control(cmd)
+    now = time.monotonic()
+    if ok:
+        _control_cache[name] = (now + _CONTROL_CACHE_TTL[name], output, True, now)
+    elif previous and previous[2] and now - previous[3] < _CONTROL_STALE_MAX:
+        # Keep the last good result a little longer instead of showing an error.
+        _control_cache[name] = (now + _CONTROL_FAILURE_TTL, previous[1], True, previous[3])
+    else:
+        _control_cache[name] = (now + _CONTROL_FAILURE_TTL, output, False, now)
+    return _control_cache[name][1], _control_cache[name][2]
+
+
+def _refresh_control_in_background(cmd):
+    try:
+        _refresh_control(cmd)
+    finally:
+        _control_locks[cmd[0]].release()
+
+
+def run_unbound_control_cached(cmd):
+    """run_unbound_control for read-only commands, shared for a few seconds."""
+    name = cmd[0]
+    now = time.monotonic()
+    hit = _control_cache.get(name)
+    if hit and hit[0] > now:
+        return hit[1], hit[2]
+    lock = _control_locks[name]
+    if hit and hit[2] and now - hit[3] < _CONTROL_STALE_MAX:
+        # Expired but recent: answer now, refresh once in the background.
+        if lock.acquire(blocking=False):
+            threading.Thread(target=_refresh_control_in_background, args=(list(cmd),), daemon=True).start()
+        return hit[1], hit[2]
+    with lock:
+        hit = _control_cache.get(name)
+        if hit and hit[0] > time.monotonic():
+            return hit[1], hit[2]
+        return _refresh_control(cmd)
 
 
 def validate_unbound_config(path=UNBOUND_CONF):
@@ -504,7 +579,7 @@ def index():
 @app.route("/api/stats")
 def api_stats():
     """Return DNS statistics from unbound-control."""
-    raw, ok = run_unbound_control(["stats_noreset"])
+    raw, ok = run_unbound_control_cached(["stats_noreset"])
     if not ok:
         return jsonify({"error": "Failed to get stats", "detail": raw}), 500
 
@@ -1084,6 +1159,7 @@ def api_config_put():
     current.update(data)
 
     result = config_gen.apply_config(current)
+    invalidate_control_cache()
     status_code = 200 if result["ok"] else 400
     return jsonify(result), status_code
 
@@ -1124,33 +1200,77 @@ def api_config_validate_custom():
 # Unbound's infra cache keeps every server it talked to for about 15 minutes, with
 # round-trip time and timeout counters. With forwarding, any other server in it means
 # Unbound resolved recursively, which in hybrid mode is the unencrypted fallback.
+#
+# Unbound counts timeouts per query class (tA, tAAAA, tother, each capped at 3) and a
+# successful answer only resets the counter of its own class. A server that answers A
+# queries but never saw an AAAA answer (do-ip6: no, rarely used classes) keeps a non-zero
+# counter for up to 15 minutes, although it works. So timeouts alone do not mean "down";
+# the retransmission timeout (rto) does: Unbound doubles it after every timeout.
 
 _INFRA_RE = re.compile(r"^(\S+)\s+\S+\s+ttl\s+\d+.*?\brtt\s+(\d+)\s+rto\s+(\d+)\s+tA\s+(\d+)\s+tAAAA\s+(\d+)\s+tother\s+(\d+)")
-# Unbound backs off a server after timeouts; above this it is treated as not answering.
+# Entries past their time to live are printed without counters: "<ip> <zone> expired rto <ms>".
+_INFRA_EXPIRED_RE = re.compile(r"^(\S+)\s+\S+\s+expired\s+rto\s+(\d+)")
+# Above this rto Unbound has backed off a server so far that it is treated as not answering.
+# Measured with Unbound 1.26.3: a blackholed DoT server showed rto 12032 after three timeouts
+# and 24064 after more; the rto of a reachable server is its round-trip time plus a margin
+# (hundreds of milliseconds).
 _RTO_DOWN_MS = 12000
 
 
-def parse_infra(text, forward_servers):
-    """Return (per forward server status, number of other servers contacted)."""
-    wanted = {}
-    for server in forward_servers:
-        addr = str(server).split("#", 1)[0]
-        wanted[addr if "@" in addr else addr + "@53"] = server
-    seen, others = {}, set()
+def _infra_host(value):
+    """Infra cache key: ip@port, with the default port 53 made explicit."""
+    value = str(value).split("#", 1)[0]
+    return value if "@" in value else value + "@53"
+
+
+def parse_infra(text, forward_servers, own_hosts=()):
+    """Return (per forward server status, number of other servers contacted).
+
+    A forward server is "up" (no timeouts), "slow" (answers, but had timeouts) or "down"
+    (rto above _RTO_DOWN_MS, or only an expired entry with such an rto); a server that is
+    not in the cache at all has state None. Several lines for one server (it can be listed
+    for more than one zone) are combined: the line with the lowest rto decides, so the order
+    of the lines does not matter.
+    own_hosts: addresses of servers the app configured itself (stub zones). Contacting them
+    is normal operation, not a sign of recursive resolution.
+    """
+    wanted = {_infra_host(server): server for server in forward_servers}
+    ignore = {_infra_host(h) for h in own_hosts}
+    best, expired, others = {}, {}, set()
     for line in text.splitlines():
-        m = _INFRA_RE.match(line.strip())
-        if not m:
-            continue
-        host = m.group(1) if "@" in m.group(1) else m.group(1) + "@53"
-        if host in wanted:
-            timeouts = sum(int(m.group(i)) for i in (4, 5, 6))
+        line = line.strip()
+        m = _INFRA_RE.match(line)
+        if m:
+            host = _infra_host(m.group(1))
+            if host not in wanted:
+                if host not in ignore:
+                    others.add(host)
+                continue
             rto = int(m.group(3))
-            seen[host] = {"rtt_ms": int(m.group(2)), "timeouts": timeouts,
-                          "ok": rto < _RTO_DOWN_MS and timeouts == 0}
+            timeouts = sum(int(m.group(i)) for i in (4, 5, 6))
+            entry = {"rtt_ms": int(m.group(2)), "rto_ms": rto, "timeouts": timeouts}
+            old = best.get(host)
+            if old is None or (rto, timeouts) < (old["rto_ms"], old["timeouts"]):
+                best[host] = entry
+            continue
+        m = _INFRA_EXPIRED_RE.match(line)
+        if m:
+            host = _infra_host(m.group(1))
+            if host in wanted:
+                expired[host] = max(expired.get(host, 0), int(m.group(2)))
+    servers = []
+    for host, server in wanted.items():
+        if host in best:
+            entry = best[host]
+            if entry["rto_ms"] >= _RTO_DOWN_MS:
+                state = "down"
+            else:
+                state = "slow" if entry["timeouts"] else "up"
+            servers.append(dict(entry, server=server, state=state, ok=state != "down"))
+        elif expired.get(host, 0) >= _RTO_DOWN_MS:
+            servers.append({"server": server, "state": "down", "ok": False, "rto_ms": expired[host]})
         else:
-            others.add(host)
-    servers = [dict({"server": wanted[h]}, **seen.get(h, {"ok": None}))
-               for h in wanted]
+            servers.append({"server": server, "state": None, "ok": None})
     return servers, len(others)
 
 
@@ -1162,14 +1282,16 @@ def upstream_status():
     if not forwards:
         return {"mode": "recursive"}
     mode = "hybrid" if config.get("forward_first") else "strict"
-    raw, ok = run_unbound_control(["dump_infra"])
+    raw, ok = run_unbound_control_cached(["dump_infra"])
     if not ok:
         return {"mode": mode, "error": "infra cache not readable"}
-    servers, others = parse_infra(raw, forwards)
+    stub_hosts = [addr for _name, addr in config_gen.load_stub_zones()]
+    servers, others = parse_infra(raw, forwards, stub_hosts)
     return {
         "mode": mode,
         "tls": bool(config.get("forward_tls")),
         "servers": servers,
+        "answering": sum(1 for s in servers if s["state"] in ("up", "slow")),
         # Only meaningful in hybrid mode; strict mode never resolves recursively.
         "fallback_recent": mode == "hybrid" and others > 0,
         "fallback_servers": others,
@@ -1184,6 +1306,15 @@ def api_upstream_status():
 UPSTREAM_CHECK_INTERVAL = 60
 
 
+def fallback_message(status):
+    """Log text for the start of recursive fallback; says only what was measured."""
+    if status.get("answering"):
+        return ("Hybrid mode contacted servers outside the forward list: resolving "
+                "recursively, unencrypted on port 53")
+    return ("No forward server answering: hybrid mode is resolving recursively, "
+            "unencrypted on port 53")
+
+
 def _upstream_watch_loop():
     """Log when hybrid mode starts and stops using the unencrypted fallback."""
     was = False
@@ -1196,8 +1327,7 @@ def _upstream_watch_loop():
             continue
         now = bool(status.get("fallback_recent"))
         if now and not was:
-            _logger.warning("Forward servers not answering: hybrid mode is resolving "
-                            "recursively, unencrypted on port 53")
+            _logger.warning(fallback_message(status))
         elif was and not now:
             _logger.info("Hybrid mode: no recursive fallback in the last 15 minutes")
         was = now
@@ -1329,6 +1459,7 @@ def api_settings_import():
         return jsonify({"ok": False, "message": f"Import rejected: {error}"}), 400
     with _settings_lock:
         result = import_settings(settings)
+    invalidate_control_cache()
     return jsonify(result), 200 if result["ok"] else 400
 
 
@@ -1365,6 +1496,144 @@ def _query_log_rotation_loop():
             _logger.info("Query log exceeded %d bytes, rotated to .old", config_gen.LOG_MAX_SIZE)
 
 
+# --- Unbound messages while the query log is on ---
+# With log-queries or log-replies Unbound writes everything, not only the query lines, to
+# the query log file instead of the app log. This thread copies the other lines to the app
+# log, with the Unix timestamp turned into a readable time. It sleeps in a blocking read on
+# an inotify handle (no polling), reads only what was appended, and writes nothing to /data.
+
+_LOG_TIMESTAMP_RE = re.compile(r"^\[(\d+)\]\s+")
+# A query or reply line whatever the time format in front (Unix "[1766000000]", ISO or ASCII
+# time from an own configuration): only the part from "unbound[pid:thread] info:" on counts.
+_LOG_QUERY_BODY_RE = re.compile(
+    r"unbound\[\d+:\d+\]\s+info:\s+"
+    r"(\S+)\s+"
+    r"(\S+\.)\s+"
+    r"([A-Z][A-Z0-9]*)\s+"
+    r"(?:IN|CH|HS|ANY|NONE)"
+    r"(?:\s|$)"
+)
+FORWARD_COALESCE_SECONDS = 2.0
+FORWARD_MAX_BYTES = 1024 * 1024
+
+
+def forward_log_line(line):
+    """App log text for one line of the query log file, or None for query/reply lines."""
+    line = line.rstrip("\r\n")
+    if not line.strip():
+        return None
+    m = _LOG_QUERY_BODY_RE.search(line)
+    if m:
+        try:
+            ipaddress.ip_address(m.group(1))
+            return None
+        except ValueError:
+            pass
+    ts = _LOG_TIMESTAMP_RE.match(line)
+    if not ts:
+        return line
+    try:
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(int(ts.group(1))))
+    except (ValueError, OverflowError, OSError):
+        return line
+    # %z gives +0100; ISO 8601 as printed by Unbound without a log file has +01:00.
+    stamp = stamp[:-2] + ":" + stamp[-2:]
+    return stamp + " " + line[ts.end():]
+
+
+def read_new_log_lines(path, pos, limit=FORWARD_MAX_BYTES):
+    """Return (complete lines appended since pos, new position), at most about limit bytes.
+
+    Restarts after truncation. Callers read again until the position stops moving."""
+    try:
+        size = os.path.getsize(path)
+        if size < pos:
+            pos = 0
+        if size == pos:
+            return [], pos
+        with open(path, "rb") as f:
+            f.seek(pos)
+            chunk = f.read(limit)
+    except OSError:
+        return [], pos
+    end = chunk.rfind(b"\n")
+    if end < 0:
+        # No complete line yet; wait for more unless the chunk is already huge.
+        return ([chunk.decode("utf-8", "replace")], pos + len(chunk)) if len(chunk) >= limit else ([], pos)
+    lines = chunk[:end].decode("utf-8", "replace").split("\n")
+    return lines, pos + end + 1
+
+
+def forward_new_lines(path, pos, emit, chunk_bytes=FORWARD_MAX_BYTES):
+    """Pass everything appended since pos to emit(text), in blocks of chunk_bytes, until the
+    end of the file. Returns the new position."""
+    while True:
+        lines, new_pos = read_new_log_lines(path, pos, chunk_bytes)
+        for raw in lines:
+            text = forward_log_line(raw)
+            if text:
+                emit(text)
+        if new_pos == pos:
+            return pos
+        pos = new_pos
+
+
+def forward_start_position(path=None, env=None):
+    """Where this run's part of the query log begins: the size run.sh read before it started
+    Unbound (QUERY_LOG_START), so the start lines are passed on and earlier runs are not.
+    Without that value (or if it is invalid or negative) the current end of the file. A value
+    larger than the file means the file was rotated since: start from the beginning (0)."""
+    path = path or QUERY_LOG_FILE
+    env = os.environ if env is None else env
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return 0
+    try:
+        start = int(env.get("QUERY_LOG_START", ""))
+    except ValueError:
+        return size
+    return start if 0 <= start <= size else (0 if start > size else size)
+
+
+def _forward_unbound_messages():
+    try:
+        import ctypes
+        import struct
+
+        libc = ctypes.CDLL(None, use_errno=True)
+        fd = libc.inotify_init1(os.O_CLOEXEC)
+        if fd < 0:
+            raise OSError(ctypes.get_errno(), "inotify_init1 failed")
+        folder, name = os.path.split(QUERY_LOG_FILE)
+        in_modify, in_create, in_moved_to = 0x2, 0x100, 0x80
+        if libc.inotify_add_watch(fd, folder.encode(), in_modify | in_create | in_moved_to) < 0:
+            raise OSError(ctypes.get_errno(), "inotify_add_watch failed")
+    except (ImportError, OSError, AttributeError):
+        _logger.exception("Unbound messages cannot be copied to the app log while the query log is on")
+        return
+    pos = forward_start_position()
+    # Lines Unbound wrote while this thread was starting are passed on right away.
+    pos = forward_new_lines(QUERY_LOG_FILE, pos, lambda text: print(text, flush=True))
+    wanted = name.encode()
+    while True:
+        try:
+            data = os.read(fd, 8192)  # blocks until something in /data changed
+        except OSError:
+            _logger.exception("inotify read failed, Unbound messages are no longer copied")
+            return
+        touched, offset = False, 0
+        while offset + 16 <= len(data):
+            _wd, _mask, _cookie, length = struct.unpack_from("iIII", data, offset)
+            event_name = data[offset + 16: offset + 16 + length].rstrip(b"\0")
+            touched = touched or event_name == wanted
+            offset += 16 + length
+        if not touched:
+            continue
+        time.sleep(FORWARD_COALESCE_SECONDS)  # many queries arrive together: read once
+        pos = forward_new_lines(QUERY_LOG_FILE, pos, lambda text: print(text, flush=True))
+
+
 # --- Blocklist auto-refresh ---
 
 BLOCKLIST_REFRESH_INTERVAL = 24 * 60 * 60  # 24 hours
@@ -1394,7 +1663,7 @@ if __name__ == "__main__":
     if "--write-blocklist" in sys.argv:
         # Called by run.sh before Unbound starts: rebuild blocklist.conf from the saved URLs.
         # stdout carries only the domain count, problems go to stderr.
-        logging.basicConfig(level=logging.WARNING)
+        logging.basicConfig(level=config_gen.python_log_level(helper=True))
         count, errors = write_blocklist_conf()
         for err in errors:
             print(f"Failed to download {err['url']}: {err['error']}", file=sys.stderr)
@@ -1405,7 +1674,7 @@ if __name__ == "__main__":
         # Called by run.sh before Unbound starts: rebuild local_records.conf from the saved
         # records. Invalid entries are skipped (and reported on stderr) instead of ending up
         # in a config that unbound-checkconf rejects, which would keep the app from starting.
-        logging.basicConfig(level=logging.WARNING)
+        logging.basicConfig(level=config_gen.python_log_level(helper=True))
         raw_records = load_local_records()
         valid, skipped = split_local_records(raw_records)
         write_local_records_conf(valid)
@@ -1416,12 +1685,16 @@ if __name__ == "__main__":
 
     from waitress import serve
 
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=config_gen.python_log_level())
+    _logger.info("Web UI starting (log level %s)", config_gen.app_log_level())
+    _logger.debug("Debug logging is on (Unbound verbosity %d)", config_gen.effective_verbosity())
 
     t = threading.Thread(target=_blocklist_auto_refresh, daemon=True)
     t.start()
     threading.Thread(target=_query_log_rotation_loop, daemon=True).start()
     threading.Thread(target=_upstream_watch_loop, daemon=True).start()
+    threading.Thread(target=_forward_unbound_messages, daemon=True).start()
 
     port = int(os.environ.get("INGRESS_PORT", 2137))
-    serve(app, host="0.0.0.0", port=port, max_request_body_size=SETTINGS_IMPORT_MAX_BYTES)
+    serve(app, host="0.0.0.0", port=port, threads=WEB_THREADS,
+          max_request_body_size=SETTINGS_IMPORT_MAX_BYTES)

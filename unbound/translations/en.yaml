@@ -2,7 +2,10 @@
 configuration:
   log_level:
     name: Log Level
-    description: Controls the logging verbosity of the app supervisor process.
+    description: >-
+      Log detail of the whole app: the start-up script, the web UI and Unbound itself
+      (error and fatal: Unbound verbosity 0, warning: 0, notice and info: 1, debug: 2, trace: 4).
+      The Verbosity field in the web UI shows the value in use and cannot override this.
 
 network:
   53/tcp: DNS queries over TCP

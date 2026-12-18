@@ -2,8 +2,29 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-bashio::log.level "$(bashio::config 'log_level')"
-bashio::log.info "Starting Unbound DNS resolver ($(bashio::app.version))..."
+# The app option log_level sets the bashio log level here and, through the LOG_LEVEL
+# variable, Unbound's verbosity (config_gen.py) and the web UI's Python logging (app.py).
+LOG_LEVEL="$(bashio::config 'log_level')"
+export LOG_LEVEL
+bashio::log.level "${LOG_LEVEL}"
+
+# The startup line was once seen with empty brackets, "Starting Unbound DNS resolver ()". With
+# a real Supervisor the call returns the version, so the cause is not known. Ask a few times,
+# then say so instead of printing empty brackets.
+app_version=""
+for attempt in 1 2 3; do
+    app_version="$(bashio::app.version)" || app_version=""
+    if [ -n "${app_version}" ] && [ "${app_version}" != "null" ]; then
+        break
+    fi
+    app_version=""
+    [ "${attempt}" -lt 3 ] && sleep 2
+done
+if [ -z "${app_version}" ]; then
+    bashio::log.warning "Could not read the app version from the Supervisor"
+    app_version="version unknown"
+fi
+bashio::log.info "Starting Unbound DNS resolver (${app_version})..."
 
 CUSTOM_CONFIG_PATH="/config/unbound.conf"
 BLOCKLISTS_FILE="/data/blocklists.json"
@@ -181,9 +202,15 @@ fi
 chgrp unbound /data/unbound_queries.log
 chmod 0660 /data/unbound_queries.log
 
+# The web UI copies Unbound's own messages from the query log to the app log. It starts before
+# Unbound writes its first line, so it gets the file size now: everything after this point
+# belongs to this run (earlier runs are not repeated, nothing is read from /data twice).
+QUERY_LOG_START=$(stat -c %s /data/unbound_queries.log 2>/dev/null || echo 0)
+
 # Start web UI in background
 bashio::log.info "Starting web UI on port 2137..."
 INGRESS_PATH=$(bashio::app.ingress_entry) \
+QUERY_LOG_START="${QUERY_LOG_START}" \
     python3 /web/app.py &
 WEBUI_PID=$!
 

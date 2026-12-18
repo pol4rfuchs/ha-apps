@@ -24,7 +24,7 @@
 |---|---|
 | **Upstream** | `nlnetlabs/unbound` |
 | **Unbound version** | `1.26.3` |
-| **App version** | `1.26.3-ha1-pol4r1` |
+| **App version** | `1.26.3-ha2-pol4r1` |
 | **Default port** | `5053` (mapped from container `53`) |
 | **Config** | Web UI (no YAML editing) |
 | **Arch** | `amd64`, `aarch64` |
@@ -78,7 +78,7 @@
 
 Settings are organized across dedicated tabs (Network, Performance, Cache, Security, Advanced). Changes are applied immediately via hot-reload — no app restart needed (except for thread count changes).
 
-The only option in the HA app panel is `log_level` for controlling app log verbosity.
+The only option in the HA app panel is `log_level`. It sets the log detail of the start-up script, the web UI and Unbound itself (Unbound `verbosity` 0, 1, 2 or 4); see DOCS.
 
 ### Custom Configuration
 
