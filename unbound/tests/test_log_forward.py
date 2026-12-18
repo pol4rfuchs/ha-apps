@@ -113,12 +113,13 @@ def test_start_position_uses_size_before_unbound_started(tmp_path):
         f.write("[2] unbound[2:0] info: start of service (unbound 1.26.3).\n")
     out = []
     pos = app_module.forward_start_position(str(path), {"QUERY_LOG_START": str(old)})
-    app_module.forward_new_lines(str(path), pos, out.append)
+    pos = app_module.forward_new_lines(str(path), pos, out.append)
+    assert pos == path.stat().st_size
     assert len(out) == 2 and "init module 0" in out[0] and "start of service" in out[1]
     assert all("old run" not in line for line in out)
     # Second pass from the new position: nothing twice.
     out2 = []
-    app_module.forward_new_lines(str(path), path.stat().st_size, out2.append)
+    assert app_module.forward_new_lines(str(path), pos, out2.append) == pos
     assert out2 == []
 
 
