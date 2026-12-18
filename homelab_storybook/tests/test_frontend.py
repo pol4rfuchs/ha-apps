@@ -1,5 +1,8 @@
 import re
+from html.parser import HTMLParser
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "frontend" / "dist"
@@ -101,15 +104,85 @@ def test_svg_namespace_is_the_only_url_shaped_string():
     assert lib.count(SVG_NS) == 1 and "createElementNS(SVG_NS" in lib
 
 
+ALLOWED_RESOURCES = {"data:,", "theme.js", "style.css", "app.js"}
+
+
+class _PageScan(HTMLParser):
+    """Collect what the CSP cares about. The parser lower-cases tag and attribute names and hands script content over as raw data."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.scripts = []  # one dict per <script>: {"attrs": {...}, "body": str}
+        self.styles = 0
+        self.handlers = []  # names of on...= attributes
+        self.resources = []  # every src/href value
+        self._open = None
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name.startswith("on"):
+                self.handlers.append(name)
+            if name in ("src", "href") and value is not None:
+                self.resources.append(value)
+        if tag == "style":
+            self.styles += 1
+        if tag == "script":
+            self._open = {"attrs": dict(attrs), "body": ""}
+            self.scripts.append(self._open)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self._open = None
+
+    def handle_data(self, data):
+        if self._open is not None:
+            self._open["body"] += data
+
+    def unknown_decl(self, data):
+        if self._open is not None:
+            self._open["body"] += data
+
+
+def csp_problems(page):
+    """Return the reasons a page breaks the CSP promises (empty list = fine)."""
+    scan = _PageScan()
+    scan.feed(page)
+    scan.close()
+    problems = []
+    for script in scan.scripts:
+        src = script["attrs"].get("src") or ""
+        if not src or src.startswith("/") or ":" in src:
+            problems.append("script without a relative src: %r" % (script["attrs"],))  # no leading slash, no scheme
+        if script["body"].strip():
+            problems.append("inline script body")
+    problems += ["event handler attribute: " + name for name in scan.handlers]
+    if scan.styles:
+        problems.append("style block")
+    for url in scan.resources:
+        if not url.startswith("#") and url not in ALLOWED_RESOURCES:
+            problems.append("resource outside the allowlist: " + url)
+    return problems
+
+
 def test_index_html_has_no_inline_code():
     """The CSP allows scripts from the app itself only: no inline script, no on...= attribute, no <style> block."""
     page = (DIST / "index.html").read_text(encoding="utf-8")
-    for script in re.findall(r"<script\b([^>]*)>", page, re.IGNORECASE):
-        assert re.search(r'\bsrc="[^"/:][^":]*"', script), script  # relative file, no leading slash, no scheme
-    assert not re.search(r"<script\b[^>]*>\s*[^<\s]", page, re.IGNORECASE), "inline script body"
-    assert not re.search(r"\son[a-z]+\s*=", page, re.IGNORECASE), "event handler attribute"
-    assert "<style" not in page.lower()
-    assert set(re.findall(r'(?:src|href)="([^"#]+)"', page)) <= {"data:,", "theme.js", "style.css", "app.js"}
+    assert csp_problems(page) == []
+    assert "app.js" in page  # the scan really saw the scripts
+
+
+@pytest.mark.parametrize("page", [
+    "<SCRIPT>alert(1)</SCRIPT>",
+    '<script data-src="app.js"></script>',
+    '<script src="app.js"><!-- x --> alert(1)</script>',
+    '<link HREF="/outside.css">',
+    '<script src="/abs.js"></script>',
+    '<script src="https://example.com/x.js"></script>',
+    '<img SRC="x.png" onerror="alert(1)">',
+    "<STYLE>body{}</STYLE>",
+])
+def test_csp_check_rejects_bad_pages(page):
+    assert csp_problems(page)
 
 
 def test_dark_is_the_default_theme():
