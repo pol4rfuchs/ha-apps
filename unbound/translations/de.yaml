@@ -2,7 +2,10 @@
 configuration:
   log_level:
     name: Log-Level
-    description: "Steuert den Detailgrad der Log-Ausgabe des App-Supervisor-Prozesses."
+    description: >-
+      Detailgrad des Logs der ganzen App: Startskript, Weboberfläche und Unbound selbst
+      (error und fatal: Unbound-Verbosity 0, warning: 0, notice und info: 1, debug: 2, trace: 4).
+      Das Feld Verbosity in der Weboberfläche zeigt den verwendeten Wert und kann ihn nicht überstimmen.
 
 network:
   53/tcp: DNS-Anfragen über TCP

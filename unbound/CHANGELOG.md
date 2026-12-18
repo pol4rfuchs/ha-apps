@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.26.3-ha2-pol4r1] - 2026-12-18
+
+- Fix: names under `.local` (multicast DNS) are answered by Unbound itself (NXDOMAIN when there is no local record) instead of being sent to the forward servers and, in hybrid mode, unencrypted to the root servers. New switch "Keep .local Local" in the Security tab, on by default; turn it off if a DNS server of your network serves `.local`. Local Records and Stub Zones under `.local` keep working.
+- Feature: optional switches to keep `home.arpa`, `.lan` and `.home` local the same way (off by default).
+- Fix: the app option `log_level` now also sets Unbound's verbosity (fatal, error, warning: 0; notice, info: 1; debug: 2; trace: 4) and the web UI's log level. The Verbosity field in the web UI shows the value in use and no longer overrides it: a saved value above 1 is ignored.
+- Change: Unbound lines in the app log carry a readable time (`2026-12-18T12:34:56+01:00`). With Log Queries or Log Replies on, Unbound's other messages (start, errors) are copied to the app log again; the query log file keeps its format.
+- Fix: the upstream status no longer marks a working forward server as down because of a single timeout of one query type. A server is answering, answering with timeouts (yellow) or not reachable (backed off); several infra cache lines of one server are combined; addresses of your stub zones no longer count as "fallback used". The app log no longer says "Forward servers not answering" while a forward server answers.
+- Change: the web UI shares the result of `unbound-control stats_noreset` and `dump_infra` between requests for a few seconds and asks for the upstream status every 30 seconds instead of every 10 seconds, so fewer web server threads wait on `unbound-control` ("Task queue depth" warnings).
+- Fix: the startup line asks the Supervisor again if the app version comes back empty and says so instead of printing `()`.
+
 ## [1.26.3-ha1-pol4r1] - 2026-12-16
 
 - Security: update Unbound to 1.26.3 (Renovate PR #1115), fixing 11 upstream CVEs (two critical, two high, six medium and one low).

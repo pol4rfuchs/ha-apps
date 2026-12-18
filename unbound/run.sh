@@ -2,8 +2,29 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-bashio::log.level "$(bashio::config 'log_level')"
-bashio::log.info "Starting Unbound DNS resolver ($(bashio::app.version))..."
+# The app option log_level sets the bashio log level here and, through the LOG_LEVEL
+# variable, Unbound's verbosity (config_gen.py) and the web UI's Python logging (app.py).
+LOG_LEVEL="$(bashio::config 'log_level')"
+export LOG_LEVEL
+bashio::log.level "${LOG_LEVEL}"
+
+# The startup line was once seen with empty brackets, "Starting Unbound DNS resolver ()". With
+# a real Supervisor the call returns the version, so the cause is not known. Ask a few times,
+# then say so instead of printing empty brackets.
+app_version=""
+for attempt in 1 2 3; do
+    app_version="$(bashio::app.version)" || app_version=""
+    if [ -n "${app_version}" ] && [ "${app_version}" != "null" ]; then
+        break
+    fi
+    app_version=""
+    [ "${attempt}" -lt 3 ] && sleep 2
+done
+if [ -z "${app_version}" ]; then
+    bashio::log.warning "Could not read the app version from the Supervisor"
+    app_version="version unknown"
+fi
+bashio::log.info "Starting Unbound DNS resolver (${app_version})..."
 
 CUSTOM_CONFIG_PATH="/config/unbound.conf"
 BLOCKLISTS_FILE="/data/blocklists.json"

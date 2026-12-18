@@ -117,6 +117,8 @@ CONFIG_SCHEMA = {
         "type": "bool",
         "default": False,
     },
+    # Kept only so old exports and config.json files stay valid. The app option
+    # log_level decides the effective value (see effective_verbosity).
     "verbosity": {
         "type": "int",
         "default": 1,
@@ -241,7 +243,73 @@ CONFIG_SCHEMA = {
         "type": "bool",
         "default": False,
     },
+    # Local-only names: Unbound answers them itself (NXDOMAIN when there is no local
+    # record) and never sends them to the forward servers or the root servers.
+    # .local belongs to multicast DNS (RFC 6762); the others are used for home networks.
+    "local_names_local": {
+        "type": "bool",
+        "default": True,
+    },
+    "local_names_home_arpa": {
+        "type": "bool",
+        "default": False,
+    },
+    "local_names_lan": {
+        "type": "bool",
+        "default": False,
+    },
+    "local_names_home": {
+        "type": "bool",
+        "default": False,
+    },
 }
+
+# Config key -> top-level name kept local when the switch is on.
+LOCAL_NAME_SWITCHES = {
+    "local_names_local": "local",
+    "local_names_home_arpa": "home.arpa",
+    "local_names_lan": "lan",
+    "local_names_home": "home",
+}
+
+# App option log_level (config.yaml) -> Unbound verbosity and Python logging level.
+# Unbound prints warnings and errors at every verbosity; 0 = only those, 1 = operational
+# information, 2 = detailed operational information, 4 = algorithm level. 3 (one line per
+# query) and 5 (client identification) are not offered.
+LOG_LEVELS = {
+    "fatal": (0, "CRITICAL"),
+    "error": (0, "ERROR"),
+    "warning": (0, "WARNING"),
+    "notice": (1, "INFO"),
+    "info": (1, "INFO"),
+    "debug": (2, "DEBUG"),
+    "trace": (4, "DEBUG"),
+}
+DEFAULT_LOG_LEVEL = "info"
+
+
+def app_log_level():
+    """The app option log_level, passed on by run.sh as LOG_LEVEL (default: info)."""
+    level = os.environ.get("LOG_LEVEL", "").strip().lower()
+    return level if level in LOG_LEVELS else DEFAULT_LOG_LEVEL
+
+
+def effective_verbosity():
+    """Unbound verbosity for the current log_level."""
+    return LOG_LEVELS[app_log_level()][0]
+
+
+def python_log_level(helper=False):
+    """Python logging level name for the current log_level.
+
+    helper=True is for the one-shot calls from run.sh (--write-blocklist and
+    --write-local-records): their stderr goes straight to the app log, so at the default
+    level they stay at WARNING as before and only debug/trace make them chattier.
+    """
+    name = LOG_LEVELS[app_log_level()][1]
+    if helper and name == "INFO":
+        return "WARNING"
+    return name
 
 
 _ZONE_NAME_RE = re.compile(
@@ -352,6 +420,8 @@ def load_config():
         with open(CONFIG_FILE, "r") as f:
             stored = json.load(f)
         config.update(stored)
+    # Shown in the web UI as the effective value; the app option decides.
+    config["verbosity"] = effective_verbosity()
     return config
 
 
@@ -476,6 +546,30 @@ def load_stub_zones():
     return zones
 
 
+def local_names_lines(config):
+    """local-zone lines for the names kept local, with an exception for stub zones.
+
+    A "static" zone answers every name below it from local data (NXDOMAIN when there is
+    none), before any stub or forward zone is looked at. Stub zones below a local name
+    would stop working, so each of them gets its own more specific "transparent" zone
+    (transparent = answer from local data if present, otherwise resolve normally).
+    Local records written to local_records.conf bring their own zones the same way.
+    """
+    names = [name for key, name in LOCAL_NAME_SWITCHES.items() if config.get(key, False)]
+    if not names:
+        return []
+    stubs = [zone for zone, _addr in load_stub_zones()]
+    lines = []
+    for name in names:
+        # A stub zone for the name itself replaces the static zone.
+        kind = "transparent" if name in stubs else "static"
+        lines.append(f'    local-zone: "{name}." {kind}')
+    for zone in dict.fromkeys(stubs):
+        if any(zone.endswith("." + n) for n in names):
+            lines.append(f'    local-zone: "{zone}." transparent')
+    return lines
+
+
 def generate_unbound_conf(config, include_overlays=True):
     """Generate unbound.conf content from config dict.
 
@@ -579,12 +673,23 @@ def generate_unbound_conf(config, include_overlays=True):
     lines.append("    extended-statistics: yes")
     lines.append("")
     lines.append("    # Log settings")
-    lines.append(f"    verbosity: {config['verbosity']}")
+    # The app option log_level decides the verbosity; the stored value is ignored.
+    lines.append(f"    verbosity: {effective_verbosity()}")
+    if not log_file:
+        # Readable time for the app log. With a log file the time stays a Unix timestamp:
+        # the query log parser in app.py needs it.
+        lines.append("    log-time-ascii: yes")
+        lines.append("    log-time-iso: yes")
     lines.append(f'    logfile: "{log_file}"')
     lines.append(f"    log-queries: {_bool_to_yesno(config['log_queries'])}")
     lines.append(f"    log-replies: {_bool_to_yesno(config.get('log_replies', False))}")
     lines.append("    log-servfail: yes")
     lines.append("")
+    local_zone_lines = local_names_lines(config)
+    if local_zone_lines:
+        lines.append("    # Names that stay local (not sent to the forward or root servers)")
+        lines.extend(local_zone_lines)
+        lines.append("")
     lines.append("    # Include blocklist and local records")
     lines.append(f'    include: "{BLOCKLIST_CONF}"')
     lines.append(f'    include: "{LOCAL_RECORDS_CONF}"')

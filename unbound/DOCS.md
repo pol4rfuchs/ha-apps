@@ -118,10 +118,63 @@ resolution down.
 
 ## Log Level
 
-The only option exposed in the HA app panel (`log_level`) controls the
-verbosity of the app's own supervisor process log — it does not affect
-what's recorded in the web UI's query log, which is controlled separately
-via the **Logging** section in the web UI's Server Settings.
+The app option `log_level` (default `info`) sets the log detail of the whole app: the start-up
+script, the web UI (Python) and Unbound itself.
+
+| `log_level` | Unbound `verbosity` | Web UI log |
+|---|---|---|
+| `fatal`, `error` | 0 (errors and warnings only) | errors only |
+| `warning` | 0 | warnings and errors |
+| `notice`, `info` (default) | 1 | info |
+| `debug` | 2 | debug |
+| `trace` | 4 | debug |
+
+The **Verbosity** field in the web UI (Logging) shows the value in use. It follows `log_level`
+and cannot be changed there; an older value in a saved configuration or an imported settings
+file is ignored. In custom config mode your own `unbound.conf` decides. `debug` and `trace`
+write much more log (and so more to the system journal): use them only while looking for a problem.
+
+Unbound lines in the app log carry a readable time (`2026-12-18T12:34:56+01:00`, in the time
+zone of the host). While **Log Queries** or **Log Replies** is on, Unbound writes everything to
+`/data/unbound_queries.log`, where the time stays a Unix timestamp because the Query Log tab
+reads it. The app copies every line that is not a query or reply to the app log (with a readable
+time), so errors and start-up messages stay visible there. Nothing extra is written to `/data`.
+
+## Names that stay local
+
+Under **Security** the web UI can keep names local: Unbound answers them itself (NXDOMAIN when
+there is no Local Record) and never sends them to the forward servers or the root servers.
+
+- **Keep .local Local**: on by default (mDNS). `.local` belongs to multicast DNS
+  (RFC 6762); clients look it up with mDNS, so a DNS server has nothing to say about it. Without
+  this switch such queries went to the forward servers and, in hybrid mode, unencrypted to the
+  root servers. Turn it off only if a DNS server of your network really serves `.local`.
+- **Keep home.arpa / .lan / .home Local**: off by default.
+
+Local Records and Stub Zones under a kept name keep working (a stub zone below it gets its own
+more specific exception). Zones you define yourself in `unbound-overlay.conf` or
+`unbound-extra.conf` are not looked at: if such a file declares `local-zone: "local."` itself,
+Unbound logs `duplicate local-zone` and the file's setting wins; forward or auth zones for a kept
+name in those files are answered by the local zone first while the switch is on, so turn the switch off for them.
+
+## Upstream status
+
+The Overview and Network tabs show whether the forward servers answer, from Unbound's infra
+cache (kept for about 15 minutes):
+
+- **answering**: no timeouts recently.
+- **answering with timeouts** (yellow): Unbound had a timeout, for example for one query type,
+  but the server works. This clears by itself.
+- **not reachable**: Unbound has backed off from the server (retransmission timeout above 12 s).
+  With a second server answering the display is yellow ("Unbound uses the other").
+- **Fallback used** (red, hybrid mode only): servers outside the forward list were contacted,
+  so queries were resolved recursively, unencrypted on port 53. Addresses of your stub zones
+  do not count. Servers from your own overlay files (forward or auth zones) cannot be told
+  apart from the root servers and do count in hybrid mode. In hybrid mode this also happens when a
+  forward server answers SERVFAIL for a single name (for example a domain with broken DNSSEC) and
+  Unbound then tries it recursively.
+
+The page asks for the upstream status every 30 seconds, the statistics every 10 seconds.
 
 ## Local and external access
 
