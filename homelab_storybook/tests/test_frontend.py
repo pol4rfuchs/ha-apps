@@ -104,11 +104,11 @@ def test_svg_namespace_is_the_only_url_shaped_string():
 def test_index_html_has_no_inline_code():
     """The CSP allows scripts from the app itself only: no inline script, no on...= attribute, no <style> block."""
     page = (DIST / "index.html").read_text(encoding="utf-8")
-    for script in re.findall(r"<script\b([^>]*)>", page):
+    for script in re.findall(r"<script\b([^>]*)>", page, re.IGNORECASE):
         assert re.search(r'\bsrc="[^"/:][^":]*"', script), script  # relative file, no leading slash, no scheme
-    assert not re.search(r"<script\b[^>]*>\s*[^<\s]", page), "inline script body"
-    assert not re.search(r"\son[a-z]+\s*=", page), "event handler attribute"
-    assert "<style" not in page
+    assert not re.search(r"<script\b[^>]*>\s*[^<\s]", page, re.IGNORECASE), "inline script body"
+    assert not re.search(r"\son[a-z]+\s*=", page, re.IGNORECASE), "event handler attribute"
+    assert "<style" not in page.lower()
     assert set(re.findall(r'(?:src|href)="([^"#]+)"', page)) <= {"data:,", "theme.js", "style.css", "app.js"}
 
 
