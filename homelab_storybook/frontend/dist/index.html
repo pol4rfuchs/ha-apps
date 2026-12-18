@@ -1,22 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HomeLab Storybook</title>
   <!-- All URLs are relative on purpose: Home Assistant Ingress serves the app under a sub path. -->
+  <link rel="icon" href="data:,">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <strong class="brand">HomeLab Storybook</strong>
-    <div class="top-actions" id="top-actions"></div>
-  </header>
-  <div class="layout">
+  <aside class="side" id="side">
+    <div class="brand" id="brand"></div>
     <nav id="nav" aria-label="Main"></nav>
+  </aside>
+  <div class="page">
+    <header class="top" id="top"></header>
     <main id="main" tabindex="-1"></main>
   </div>
+  <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
   <div id="live" class="toast" role="status" aria-live="polite"></div>
   <noscript>This app needs JavaScript.</noscript>
   <script type="module" src="app.js"></script>

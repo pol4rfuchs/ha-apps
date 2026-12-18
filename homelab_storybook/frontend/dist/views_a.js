@@ -1,5 +1,5 @@
 // Modules 1-5: overview, network, devices & integrations, automations, apps & services (+ health, object detail).
-import { api, button, banner, chip, empty, field, fmtTime, get, h, hasKey, kindOf, objectLink, pager, qs, select, table, t, toast, tone } from "./lib.js";
+import { api, button, banner, cardHead, chip, empty, field, fmtTime, get, h, hasKey, icon, kindOf, objectLink, pager, qs, rowList, select, svg, table, t, toast, tone, badge } from "./lib.js";
 
 const PAGE = 25;
 
@@ -18,29 +18,34 @@ function capabilityLine(entry, labelKey) {
   return h("p", {}, h("strong", {}, t(labelKey)), " ", chip(entry.status), " ", h("span", { class: "muted small" }, fmtTime(entry.checked_at)));
 }
 
-function pagesList(items, emptyKey) {
-  if (!items.length) return empty(t(emptyKey));
-  return table([
-    { label: t("col.title"), render: (d) => h("a", { href: "#/doc?id=" + d.id }, d.title) },
-    { label: t("col.updated"), render: (d) => fmtTime(d.updated_at) },
-  ], items);
+export function pagesList(items, emptyKey) {
+  return rowList(items.map((d) => ({ href: "#/doc?id=" + d.id, icon: "file", title: d.title, sub: t("col.updated") + ": " + fmtTime(d.updated_at) })), t(emptyKey));
+}
+
+// Types the "New page" form can create. The inline forms in the network, apps and recovery views fix the type.
+const PAGE_TYPES = ["network", "app", "recovery", "custom"];
+
+// One form for the inline version (inside <details>) and for the dialog behind the "New page" button (withType = true).
+export function pageForm(docType, onCreated, withType) {
+  const type = withType ? select(PAGE_TYPES.map((k) => [k, t("kind." + k)]), docType) : null;
+  const title = h("input", { type: "text", maxlength: 200 });
+  const body = h("textarea", { "aria-label": t("doc.notes") });
+  const message = h("div", { role: "status", class: "small" });
+  const create = button(t("common.create"), async () => {
+    if (!title.value.trim()) { message.textContent = t("common.title_required"); toast(t("common.title_required")); title.focus(); return; }
+    try {
+      const page = await api("POST", "pages", { doc_type: type ? type.value : docType, title: title.value.trim(), user_markdown: body.value });
+      toast(t("common.created"));
+      location.hash = "#/doc?id=" + page.id;
+      if (onCreated) onCreated();
+    } catch (e) { message.textContent = t("common.error_net"); toast(t("common.error_net")); }
+  }, "primary");
+  return h("div", { class: "stack" }, type ? field(t("page.type"), type) : null, field(t("col.title"), title),
+    field(t("doc.notes"), body, t("doc.markdown_hint")), h("div", { class: "row" }, create), message);
 }
 
 export function newPageForm(docType, onCreated) {
-  const title = h("input", { type: "text", maxlength: 200 });
-  const body = h("textarea", { "aria-label": t("doc.notes") });
-  const form = h("details", { class: "card" }, h("summary", {}, t("page.new")),
-    field(t("col.title"), title), field(t("doc.notes"), body, t("doc.markdown_hint")),
-    h("div", { class: "row" }, button(t("common.create"), async () => {
-      if (!title.value.trim()) { toast(t("common.title_required")); return; }
-      try {
-        const page = await api("POST", "pages", { doc_type: docType, title: title.value.trim(), user_markdown: body.value });
-        toast(t("common.created"));
-        location.hash = "#/doc?id=" + page.id;
-        if (onCreated) onCreated();
-      } catch (e) { toast(t("common.error_net")); }
-    }, "primary")));
-  return form;
+  return h("details", { class: "card" }, h("summary", {}, t("page.new")), pageForm(docType, onCreated));
 }
 
 // ---------------------------------------------------------------- 1. overview
@@ -64,13 +69,56 @@ function onboardingCard(onboarding, refresh) {
     h("label", { class: "inline" }, ack, t("onboarding.ack")), h("div", { class: "row" }, run), message);
 }
 
+// Isometric server stack for the hero. Built with createElementNS; decorative only.
+function heroArt() {
+  const unit = svg("g", { id: "unit", stroke: "#3264d9", "stroke-linejoin": "round", "stroke-width": 1.4 },
+    svg("path", { d: "M-78 0v25l78 38 78-38V0", fill: "#234bbe" }), svg("path", { d: "M-78 0v25L0 63V38", fill: "url(#face)" }),
+    svg("path", { d: "M-78 0L0-38 78 0 0 38Z", fill: "#fbfdff" }), svg("path", { d: "M-65 19l23 11", stroke: "#bedaff", "stroke-width": 5 }),
+    svg("circle", { cx: -16, cy: 42, r: 4, fill: "#66ffd7" }), svg("path", { d: "M20 36l44-21", stroke: "#112f90", "stroke-width": 6 }));
+  const use = (attrs) => svg("use", { href: "#unit", ...attrs });
+  const satellite = ([x, y], i) => svg("g", { transform: `translate(${x} ${y}) scale(.36)` }, use({}), svg("circle", { r: 17, fill: i ? "#4175ef" : "#16bea9" }));
+  return svg("svg", { class: "art", viewBox: "0 0 440 225", fill: "none", "aria-hidden": "true", focusable: "false" },
+    svg("defs", {}, svg("pattern", { id: "dots", width: 17, height: 17, patternUnits: "userSpaceOnUse" }, svg("circle", { cx: 3, cy: 3, r: 1.2 })),
+      svg("linearGradient", { id: "face" }, svg("stop", { "stop-color": "#6896ff" }), svg("stop", { offset: 1, "stop-color": "#2152db" })), unit),
+    svg("path", { fill: "url(#dots)", d: "M0 0h440v225H0z" }),
+    svg("path", { d: "M8 148l100-48 109 54 150-74 66 32M60 210l142-69 145 70 88-44", stroke: "#79a3ff", "stroke-width": 2 }),
+    svg("path", { d: "M105 160l109-52 110 52-110 54z", fill: "#a1bffa", opacity: ".55" }),
+    use({ x: 214, y: 126 }), use({ x: 214, y: 91 }), use({ x: 214, y: 56 }),
+    svg("path", { d: "M180 56l34-21 34 21-34 17z", fill: "#3275fa" }),
+    svg("path", { d: "M198 56l16-10 16 10M214 65V51", stroke: "white", "stroke-width": 3 }),
+    [[81, 113], [365, 83], [344, 171]].map(satellite));
+}
+
+const stat = (href, iconName, color, value, label) =>
+  h("a", { class: "stat", href }, badge(iconName, color), h("span", {}, h("b", {}, value), h("small", {}, label)));
+const CHANGE_TONE = { added: "ok", removed: "bad" };
+
 export async function overview(ctx) {
   const [o, findings] = await Promise.all([get("system/overview"), get("health/documentation/findings?limit=5")]);
-  const root = h("div", { class: "stack" }, h("h1", {}, t("nav.overview")));
   const st = o.onboarding.state;
-  if (st !== "ready" && st !== "partial_ready") root.append(onboardingCard(o.onboarding, ctx.refresh));
-  else if (st === "partial_ready") root.append(banner(t("onboarding.partial", { domains: o.onboarding.failure_code || "" }), "warn"));
+  const scanned = st === "ready" || st === "partial_ready";
+  const root = h("div", {});
+  const firstScan = scanned ? null : onboardingCard(o.onboarding, ctx.refresh);
+  if (firstScan) { firstScan.id = "first-scan"; firstScan.tabIndex = -1; firstScan.classList.add("mt"); }
+  const cta = scanned ? h("a", { class: "btn", href: "#/health" }, icon("activity"), t("overview.hero_cta"))
+    : button(t("overview.hero_cta_start"), () => { firstScan.scrollIntoView(); firstScan.focus(); }, "");
+  root.append(h("div", { class: "hero" }, heroArt(), h("div", { class: "hero-copy" },
+    h("span", { class: "tag" }, t("overview.tag"), o.core_version ? [h("span", { class: "sep" }, "/"), o.core_version] : null),
+    h("h1", {}, t("nav.overview")), h("p", {}, t("overview.hero_text")), cta)));
+  if (firstScan) root.append(firstScan);
+  else if (st === "partial_ready") root.append(h("div", { class: "mt" }, banner(t("onboarding.partial", { domains: o.onboarding.failure_code || "" }), "warn")));
   const cov = o.health.coverage, q = o.health.quality;
+  // Counts that only mean something after a scan show "-" before it, never a made-up 0.
+  const count = (n) => scanned && n !== null && n !== undefined ? String(n) : "-";
+  root.append(h("div", { class: "stats" },
+    stat("#/health", "activity", "green", percent(q.percent), t("health.quality")),
+    stat("#/health", "layers", "blue", percent(cov.percent), t("health.coverage")),
+    stat("#/journal?state=proposed", "history", "amber", count(o.health.unreviewed_changes), t("overview.reviews")),
+    stat("#/health", "alert", "red", count(findings.total), t("overview.findings"))));
+  root.append(h("div", { class: "panels" },
+    rowList(findings.items.map(findingRow), t("overview.no_findings"), cardHead(t("overview.findings"), "#/health")),
+    rowList(o.recent_changes.map((c) => ({ href: "#/object?key=" + encodeURIComponent(c.key), icon: "history", tone: "violet",
+      title: c.key.replace(/^ha:/, ""), sub: fmtTime(c.at), pill: [CHANGE_TONE[c.type] || "info", t("change." + c.type)] })), t("journal.none"), cardHead(t("overview.recent"), "#/journal"))));
   const quality = h("div", { class: "card" }, h("h3", {}, t("health.quality")), h("div", { class: "big" }, percent(q.percent)),
     h("p", { class: "muted small" }, t("health.n_objects", { n: q.n })),
     Object.entries(q.by_kind).map(([k, v]) => h("div", { class: "small" }, t("kind." + k) + ": " + percent(v.percent) + " (" + v.n + ")")),
@@ -83,16 +131,7 @@ export async function overview(ctx) {
     h("p", {}, t("overview.core"), ": ", h("strong", {}, o.core_version || t("common.not_collected"))),
     h("p", {}, t("overview.own_app"), ": ", chip(o.own_app.status), " ", o.own_app.version ? "v" + o.own_app.version : ""),
     h("p", {}, t("overview.reviews"), ": ", h("a", { href: "#/journal?state=proposed" }, String(o.health.unreviewed_changes))));
-  root.append(h("div", { class: "grid" }, coverage, quality, system),
-    h("p", {}, h("a", { href: "#/health" }, t("health.details"))));
-  root.append(h("h2", {}, t("overview.findings")));
-  root.append(findings.items.length ? findingsList(findings.items) : empty(t("overview.no_findings")));
-  root.append(h("h2", {}, t("overview.recent")));
-  root.append(o.recent_changes.length ? table([
-    { label: t("col.type"), render: (c) => tone("info", t("change." + c.type)) },
-    { label: t("col.object"), render: (c) => objectLink(c.key) },
-    { label: t("col.when"), render: (c) => fmtTime(c.at) },
-  ], o.recent_changes) : empty(t("journal.none")));
+  root.append(h("div", { class: "cols" }, coverage, quality, system));
   root.append(h("h2", {}, t("overview.runs")));
   root.append(table([
     { label: "#", render: (r) => String(r.run_id) },
@@ -110,6 +149,12 @@ function findingText(f) {
   if (vars.status) vars.status = t("status." + vars.status);
   if (vars.kind) vars.kind = t("kind." + vars.kind);
   return t("finding." + f.rule, vars);
+}
+
+function findingRow(f) {
+  const warn = f.severity === "warning";
+  return { href: f.object_key ? "#/object?key=" + encodeURIComponent(f.object_key) : "#/health", icon: warn ? "alert" : "info", tone: warn ? "amber" : "blue",
+    title: findingText(f), sub: t("rule." + f.rule), pill: [warn ? "warn" : "info", t("severity." + f.severity)] };
 }
 
 function findingsList(items) {

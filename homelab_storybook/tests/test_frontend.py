@@ -3,10 +3,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "frontend" / "dist"
-UI_FILES = ("lib.js", "views_a.js", "views_b.js", "views_c.js", "app.js")
+UI_FILES = ("lib.js", "views_a.js", "views_b.js", "views_c.js", "app.js", "theme.js")
+# The one URL-shaped string the UI may contain: the SVG namespace identifier that createElementNS needs. It is a name, not a request.
+SVG_NS = "http://www.w3.org/2000/svg"
 
 # Keys the code builds at runtime as "prefix." + value. Every value must exist in both languages.
 DYNAMIC = {
+    "nav.": ["overview", "network", "devices", "automations", "apps", "journal", "issues", "recovery", "projects"],
     "status.": ["supported", "partial", "permission_denied", "unsupported", "unavailable", "stale", "not_collected", "initializing", "unknown"],
     "kind.": ["system", "device", "entity", "area", "floor", "label", "automation", "script", "issue", "project", "document", "network", "app", "recovery", "custom"],
     "change.": ["added", "removed", "renamed", "moved_area", "integration_changed", "version_changed", "entity_disabled",
@@ -82,9 +85,52 @@ def test_ui_assets_are_relative_and_local():
     page = (DIST / "index.html").read_text(encoding="utf-8")
     assert 'href="style.css"' in page and 'src="app.js"' in page
     for name in ("index.html", "style.css") + UI_FILES:
-        text = (DIST / name).read_text(encoding="utf-8")
+        text = (DIST / name).read_text(encoding="utf-8").replace(SVG_NS, "")
         assert "http://" not in text and "https://" not in text, name  # no CDN, no external calls
         assert 'fetch("/' not in text and "fetch('/" not in text, name  # relative to the Ingress path
+        assert "@import" not in text and "@font-face" not in text, name  # no web fonts, no imported sheets
+
+
+def test_svg_namespace_is_the_only_url_shaped_string():
+    """The exception above must stay that narrow: the namespace is allowed in lib.js only, and only for createElementNS."""
+    for name in ("index.html", "style.css") + UI_FILES:
+        text = (DIST / name).read_text(encoding="utf-8")
+        if name != "lib.js":
+            assert SVG_NS not in text, name
+    lib = (DIST / "lib.js").read_text(encoding="utf-8")
+    assert lib.count(SVG_NS) == 1 and "createElementNS(SVG_NS" in lib
+
+
+def test_index_html_has_no_inline_code():
+    """The CSP allows scripts from the app itself only: no inline script, no on...= attribute, no <style> block."""
+    page = (DIST / "index.html").read_text(encoding="utf-8")
+    for script in re.findall(r"<script\b([^>]*)>", page):
+        assert re.search(r'\bsrc="[^"/:][^":]*"', script), script  # relative file, no leading slash, no scheme
+    assert not re.search(r"<script\b[^>]*>\s*[^<\s]", page), "inline script body"
+    assert not re.search(r"\son[a-z]+\s*=", page), "event handler attribute"
+    assert "<style" not in page
+    assert set(re.findall(r'(?:src|href)="([^"#]+)"', page)) <= {"data:,", "theme.js", "style.css", "app.js"}
+
+
+def test_dark_is_the_default_theme():
+    """No saved choice means dark. A saved choice uses the same keys as before (sb-theme)."""
+    css = (DIST / "style.css").read_text(encoding="utf-8")
+    assert "prefers-color-scheme" not in css
+    root = css[css.index(":root {"):]
+    assert "--bg: #0b1120" in root[: root.index("}")]
+    assert 'data-theme="light"' in css
+    page = (DIST / "index.html").read_text(encoding="utf-8")
+    assert 'data-theme="dark"' in page and 'src="theme.js"' in page
+    assert '"sb-theme"' in (DIST / "theme.js").read_text(encoding="utf-8")
+    assert '"sb-theme"' in (DIST / "app.js").read_text(encoding="utf-8") and '"sb-lang"' in (DIST / "lib.js").read_text(encoding="utf-8")
+
+
+def test_svg_is_built_with_create_element_ns():
+    """h() makes HTML elements only. Every SVG node goes through svg(), which uses the namespace."""
+    for name in UI_FILES:
+        text = (DIST / name).read_text(encoding="utf-8")
+        assert 'h("svg"' not in text and "h('svg'" not in text, name
+        assert "createElement(\"svg\"" not in text and "DOMParser" not in text, name
 
 
 def test_every_error_code_the_backend_can_return_has_a_text():

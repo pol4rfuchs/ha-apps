@@ -54,6 +54,45 @@ export function h(tag, attrs, ...children) {
 }
 export const frag = (...c) => { const f = document.createDocumentFragment(); c.flat().forEach((x) => x && f.append(x instanceof Node ? x : document.createTextNode(String(x)))); return f; };
 
+// ---------------------------------------------------------------- SVG (built with createElementNS, never from strings)
+const SVG_NS = "http://www.w3.org/2000/svg";  // an XML namespace identifier, not a network address
+export function svg(tag, attrs, ...children) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+  node.append(...children.flat().filter(Boolean));
+  return node;
+}
+// Line icons, 24 x 24 grid, drawn with the current text colour.
+const ICONS = {
+  overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  book: "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
+  devices: "M3 4h18v6H3z M3 14h18v6H3z M6 7h1 M6 17h1",
+  layers: "M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5",
+  network: "M9 2h6v6H9z M12 8v4M5 16v-4h14v4M2 16h6v6H2z M16 16h6v6h-6z",
+  sliders: "M4 5h16M4 12h16M4 19h16M9 3v4M16 10v4M8 17v4",
+  zap: "M13 2L3 14h9l-1 8 10-12h-9z",
+  alert: "M12 3L2 21h20z M12 10v4M12 17v.2",
+  signpost: "M12 22V2M12 3H4l-2 3 2 3h8M12 11h8l2 3-2 3h-8",
+  history: "M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6M12 7v6l4 2",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+  activity: "M2 12h5l3-8 4 16 3-8h5",
+  home: "M3 11l9-8 9 8v10H3z M8 21v-8h8v8",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
+  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4M12 8v.2",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  close: "M18 6L6 18M6 6l12 12",
+  plus: "M12 5v14M5 12h14",
+  file: "M14 3H6v18h12V7z M14 3v4h4 M9 13h6M9 17h6",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 7v5l3 2",
+};
+export function icon(name) {
+  return svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round",
+    "aria-hidden": "true", focusable: "false" }, svg("path", { d: ICONS[name] || ICONS.info }));
+}
+// Round-cornered tile with an icon. tone: blue, amber, violet, green, red or gray.
+export const badge = (name, tone = "blue") => h("span", { class: "ico tone-" + tone, "aria-hidden": "true" }, icon(name));
+
 let toastTimer = null;
 export function toast(message) {
   const live = document.getElementById("live");
@@ -158,8 +197,8 @@ export function md(text) {
 
 // ---------------------------------------------------------------- widgets
 const STATUS_CLASS = { supported: "ok", partial: "warn", permission_denied: "bad", unsupported: "neutral", unavailable: "bad", stale: "warn", not_collected: "neutral", initializing: "info", unknown: "neutral" };
-export function chip(status, label) { return h("span", { class: "chip " + (STATUS_CLASS[status] || "neutral") }, label || t("status." + status)); }
-export function tone(kind, text) { return h("span", { class: "chip " + kind }, text); }
+export function chip(status, label) { return h("span", { class: "pill " + (STATUS_CLASS[status] || "neutral") }, label || t("status." + status)); }
+export function tone(kind, text) { return h("span", { class: "pill " + kind }, text); }
 export const loading = () => h("p", { class: "muted", role: "status" }, t("common.loading"));
 export function errorBox(err) {
   const message = err instanceof ApiError ? t("common.error_http", { status: err.status, detail: err.message }) : t("common.error_net");
@@ -167,6 +206,18 @@ export function errorBox(err) {
 }
 export const empty = (text) => h("p", { class: "muted" }, text);
 export const banner = (text, kind) => h("div", { class: "banner" + (kind ? " " + kind : ""), role: "note" }, text);
+// A card of list rows: icon tile, title, second line and a status pill on the right. A row with `href` is a link.
+// item: { href, icon, tone, title, sub, pill: [kind, text] }. `head` (optional) is a header node inside the card.
+export function rowList(items, emptyText, head) {
+  const rows = items.map((it) => {
+    const body = [badge(it.icon || "file", it.tone || "blue"),
+      h("span", { class: "grow" }, it.title, it.sub ? h("small", {}, it.sub) : null),
+      it.pill ? tone(it.pill[0], it.pill[1]) : null];
+    return it.href ? h("a", { class: "item", href: it.href }, body) : h("div", { class: "item" }, body);
+  });
+  return h("div", { class: "card rows" }, head || null, rows.length ? rows : h("div", { class: head ? "empty-row muted" : "pad muted" }, emptyText || t("common.none")));
+}
+export const cardHead = (title, href) => h("div", { class: "card-head" }, h("h2", {}, title), href ? h("a", { href }, t("common.show_all")) : null);
 export function button(label, onclick, cls) { return h("button", { type: "button", class: cls || "", onclick }, label); }
 
 export function table(columns, rows) {
