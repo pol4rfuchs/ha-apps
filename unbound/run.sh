@@ -202,9 +202,15 @@ fi
 chgrp unbound /data/unbound_queries.log
 chmod 0660 /data/unbound_queries.log
 
+# The web UI copies Unbound's own messages from the query log to the app log. It starts before
+# Unbound writes its first line, so it gets the file size now: everything after this point
+# belongs to this run (earlier runs are not repeated, nothing is read from /data twice).
+QUERY_LOG_START=$(stat -c %s /data/unbound_queries.log 2>/dev/null || echo 0)
+
 # Start web UI in background
 bashio::log.info "Starting web UI on port 2137..."
 INGRESS_PATH=$(bashio::app.ingress_entry) \
+QUERY_LOG_START="${QUERY_LOG_START}" \
     python3 /web/app.py &
 WEBUI_PID=$!
 

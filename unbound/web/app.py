@@ -1578,6 +1578,23 @@ def forward_new_lines(path, pos, emit, chunk_bytes=FORWARD_MAX_BYTES):
         pos = new_pos
 
 
+def forward_start_position(path=None, env=None):
+    """Where this run's part of the query log begins: the size run.sh read before it started
+    Unbound (QUERY_LOG_START), so the start lines are passed on and earlier runs are not.
+    Without that value (or if it is invalid or beyond the file) the current end of the file."""
+    path = path or QUERY_LOG_FILE
+    env = os.environ if env is None else env
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return 0
+    try:
+        start = int(env.get("QUERY_LOG_START", ""))
+    except ValueError:
+        return size
+    return start if 0 <= start <= size else (0 if start > size else size)
+
+
 def _forward_unbound_messages():
     try:
         import ctypes
@@ -1594,10 +1611,9 @@ def _forward_unbound_messages():
     except (ImportError, OSError, AttributeError):
         _logger.exception("Unbound messages cannot be copied to the app log while the query log is on")
         return
-    try:
-        pos = os.path.getsize(QUERY_LOG_FILE)
-    except OSError:
-        pos = 0
+    pos = forward_start_position()
+    # Lines Unbound wrote while this thread was starting are passed on right away.
+    pos = forward_new_lines(QUERY_LOG_FILE, pos, lambda text: print(text, flush=True))
     wanted = name.encode()
     while True:
         try:

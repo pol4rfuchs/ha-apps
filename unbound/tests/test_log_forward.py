@@ -102,3 +102,38 @@ def test_everything_is_read_in_blocks_up_to_the_end(tmp_path):
     # Nothing new: nothing emitted, position unchanged.
     out3 = []
     assert app_module.forward_new_lines(str(path), pos, out3.append) == pos and out3 == []
+
+
+def test_start_position_uses_size_before_unbound_started(tmp_path):
+    path = tmp_path / "q.log"
+    path.write_text("[1] unbound[1:0] notice: old run\n")
+    old = path.stat().st_size
+    with path.open("a") as f:
+        f.write("[2] unbound[2:0] notice: init module 0: validator\n")
+        f.write("[2] unbound[2:0] info: start of service (unbound 1.26.3).\n")
+    out = []
+    pos = app_module.forward_start_position(str(path), {"QUERY_LOG_START": str(old)})
+    app_module.forward_new_lines(str(path), pos, out.append)
+    assert len(out) == 2 and "init module 0" in out[0] and "start of service" in out[1]
+    assert all("old run" not in line for line in out)
+    # Second pass from the new position: nothing twice.
+    out2 = []
+    app_module.forward_new_lines(str(path), path.stat().st_size, out2.append)
+    assert out2 == []
+
+
+def test_start_position_fallbacks(tmp_path):
+    path = tmp_path / "q.log"
+    assert app_module.forward_start_position(str(path), {"QUERY_LOG_START": "5"}) == 0  # no file
+    path.write_text("x" * 100 + "\n")
+    size = path.stat().st_size
+    assert app_module.forward_start_position(str(path), {}) == size  # no value: old runs skipped
+    assert app_module.forward_start_position(str(path), {"QUERY_LOG_START": "abc"}) == size
+    assert app_module.forward_start_position(str(path), {"QUERY_LOG_START": "-3"}) == size
+    # File rotated (smaller than the recorded size): start from the beginning.
+    assert app_module.forward_start_position(str(path), {"QUERY_LOG_START": "9999"}) == 0
+    # Truncation while running still restarts at 0.
+    out = []
+    path.write_text("[3] unbound[1:0] error: after rotation\n")
+    app_module.forward_new_lines(str(path), 5000, out.append)
+    assert len(out) == 1 and "after rotation" in out[0]
