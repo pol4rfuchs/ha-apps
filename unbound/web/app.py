@@ -1581,7 +1581,8 @@ def forward_new_lines(path, pos, emit, chunk_bytes=FORWARD_MAX_BYTES):
 def forward_start_position(path=None, env=None):
     """Where this run's part of the query log begins: the size run.sh read before it started
     Unbound (QUERY_LOG_START), so the start lines are passed on and earlier runs are not.
-    Without that value (or if it is invalid or beyond the file) the current end of the file."""
+    Without that value (or if it is invalid or negative) the current end of the file. A value
+    larger than the file means the file was rotated since: start from the beginning (0)."""
     path = path or QUERY_LOG_FILE
     env = os.environ if env is None else env
     try:
