@@ -3,7 +3,7 @@ export default {
   "nav.overview": "System overview", "nav.network": "Network", "nav.devices": "Devices & integrations",
   "nav.automations": "Automations", "nav.apps": "Apps & services", "nav.journal": "Change journal",
   "nav.issues": "Issues & solutions", "nav.recovery": "Backup & recovery", "nav.projects": "Projects & experiments",
-  "top.about": "Privacy", "top.language": "Language", "top.theme": "Light / dark",
+  "top.about": "Privacy", "top.language": "Language",
 
   "common.all": "All", "common.create": "Create", "common.created": "Created", "common.delete": "Delete permanently",
   "common.disabled": "disabled", "common.error_http": "The request failed ({status}): {detail}",
@@ -233,4 +233,10 @@ export default {
   "doc.history_note": "The newest 50 saves of each page are kept. Loading one puts it into the editor; it only replaces the current text when you save.",
   "doc.load_revision": "Load into editor", "doc.loaded_revision": "Version #{n} loaded. Save to make it the current text.", "doc.empty_revision": "(empty)",
   "col.revision": "Version", "col.preview": "Start of the text",
+  "nav.group.docs": "Documentation", "nav.group.work": "Workspace", "nav.group.system": "System",
+  "nav.main": "Main", "nav.menu": "Menu", "nav.menu_close": "Close menu", "nav.skip": "Skip to content",
+  "top.theme_dark": "Switch to dark mode", "top.theme_light": "Switch to light mode", "top.search_ph": "Search the documentation ...",
+  "dialog.close": "Close", "page.type": "Type", "common.show_all": "Show all",
+  "overview.tag": "Home Assistant", "overview.hero_cta": "Open documentation health", "overview.hero_cta_start": "Go to the first scan",
+  "overview.hero_text": "A read-only inventory of your Home Assistant with a journal of what changed. Your own notes stay in this app.",
 };

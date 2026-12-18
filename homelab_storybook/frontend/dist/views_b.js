@@ -1,6 +1,6 @@
 // Modules 6-9: journal, issues, recovery, projects, plus the document page and the about page.
-import { api, ApiError, banner, button, chip, empty, field, fmtTime, get, h, md, notesEditor, objectLink, pager, qs, select, state, table, t, toast, tone } from "./lib.js";
-import { newPageForm } from "./views_a.js";
+import { api, ApiError, banner, button, chip, empty, field, fmtTime, get, h, md, notesEditor, objectLink, pager, qs, rowList, select, state, table, t, toast, tone } from "./lib.js";
+import { newPageForm, pagesList } from "./views_a.js";
 import { transferSection } from "./views_c.js";
 
 const PAGE = 25;
@@ -91,12 +91,8 @@ export async function issues(ctx) {
       } catch (e) { toast(t("common.error_net")); }
     }, "primary"))));
   root.append(h("div", { class: "row" }, h("label", { class: "inline" }, t("col.state"), select([["", t("common.all")], ...ISSUE_STATES.map((s) => [s, t("issue.status." + s)])], status, (v) => { location.hash = "#/issues" + qs({ status: v }); }))));
-  root.append(table([
-    { label: t("col.title"), render: (i) => h("a", { href: "#/issue?id=" + i.id }, i.title) },
-    { label: t("col.severity"), render: (i) => tone(sevTone[i.severity], t("sev." + i.severity)) },
-    { label: t("col.state"), render: (i) => t("issue.status." + i.status) },
-    { label: t("col.updated"), render: (i) => fmtTime(i.updated_at) },
-  ], list.items) || empty(t("issue.none")));
+  root.append(rowList(list.items.map((i) => ({ href: "#/issue?id=" + i.id, icon: "alert", tone: { low: "gray", medium: "blue", high: "amber", critical: "red" }[i.severity],
+    title: i.title, sub: t("issue.status." + i.status) + " \u00b7 " + fmtTime(i.updated_at), pill: [sevTone[i.severity], t("sev." + i.severity)] })), t("issue.none")));
   return root;
 }
 
@@ -129,7 +125,7 @@ export async function recovery(ctx) {
     h("section", { class: "card" }, h("h2", {}, t("recovery.backups")), h("p", {}, chip(backups ? backups.status : "not_collected")),
       banner(backups && backups.status === "supported" ? t("recovery.backups_supported") : t("recovery.backups_denied"), backups && backups.status === "supported" ? "" : "warn")),
     h("h2", {}, t("recovery.runbooks")));
-  root.append(table([{ label: t("col.title"), render: (d) => h("a", { href: "#/doc?id=" + d.id }, d.title) }, { label: t("col.updated"), render: (d) => fmtTime(d.updated_at) }], pages.items) || empty(t("recovery.empty")), newPageForm("recovery"));
+  root.append(pagesList(pages.items, "recovery.empty"), newPageForm("recovery"));
   root.append(await transferSection(ctx));
   return root;
 }

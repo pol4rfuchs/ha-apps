@@ -3,7 +3,7 @@ export default {
   "nav.overview": "Systemübersicht", "nav.network": "Netzwerk", "nav.devices": "Geräte & Integrationen",
   "nav.automations": "Automationen", "nav.apps": "Apps & Dienste", "nav.journal": "Änderungsjournal",
   "nav.issues": "Fehler & Lösungen", "nav.recovery": "Backup & Recovery", "nav.projects": "Projekte & Experimente",
-  "top.about": "Datenschutz", "top.language": "Sprache", "top.theme": "Hell / Dunkel",
+  "top.about": "Datenschutz", "top.language": "Sprache",
 
   "common.all": "Alle", "common.create": "Anlegen", "common.created": "Angelegt", "common.delete": "Endgültig löschen",
   "common.disabled": "deaktiviert", "common.error_http": "Die Anfrage ist fehlgeschlagen ({status}): {detail}",
@@ -233,4 +233,10 @@ export default {
   "doc.history_note": "Die neuesten 50 Speicherungen jeder Seite bleiben erhalten. Beim Laden kommt eine Fassung in den Editor und ersetzt den aktuellen Text erst, wenn du speicherst.",
   "doc.load_revision": "In den Editor laden", "doc.loaded_revision": "Fassung #{n} geladen. Speichern macht sie zum aktuellen Text.", "doc.empty_revision": "(leer)",
   "col.revision": "Fassung", "col.preview": "Textanfang",
+  "nav.group.docs": "Dokumentation", "nav.group.work": "Arbeitsbereich", "nav.group.system": "System",
+  "nav.main": "Hauptmenü", "nav.menu": "Menü", "nav.menu_close": "Menü schließen", "nav.skip": "Zum Inhalt springen",
+  "top.theme_dark": "Dunkelmodus aktivieren", "top.theme_light": "Hellmodus aktivieren", "top.search_ph": "Dokumentation durchsuchen ...",
+  "dialog.close": "Schließen", "page.type": "Typ", "common.show_all": "Alle anzeigen",
+  "overview.tag": "Home Assistant", "overview.hero_cta": "Dokumentationsqualität öffnen", "overview.hero_cta_start": "Zum ersten Scan",
+  "overview.hero_text": "Ein schreibgeschütztes Inventar deines Home Assistant mit einem Journal, was sich geändert hat. Deine eigenen Notizen bleiben in dieser App.",
 };
