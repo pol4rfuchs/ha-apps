@@ -1539,7 +1539,7 @@
                     }
                     if (answering === 0 && !down) text += " No queries forwarded in the last 15 minutes.";
                     if (s.fallback_recent) {
-                        text += " Fallback used: " + s.fallback_servers + " server(s) outside the forward list were contacted, queries were resolved recursively, unencrypted on port 53, in the last 15 minutes.";
+                        text += " Fallback used: " + s.fallback_servers + " server(s) outside the forward list were contacted in the last 15 minutes. Queries may have been resolved recursively (unencrypted, port 53).";
                         level = "error";
                     }
                     mode += s.fallback_recent ? " (fallback!)" : ((down && !answering) ? " (down!)" : "");

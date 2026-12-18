@@ -75,6 +75,12 @@ _BLOCKLIST_SKIP_DOMAINS = frozenset({
 # Reply lines (log-replies: yes) tack on rcode/rtt/size after the class.
 # We anchor strictly enough to skip other info: lines (stats, validation
 # failures, keytag generation, etc.) that previously produced garbage rows.
+# Web server threads (waitress default: 4). Three open dashboards send up to six requests at
+# once, and a long reload or blocklist refresh keeps one thread busy for a while. With fewer
+# free threads than simultaneous requests waitress logs "Task queue depth". Idle threads
+# only sleep, so this costs a little memory, no CPU.
+WEB_THREADS = 8
+
 _LOG_QUERY_RE = re.compile(
     r"\[(\d+)\]\s+unbound\[\d+:\d+\]\s+info:\s+"
     r"(\S+)\s+"                          # client (IP, validated below)
@@ -1497,6 +1503,16 @@ def _query_log_rotation_loop():
 # an inotify handle (no polling), reads only what was appended, and writes nothing to /data.
 
 _LOG_TIMESTAMP_RE = re.compile(r"^\[(\d+)\]\s+")
+# A query or reply line whatever the time format in front (Unix "[1766000000]", ISO or ASCII
+# time from an own configuration): only the part from "unbound[pid:thread] info:" on counts.
+_LOG_QUERY_BODY_RE = re.compile(
+    r"unbound\[\d+:\d+\]\s+info:\s+"
+    r"(\S+)\s+"
+    r"(\S+\.)\s+"
+    r"([A-Z][A-Z0-9]*)\s+"
+    r"(?:IN|CH|HS|ANY|NONE)"
+    r"(?:\s|$)"
+)
 FORWARD_COALESCE_SECONDS = 2.0
 FORWARD_MAX_BYTES = 1024 * 1024
 
@@ -1506,10 +1522,10 @@ def forward_log_line(line):
     line = line.rstrip("\r\n")
     if not line.strip():
         return None
-    m = _LOG_QUERY_RE.search(line)
+    m = _LOG_QUERY_BODY_RE.search(line)
     if m:
         try:
-            ipaddress.ip_address(m.group(2))
+            ipaddress.ip_address(m.group(1))
             return None
         except ValueError:
             pass
@@ -1525,8 +1541,10 @@ def forward_log_line(line):
     return stamp + " " + line[ts.end():]
 
 
-def read_new_log_lines(path, pos):
-    """Return (complete lines appended since pos, new position). Restarts after truncation."""
+def read_new_log_lines(path, pos, limit=FORWARD_MAX_BYTES):
+    """Return (complete lines appended since pos, new position), at most about limit bytes.
+
+    Restarts after truncation. Callers read again until the position stops moving."""
     try:
         size = os.path.getsize(path)
         if size < pos:
@@ -1535,15 +1553,29 @@ def read_new_log_lines(path, pos):
             return [], pos
         with open(path, "rb") as f:
             f.seek(pos)
-            chunk = f.read(FORWARD_MAX_BYTES)
+            chunk = f.read(limit)
     except OSError:
         return [], pos
     end = chunk.rfind(b"\n")
     if end < 0:
         # No complete line yet; wait for more unless the chunk is already huge.
-        return ([chunk.decode("utf-8", "replace")], pos + len(chunk)) if len(chunk) >= FORWARD_MAX_BYTES else ([], pos)
+        return ([chunk.decode("utf-8", "replace")], pos + len(chunk)) if len(chunk) >= limit else ([], pos)
     lines = chunk[:end].decode("utf-8", "replace").split("\n")
     return lines, pos + end + 1
+
+
+def forward_new_lines(path, pos, emit, chunk_bytes=FORWARD_MAX_BYTES):
+    """Pass everything appended since pos to emit(text), in blocks of chunk_bytes, until the
+    end of the file. Returns the new position."""
+    while True:
+        lines, new_pos = read_new_log_lines(path, pos, chunk_bytes)
+        for raw in lines:
+            text = forward_log_line(raw)
+            if text:
+                emit(text)
+        if new_pos == pos:
+            return pos
+        pos = new_pos
 
 
 def _forward_unbound_messages():
@@ -1582,11 +1614,7 @@ def _forward_unbound_messages():
         if not touched:
             continue
         time.sleep(FORWARD_COALESCE_SECONDS)  # many queries arrive together: read once
-        lines, pos = read_new_log_lines(QUERY_LOG_FILE, pos)
-        for raw in lines:
-            text = forward_log_line(raw)
-            if text:
-                print(text, flush=True)
+        pos = forward_new_lines(QUERY_LOG_FILE, pos, lambda text: print(text, flush=True))
 
 
 # --- Blocklist auto-refresh ---
@@ -1651,4 +1679,5 @@ if __name__ == "__main__":
     threading.Thread(target=_forward_unbound_messages, daemon=True).start()
 
     port = int(os.environ.get("INGRESS_PORT", 2137))
-    serve(app, host="0.0.0.0", port=port, max_request_body_size=SETTINGS_IMPORT_MAX_BYTES)
+    serve(app, host="0.0.0.0", port=port, threads=WEB_THREADS,
+          max_request_body_size=SETTINGS_IMPORT_MAX_BYTES)

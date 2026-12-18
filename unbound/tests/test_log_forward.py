@@ -65,3 +65,40 @@ def test_query_log_parser_still_reads_unix_time_lines():
             "[1766000001] unbound[1:0] notice: something else\n")
     entries = app_module.parse_query_log(text)
     assert [(e["timestamp"], e["domain"], e["type"]) for e in entries] == [(1766000000, "example.com", "A")]
+
+
+def test_query_and_reply_lines_are_not_forwarded_in_any_time_format():
+    body = "unbound[279:0] info: 192.0.2.7 example.com. A IN"
+    for prefix in ("[1766000000]", "2026-12-18T16:06:24.032+00:00", "Dec 18 16:06:24", "2026-12-18T16:06:24Z"):
+        assert app_module.forward_log_line(f"{prefix} {body}") is None, prefix
+        assert app_module.forward_log_line(f"{prefix} {body} NOERROR 0.000000 0 40") is None, prefix
+    # Other messages are still passed on, also with an ISO time in front.
+    iso = "2026-12-18T16:06:24.032+00:00 unbound[279:0] notice: init module 0: validator"
+    assert app_module.forward_log_line(iso) == iso
+    assert app_module.forward_log_line(
+        "2026-12-18T16:06:24.032+00:00 unbound[279:0] info: SERVFAIL 192.0.2.7 example.com. A IN") is not None
+
+
+def test_everything_is_read_in_blocks_up_to_the_end(tmp_path):
+    path = tmp_path / "q.log"
+    keep = "[1766000000] unbound[1:0] notice: message %05d"
+    query = "[1766000000] unbound[1:0] info: 192.0.2.7 example.com. A IN"
+    lines = []
+    for i in range(30000):
+        lines.append(query if i % 2 else keep % i)
+    lines.append("2026-12-18T16:06:24.032+00:00 unbound[1:0] error: last line")
+    path.write_text("\n".join(lines) + "\n")
+    assert path.stat().st_size > 1024 * 1024
+    out = []
+    # Default block size (1 MiB): the file is larger, so a single read is not enough.
+    pos = app_module.forward_new_lines(str(path), 0, out.append)
+    assert pos == path.stat().st_size
+    assert len(out) == 15000 + 1
+    assert out[-1].endswith("error: last line")
+    # Small blocks give the same result; a line is never cut in two.
+    out2 = []
+    app_module.forward_new_lines(str(path), 0, out2.append, chunk_bytes=4096)
+    assert out2 == out
+    # Nothing new: nothing emitted, position unchanged.
+    out3 = []
+    assert app_module.forward_new_lines(str(path), pos, out3.append) == pos and out3 == []

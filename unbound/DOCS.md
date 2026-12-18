@@ -123,7 +123,8 @@ script, the web UI (Python) and Unbound itself.
 
 | `log_level` | Unbound `verbosity` | Web UI log |
 |---|---|---|
-| `fatal`, `error` | 0 (errors and warnings only) | errors only |
+| `fatal` | 0 | critical messages only |
+| `error` | 0 (errors and warnings only) | errors and critical messages |
 | `warning` | 0 | warnings and errors |
 | `notice`, `info` (default) | 1 | info |
 | `debug` | 2 | debug |
@@ -165,14 +166,15 @@ cache (kept for about 15 minutes):
 - **answering**: no timeouts recently.
 - **answering with timeouts** (yellow): Unbound had a timeout, for example for one query type,
   but the server works. This clears by itself.
-- **not reachable**: Unbound has backed off from the server (retransmission timeout above 12 s).
+- **not reachable**: Unbound has backed off from the server (retransmission timeout of 12 s or more).
   With a second server answering the display is yellow ("Unbound uses the other").
-- **Fallback used** (red, hybrid mode only): servers outside the forward list were contacted,
-  so queries were resolved recursively, unencrypted on port 53. Addresses of your stub zones
-  do not count. Servers from your own overlay files (forward or auth zones) cannot be told
-  apart from the root servers and do count in hybrid mode. In hybrid mode this also happens when a
-  forward server answers SERVFAIL for a single name (for example a domain with broken DNSSEC) and
-  Unbound then tries it recursively.
+- **Fallback used** (red, hybrid mode only): Unbound contacted servers outside the forward
+  list in the last 15 minutes. A likely cause is that queries were resolved recursively
+  (unencrypted, on port 53), but the check only sees the contact, not the port or what was
+  asked. Addresses of your stub zones do not count. Servers from your own overlay files
+  (forward or auth zones) cannot be told apart from the root servers and do count in hybrid
+  mode. In hybrid mode this also happens when a forward server answers SERVFAIL for a single
+  name (for example a domain with broken DNSSEC) and Unbound then tries it recursively.
 
 The page asks for the upstream status every 30 seconds, the statistics every 10 seconds.
 
