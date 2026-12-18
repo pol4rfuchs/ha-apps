@@ -263,6 +263,10 @@
     "2026-12-15": {
       "count": 1,
       "uniques": 1
+    },
+    "2026-12-16": {
+      "count": 2,
+      "uniques": 2
     }
   },
   "downloads": {
@@ -281,15 +285,15 @@
     "netbox": 134,
     "nextcloud": 325,
     "nginx_proxy_manager": 159,
-    "ntfy": 1707,
-    "ntfy_manager": 689,
-    "restic_backup": 157,
-    "searxng": 3403,
+    "ntfy": 1713,
+    "ntfy_manager": 727,
+    "restic_backup": 179,
+    "searxng": 3491,
     "teamspeak6": 932,
     "ts6_manager": 963,
-    "unbound": 515,
-    "unifi_os_control_center": 350,
-    "unifi_toolkit": 108,
+    "unbound": 537,
+    "unifi_os_control_center": 374,
+    "unifi_toolkit": 112,
     "vaultwarden": 114
   }
 }
