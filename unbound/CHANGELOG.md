@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.26.3-ha3-pol4r1] - 2026-12-19
+
+- Fix: raise the `haNN` part of the version (ha2 to ha3) so Home Assistant offers the update. Home Assistant does not see a change that only raises `pol4rN` (1.26.3-ha2-pol4r1 to 1.26.3-ha2-pol4r2) as an update.
+- No change to the content compared with 1.26.3-ha2-pol4r2: same web UI, options, ports and data formats.
+
 ## [1.26.3-ha2-pol4r2] - 2026-12-19
 
 - Change: the web UI is redesigned: grouped sidebar, bottom navigation on narrow screens, KPI cards and a light/dark theme that follows the system until the theme button is pressed (a stored choice wins).
