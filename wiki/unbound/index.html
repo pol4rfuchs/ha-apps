@@ -519,7 +519,8 @@ HA Ingress → Web UI :2137 → /data/config.json (blocklists, records, settings
       </div>
       <div class="doc-content">
         <h2 id="ub-dashboard"><a class="anchor" href="#ub-dashboard">#</a>Dashboard</h2>
-        <p>Hero cards show total queries, cache hit rate, and blocked domains at a glance. A server info bar tracks uptime, thread count, average recursion time, prefetches, and unwanted queries. Donut charts break down query types (A, AAAA, MX, …) and response codes (NOERROR, NXDOMAIN, …). Dark mode is default.</p>
+        <p>A sidebar groups the eleven pages: <strong>Monitoring</strong> (Overview, Query Log, Performance, Cache, Network), <strong>DNS management</strong> (Blocklists, Whitelist, Local Records, Stub Zones) and <strong>System</strong> (Security, Advanced). On narrow screens the sidebar becomes a menu and a bottom bar reaches the main pages. Overview shows four KPI cards (queries, cache hit rate, recursion time, blocked domains), a resolver status panel with the upstream health table, a donut chart for query types, bars for response codes, and the memory areas. A small activity chart plots queries per minute since the page was opened; it is kept in the browser only (at most 60 points, nothing is stored) and is not a history.</p>
+        <p>The theme follows the operating system (light or dark) until you press the theme button; that choice is then stored in the browser and wins. The Query Log can be exported as CSV: all rows loaded in the page, whatever the filters show, created in the browser.</p>
         <h2 id="ub-blocklists"><a class="anchor" href="#ub-blocklists">#</a>Blocklists & Whitelist</h2>
         <table>
           <thead><tr><th>Feature</th><th>Detail</th></tr></thead>
@@ -549,7 +550,7 @@ HA Ingress → Web UI :2137 → /data/config.json (blocklists, records, settings
             <tr><td><strong>Performance</strong></td><td>Thread count, prefetch, fast server selection, EDNS buffer size, minimal responses.</td></tr>
             <tr><td><strong>Cache</strong></td><td>Message/RRset/negative cache sizing, min/max TTL, negative TTL, serve-expired, aggressive NSEC.</td></tr>
             <tr><td><strong>Security &amp; Privacy</strong></td><td>DNSSEC validation, QNAME minimisation, identity/version hiding, CAPS-for-ID (0x20), DNS rebinding protection, refuse ANY, rate limits, harden-large-queries / harden-short-bufsize, unwanted-reply threshold.</td></tr>
-            <tr><td><strong>Logging</strong></td><td>Verbosity (shows the value set by <code>log_level</code>), query logging toggle.</td></tr>
+            <tr><td><strong>Logging</strong> (on the Advanced page)</td><td>Verbosity (shows the value set by <code>log_level</code>), query logging toggle.</td></tr>
           </tbody>
         </table>
         <h2 id="ub-loglevel"><a class="anchor" href="#ub-loglevel">#</a>App <code>log_level</code> Option</h2>

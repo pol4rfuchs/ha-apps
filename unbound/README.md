@@ -36,7 +36,7 @@
 ### Web UI Dashboard
 - Hero cards: total queries, cache hit rate, blocked domains
 - Server info bar: uptime, threads, avg recursion, prefetches, unwanted queries
-- Donut charts for query types (A, AAAA, MX, etc.) and response codes (NOERROR, NXDOMAIN, etc.)
+- A donut chart for query types (A, AAAA, MX, etc.) and bars for response codes (NOERROR, NXDOMAIN, etc.)
 - Memory usage (non-zero entries only)
 - Dark mode
 
@@ -53,7 +53,7 @@
 - **Performance**: Thread count, prefetch, fast server selection, EDNS buffer size, minimal responses
 - **Cache**: Message/RRset/negative cache sizing, min/max TTL, negative TTL, serve expired, aggressive NSEC
 - **Security & Privacy**: DNSSEC, QNAME minimisation, identity/version hiding, CAPS for ID (0x20), DNS rebinding protection, refuse `ANY`, per-zone and per-client rate limits, harden-large-queries / harden-short-bufsize, unwanted-reply threshold
-- **Logging**: Verbosity, query logging
+- **Logging** (on the Advanced page): Verbosity, query logging
 
 ### Under the Hood
 - Recursive resolver or forwarding mode (including DNS-over-TLS)
@@ -84,7 +84,7 @@ The only option in the HA app panel is `log_level`. It sets the log detail of th
 
 For advanced users who need full control over `unbound.conf`:
 
-1. Enable **Custom Config** in the web UI Settings tab
+1. Enable **Custom Config** in the web UI Advanced page
 2. Place your `unbound.conf` at the app config path shown in the app log (e.g. `/addon_configs/<slug>_unbound/unbound.conf`)
 3. Restart the app
 
