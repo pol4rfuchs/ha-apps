@@ -24,7 +24,7 @@
 |---|---|
 | **Upstream** | `nlnetlabs/unbound` |
 | **Unbound version** | `1.26.3` |
-| **App version** | `1.26.3-ha2-pol4r2` |
+| **App version** | `1.26.3-ha3-pol4r1` |
 | **Default port** | `5053` (mapped from container `53`) |
 | **Config** | Web UI (no YAML editing) |
 | **Arch** | `amd64`, `aarch64` |
