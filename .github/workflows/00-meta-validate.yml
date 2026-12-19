@@ -222,3 +222,30 @@ jobs:
           # A line that has to stay German carries the marker "lang-check:allow".
           python3 scripts/check_english_only.py --self-test
           python3 scripts/check_english_only.py
+
+  unbound-version-bump:
+    name: Unbound version bump rule
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require the ha part of the Unbound version to rise at an unchanged upstream
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          # Home Assistant offers an update at an unchanged upstream part only if haNN rises.
+          # Compare the PR with the tip of the base branch; offline, no registry access.
+          git fetch --no-tags --depth=1 origin "${BASE_REF}"
+          if ! git cat-file -e "FETCH_HEAD:unbound/config.yaml" 2>/dev/null; then
+            echo "No unbound/config.yaml on the base branch, nothing to compare."
+            exit 0
+          fi
+          base_config="$(mktemp)"
+          git show "FETCH_HEAD:unbound/config.yaml" > "${base_config}"
+          python3 scripts/unbound_release_guard.py --check-bump "${base_config}"
