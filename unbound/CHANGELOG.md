@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.26.3-ha2-pol4r2] - 2026-12-19
+
+- Change: the web UI is redesigned: grouped sidebar, bottom navigation on narrow screens, KPI cards and a light/dark theme that follows the system until the theme button is pressed (a stored choice wins).
+- Feature: an activity chart "since this page was opened" on Overview (browser memory only, nothing is stored).
+- Feature: CSV export of the loaded query log rows (all cells quoted, formula-safe).
+- Feature: DNSSEC secure/bogus counters on the Security page when Unbound reports them.
+- Change: a Content-Security-Policy meta tag restricts the page to its own origin.
+- No change to options, ports, data formats or the JSON APIs.
+
 ## [1.26.3-ha2-pol4r1] - 2026-12-18
 
 - Fix: names under `.local` (multicast DNS) are answered by Unbound itself (NXDOMAIN when there is no local record) instead of being sent to the forward servers and, in hybrid mode, unencrypted to the root servers. New switch "Keep .local Local" in the Security tab, on by default; turn it off if a DNS server of your network serves `.local`. Local Records and Stub Zones under `.local` keep working.
