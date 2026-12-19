@@ -34,7 +34,7 @@ PR #1134 raised `ha2-pol4r2` to `ha3-pol4r1`). The rule is therefore: for the sa
 upstream version raise `haNN` and reset `pol4rN` to 1. A new upstream version
 starts at `-ha1-pol4r1`, as workflow 25 sets it. A falling upstream part is rejected.
 
-Workflow 00 enforces this on every pull request. It compares `unbound/config.yaml`
+Workflow 00 enforces this on every pull request against `main`. It compares `unbound/config.yaml`
 with the base branch, offline and without registry access. Run the same check locally:
 
 ```sh

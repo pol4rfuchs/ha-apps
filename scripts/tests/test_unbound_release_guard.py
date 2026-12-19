@@ -94,6 +94,21 @@ class VersionBumpTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             guard.validate_version_bump(config(old), config(new))
 
+    def test_leading_zero_upstream_rejected(self):
+        for bad in ("01.26.3-ha3-pol4r1", "1.026.3-ha3-pol4r1", "1.26.03-ha3-pol4r1"):
+            with self.assertRaises(ValueError):
+                guard.parse_version(bad)
+            self.rejected("1.26.3-ha3-pol4r1", bad)
+
+    def test_leading_zero_ha_pol4r_rejected(self):
+        for bad in ("1.26.3-ha03-pol4r1", "1.26.3-ha3-pol4r01"):
+            with self.assertRaises(ValueError):
+                guard.parse_version(bad)
+            self.rejected("1.26.3-ha3-pol4r1", bad)
+
+    def test_zero_upstream_part_accepted(self):
+        self.accepted("1.0.0-ha1-pol4r1", "1.0.0-ha2-pol4r1")
+
     def test_pol4r_only_raise_rejected(self):
         self.rejected("1.26.3-ha2-pol4r1", "1.26.3-ha2-pol4r2")
 

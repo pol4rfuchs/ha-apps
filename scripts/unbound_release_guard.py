@@ -17,7 +17,8 @@ ACCEPT = ", ".join((
     "application/vnd.docker.distribution.manifest.list.v2+json",
     "application/vnd.docker.distribution.manifest.v2+json",
 ))
-VERSION_PATTERN = r"(\d+\.\d+\.\d+)-ha[1-9]\d*-pol4r[1-9]\d*"
+NUM = r"(?:0|[1-9]\d*)"  # no leading zeros: "01" must not equal "1"
+VERSION_PATTERN = rf"({NUM}\.{NUM}\.{NUM})-ha[1-9]\d*-pol4r[1-9]\d*"
 
 
 def app_version(config):
@@ -29,7 +30,7 @@ def app_version(config):
 
 def parse_version(version):
     """Split <upstream>-haNN-pol4rN into (upstream tuple, ha, pol4r) integers."""
-    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)-ha([1-9]\d*)-pol4r([1-9]\d*)", version)
+    match = re.fullmatch(rf"({NUM})\.({NUM})\.({NUM})-ha([1-9]\d*)-pol4r([1-9]\d*)", version)
     if not match:
         raise ValueError("Invalid Unbound app version")
     numbers = tuple(int(part) for part in match.groups())
