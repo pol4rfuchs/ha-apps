@@ -2217,9 +2217,10 @@
     }
 
     function exportQueryLog() {
-      var rows = filteredQueryLog();
+      // All loaded rows, whatever the filters currently show.
+      var rows = queryLogData;
       if (rows.length === 0) {
-        showSectionStatus("query-log-status", "Nothing to export: no rows match.", "warning");
+        showSectionStatus("query-log-status", "Nothing to export: no query log rows are loaded.", "warning");
         return;
       }
       downloadBlob(new Blob([buildQueryLogCsv(rows)], {type: "text/csv;charset=utf-8"}), "unbound-query-log.csv");

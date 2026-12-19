@@ -22,10 +22,16 @@ sys.modules["ui_app"] = mod  # Flask finds the templates folder through the modu
 spec.loader.exec_module(mod)
 client = mod.app.test_client()
 out = {}
+opened = []
+def hook(event, args):
+    if event == "open" and args and isinstance(args[0], str):
+        opened.append(args[0])
+sys.addaudithook(hook)
 ok = client.get("/", environ_overrides={"REMOTE_ADDR": "127.0.0.1"})
 out["status"] = ok.status_code
 out["type"] = ok.headers.get("Content-Type", "")
 out["body"] = ok.get_data(as_text=True)
+out["opened"] = list(opened)
 gate = client.get("/", environ_overrides={"REMOTE_ADDR": "172.30.32.2"})
 out["gateway"] = gate.status_code
 other = client.get("/", environ_overrides={"REMOTE_ADDR": "192.0.2.77"})
@@ -63,3 +69,11 @@ def test_ingress_guard_unchanged(result):
 
 def test_no_file_outside_the_template_is_served(result):
     assert result["traversal"] == 404
+
+
+def test_get_root_reads_only_the_template(result):
+    """While GET / is served, the only file opened below the web folder or /data is the template."""
+    web = str(WEB_DIR)
+    own = [p for p in result["opened"] if p.startswith(web) and not p.endswith(".pyc")]
+    assert own == [str(WEB_DIR / "templates" / "index.html")], own
+    assert not [p for p in result["opened"] if p.startswith("/data")], result["opened"]

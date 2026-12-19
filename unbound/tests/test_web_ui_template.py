@@ -261,6 +261,28 @@ console.log(JSON.stringify(buildQueryLogCsv([{timestamp: 0, client: '192.0.2.1',
     assert lines[2] == ""
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_csv_export_takes_all_loaded_rows_even_with_a_filter_active():
+    program = function_source("csvCell") + "\n" + function_source("buildQueryLogCsv") + "\n" + function_source("exportQueryLog") + r"""
+var queryLogData = [
+  {timestamp: 0, client: '192.0.2.1', domain: 'a.example', type: 'A'},
+  {timestamp: 1, client: '192.0.2.2', domain: 'b.example', type: 'AAAA'}];
+// a type filter for A is active: the view would show one row
+function filteredQueryLog() { return queryLogData.filter(function(e) { return e.type === 'A'; }); }
+var saved = null;
+function showSectionStatus() {}
+function downloadBlob(blob, name) { saved = blob; }
+function Blob(parts) { this.text = parts[0]; }
+exportQueryLog();
+console.log(JSON.stringify(saved.text));
+"""
+    out = subprocess.run(["node", "-e", program], capture_output=True, text=True, check=True).stdout
+    import json
+    lines = json.loads(out).split("\r\n")
+    assert len(lines) == 4  # header, two rows, trailing empty
+    assert "a.example" in lines[1] and "b.example" in lines[2]
+
+
 # Callback variables that hold API data in the builders below.
 DATA_NAMES = r"\b(?:item|rec|zone|srv|entry|it|e|raw)\.[A-Za-z_]"
 SAFE_WRAPPERS = ["escapeHtml", "fmtInt", "fmtMs", "formatTime", "formatDate", "formatBytes", "barWidth", "pctText", "chartColor"]
