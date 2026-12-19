@@ -3,6 +3,7 @@ import base64
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -24,6 +25,38 @@ def app_version(config):
     if len(matches) != 1 or not re.fullmatch(VERSION_PATTERN, matches[0]):
         raise ValueError("Missing or invalid Unbound app version")
     return matches[0]
+
+
+def parse_version(version):
+    """Split <upstream>-haNN-pol4rN into (upstream tuple, ha, pol4r) integers."""
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)-ha([1-9]\d*)-pol4r([1-9]\d*)", version)
+    if not match:
+        raise ValueError("Invalid Unbound app version")
+    numbers = tuple(int(part) for part in match.groups())
+    return numbers[:3], numbers[3], numbers[4]
+
+
+def validate_version_bump(old_config, new_config):
+    """Reject version changes that Home Assistant would not offer as an update.
+
+    Home Assistant compares versions with AwesomeVersion: at an unchanged upstream
+    part only a higher haNN is offered as an update, a higher pol4rN alone is not.
+    """
+    old = parse_version(app_version(old_config))
+    new = parse_version(app_version(new_config))
+    old_upstream, old_ha, _ = old
+    new_upstream, new_ha, new_pol4r = new
+    if new_upstream > old_upstream:
+        return
+    if new_upstream < old_upstream:
+        raise ValueError("The upstream part of the Unbound version must not decrease")
+    if new == old:
+        return
+    if new_ha <= old_ha or new_pol4r != 1:
+        raise ValueError(
+            "At an unchanged upstream version raise haNN and reset pol4rN to 1; "
+            "raising only pol4rN is not offered as an update by Home Assistant"
+        )
 
 
 def should_publish(before_config, after_config):
@@ -96,5 +129,28 @@ def main():
     print(f"Unbound release preflight passed: {version}")
 
 
-if __name__ == "__main__":
+def check_bump(base_config_file, config_file="unbound/config.yaml"):
+    """Offline check of the app version change against a base config.yaml (no network)."""
+    old = Path(base_config_file).read_text(encoding="utf-8")
+    new = Path(config_file).read_text(encoding="utf-8")
+    validate_version_bump(old, new)
+    print(f"Unbound version change accepted: {app_version(old)} -> {app_version(new)}")
+
+
+def cli(argv):
+    if argv and argv[0] == "--check-bump":
+        if len(argv) not in (2, 3):
+            print("usage: unbound_release_guard.py --check-bump <base-config.yaml> [config.yaml]", file=sys.stderr)
+            return 2
+        try:
+            check_bump(*argv[1:])
+        except ValueError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        return 0
     main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cli(sys.argv[1:]))

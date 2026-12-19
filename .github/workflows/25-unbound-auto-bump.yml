@@ -250,7 +250,7 @@ jobs:
           **Still needs a human look before merging:**
           - [ ] Skim the upstream changelog between the old and new version for any \`./configure\` flag or build-dependency changes.
           - [ ] Add notable upstream changes (CVEs, behaviour changes) to the CHANGELOG.md entry if there are any.
-          - [ ] Confirm the ha-tag suffix (\`-ha1-\`) is right - bump to ha2/ha3/... instead if this isn't the first add-on release at this upstream version.
+          - [ ] Confirm the ha-tag suffix (\`-ha1-\`) is right - bump to ha2/ha3/... (and reset pol4rN to 1) instead if this isn't the first add-on release at this upstream version.
 
           Manual merge is required. The app-version change triggers 03-build-publish-ghcr.yml; workflow 26 opens the Pi-test reminder.
           BODY
@@ -291,7 +291,7 @@ jobs:
                 `Since unbound is decoupled from Release Please, nothing was prepared for you. Manual steps:`,
                 ``,
                 `- [ ] Adjust the source-build tarball reference to ${newVersion}`,
-                `- [ ] Bump the ha-tag (e.g. \`${newVersion}-ha1-pol4r1\`)`,
+                `- [ ] Bump the ha-tag (e.g. \`${newVersion}-ha1-pol4r1\`); same upstream: raise haNN, reset pol4rN to 1`,
                 `- [ ] Verify on Pi (DNS resolving, ECS toggle, no crash-loop)`,
                 ``,
                 `_Auto-created by 25-unbound-auto-bump.yml (fallback)_`

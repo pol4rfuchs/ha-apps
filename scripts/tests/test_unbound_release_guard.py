@@ -1,6 +1,8 @@
 """Regression tests for the Unbound two-PR release workflow."""
 import io
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch, MagicMock
 from urllib.error import HTTPError
 
@@ -82,6 +84,60 @@ class ReleaseGuardTests(unittest.TestCase):
                 else:
                     with self.assertRaises(HTTPError):
                         guard.manifest_exists("1.26.3-ha1-pol4r1", "dummy")
+
+
+class VersionBumpTests(unittest.TestCase):
+    def accepted(self, old, new):
+        guard.validate_version_bump(config(old), config(new))
+
+    def rejected(self, old, new):
+        with self.assertRaises(ValueError):
+            guard.validate_version_bump(config(old), config(new))
+
+    def test_pol4r_only_raise_rejected(self):
+        self.rejected("1.26.3-ha2-pol4r1", "1.26.3-ha2-pol4r2")
+
+    def test_pol4r_reset_without_ha_raise_rejected(self):
+        self.rejected("1.26.3-ha2-pol4r2", "1.26.3-ha2-pol4r1")
+
+    def test_ha_raise_with_pol4r_reset_accepted(self):
+        self.accepted("1.26.3-ha2-pol4r2", "1.26.3-ha3-pol4r1")
+
+    def test_ha_raise_without_pol4r_reset_rejected(self):
+        self.rejected("1.26.3-ha2-pol4r2", "1.26.3-ha3-pol4r2")
+
+    def test_falling_ha_rejected(self):
+        self.rejected("1.26.3-ha3-pol4r1", "1.26.3-ha2-pol4r1")
+
+    def test_ha_compared_numerically(self):
+        self.accepted("1.26.3-ha9-pol4r1", "1.26.3-ha10-pol4r1")
+        self.rejected("1.26.3-ha10-pol4r1", "1.26.3-ha9-pol4r1")
+
+    def test_new_upstream_accepted(self):
+        self.accepted("1.26.2-ha10-pol4r1", "1.26.3-ha1-pol4r1")
+        self.accepted("1.26.3-ha3-pol4r1", "1.27.0-ha1-pol4r1")
+
+    def test_falling_upstream_rejected(self):
+        self.rejected("1.26.3-ha1-pol4r1", "1.26.2-ha10-pol4r1")
+
+    def test_identical_version_accepted(self):
+        self.accepted("1.26.3-ha3-pol4r1", "1.26.3-ha3-pol4r1")
+
+    def test_invalid_versions_fail_closed(self):
+        for old, new in ((config("latest"), NEW), (OLD, config("latest")), ("---\n", NEW), (OLD, "---\n")):
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                guard.validate_version_bump(old, new)
+
+    def test_cli_check_bump_exit_codes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp, "base.yaml")
+            head = Path(tmp, "head.yaml")
+            base.write_text(config("1.26.3-ha2-pol4r1"), encoding="utf-8")
+            head.write_text(config("1.26.3-ha2-pol4r2"), encoding="utf-8")
+            self.assertEqual(guard.cli(["--check-bump", str(base), str(head)]), 1)
+            head.write_text(config("1.26.3-ha3-pol4r1"), encoding="utf-8")
+            self.assertEqual(guard.cli(["--check-bump", str(base), str(head)]), 0)
+            self.assertEqual(guard.cli(["--check-bump"]), 2)
 
 
 if __name__ == "__main__":

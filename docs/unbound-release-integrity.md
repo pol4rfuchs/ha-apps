@@ -24,6 +24,24 @@ The historical 1.26.2-ha10-pol4r1 tag was republished with the 1.26.3 binary
 after Renovate PR #1115. This fix does not restore or delete historical GHCR
 images; the corrected 1.26.3-ha1-pol4r1 metadata is handled by PR #1121.
 
+## Version rule: raise haNN, reset pol4rN to 1
+
+The app version has the form `<upstream>-haNN-pol4rN`. Home Assistant compares
+versions with AwesomeVersion: at an unchanged upstream part it offers an update
+only if `haNN` is higher. Raising only `pol4rN` leaves the update entity
+(`update.unbound_update`) at `off`, so users never see the release (this is why
+PR #1134 raised `ha2-pol4r2` to `ha3-pol4r1`). The rule is therefore: for the same
+upstream version raise `haNN` and reset `pol4rN` to 1. A new upstream version
+starts at `-ha1-pol4r1`, as workflow 25 sets it. A falling upstream part is rejected.
+
+Workflow 00 enforces this on every pull request. It compares `unbound/config.yaml`
+with the base branch, offline and without registry access. Run the same check locally:
+
+```sh
+git show origin/main:unbound/config.yaml > /tmp/unbound-base-config.yaml
+python3 scripts/unbound_release_guard.py --check-bump /tmp/unbound-base-config.yaml
+```
+
 Run the regression tests locally:
 
 ```sh
