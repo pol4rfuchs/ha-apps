@@ -1,5 +1,5 @@
 ARG BUILD_ARCH
-ARG SEARXNG_VERSION=2026.12.16-8394d4f5b
+ARG SEARXNG_VERSION=2026.12.20-7338ddb46
 
 # Tor is not in the SearXNG image (it is a stripped Void Linux without a package manager), so take
 # it from a Void Linux image together with the shared libraries it needs. The final stage runs
