@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/pol4rfuchs/ha-apps/compare/vaultwarden-v0.2.2...vaultwarden-v0.2.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **vaultwarden:** update upstream to 1.38.0 (changelog: https://github.com/dani-garcia/vaultwarden/releases/tag/1.38.0) ([#1136](https://github.com/pol4rfuchs/ha-apps/issues/1136)) ([a0cb48d](https://github.com/pol4rfuchs/ha-apps/commit/a0cb48d091101132fbcadd11a15578a60e6e677b))
+
 ## [0.2.2](https://github.com/pol4rfuchs/ha-apps/compare/vaultwarden-v0.2.1...vaultwarden-v0.2.2) (2026-11-07)
 
 
