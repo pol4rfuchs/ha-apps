@@ -263,22 +263,25 @@ console.log(JSON.stringify(buildQueryLogCsv([{timestamp: 0, client: '192.0.2.1',
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_csv_export_takes_all_loaded_rows_even_with_a_filter_active():
-    program = function_source("csvCell") + "\n" + function_source("buildQueryLogCsv") + "\n" + function_source("exportQueryLog") + r"""
+    program = function_source("csvCell") + "\n" + function_source("buildQueryLogCsv") + "\n" + function_source("stampedName") + "\n" + function_source("exportQueryLog") + r"""
 var queryLogData = [
   {timestamp: 0, client: '192.0.2.1', domain: 'a.example', type: 'A'},
   {timestamp: 1, client: '192.0.2.2', domain: 'b.example', type: 'AAAA'}];
 // a type filter for A is active: the view would show one row
 function filteredQueryLog() { return queryLogData.filter(function(e) { return e.type === 'A'; }); }
-var saved = null;
+var saved = null, savedName = null;
 function showSectionStatus() {}
-function downloadBlob(blob, name) { saved = blob; }
+function downloadBlob(blob, name) { saved = blob; savedName = name; }
 function Blob(parts) { this.text = parts[0]; }
 exportQueryLog();
 console.log(JSON.stringify(saved.text));
+console.log(JSON.stringify(savedName));
 """
     out = subprocess.run(["node", "-e", program], capture_output=True, text=True, check=True).stdout
     import json
-    lines = json.loads(out).split("\r\n")
+    text, name = out.splitlines()
+    assert re.fullmatch(r"unbound-query-log-\d{4}-\d{2}-\d{2}_\d{4}\.csv", json.loads(name))
+    lines = json.loads(text).split("\r\n")
     assert len(lines) == 4  # header, two rows, trailing empty
     assert "a.example" in lines[1] and "b.example" in lines[2]
 
@@ -305,3 +308,54 @@ def test_api_data_is_escaped_before_it_becomes_html():
         if re.search(DATA_NAMES, code):
             problems.append((number, line.strip()))
     assert problems == []
+
+
+DUAL_DOT = [
+    "9.9.9.9@853#dns.quad9.net", "149.112.112.112@853#dns.quad9.net",
+    "1.1.1.2@853#security.cloudflare-dns.com", "1.0.0.2@853#security.cloudflare-dns.com",
+]
+
+
+def test_dual_dot_button_asks_before_it_fills_the_form():
+    assert 'id="dual-dot-btn"' in MARKUP
+    assert "Each provider sees part of your queries" in MARKUP
+    body = function_source("applyDualDot")
+    assert body.index("if (!confirm(text)) return;") < body.index("settingsForward = DUAL_DOT_SERVERS")
+    listed = re.search(r"var DUAL_DOT_SERVERS = \[(.*?)\];", SCRIPT, re.S).group(1)
+    assert re.findall(r'"([^"]+)"', listed) == DUAL_DOT
+    # The Quad9 button is unchanged and needs no confirmation.
+    quad9 = SCRIPT[SCRIPT.index("_bind('quad9-dot-btn'"):SCRIPT.index("_bind('dual-dot-btn'")]
+    assert "confirm(" not in quad9
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_dual_dot_cancel_changes_nothing_and_ok_fills():
+    servers = re.search(r"var DUAL_DOT_SERVERS = \[.*?\];", SCRIPT, re.S).group(0)
+    program = servers + "\n" + function_source("applyDualDot") + r"""
+var answer = false, asked = '', rendered = null, toasts = 0;
+var settingsForward = ['192.0.2.53', '9.9.9.9@853#dns.quad9.net'];
+var boxes = {'cfg-forward_tls': {checked: false}, 'cfg-forward_first': {checked: true}, 'cfg-serve_expired': {checked: false}};
+var document = {getElementById: function(id) { return boxes[id]; }};
+function confirm(text) { asked = text; return answer; }
+function renderListItems(kind, items) { rendered = items.slice(); }
+function showToast() { toasts++; }
+applyDualDot();
+var cancelled = JSON.stringify([settingsForward, boxes, rendered, toasts]);
+answer = true;
+applyDualDot();
+console.log(JSON.stringify({asked: asked, cancelled: JSON.parse(cancelled), list: settingsForward, boxes: boxes, rendered: rendered}));
+"""
+    out = subprocess.run(["node", "-e", program], capture_output=True, text=True, check=True).stdout
+    import json
+    result = json.loads(out)
+    assert result["cancelled"] == [
+        ["192.0.2.53", DUAL_DOT[0]],
+        {"cfg-forward_tls": {"checked": False}, "cfg-forward_first": {"checked": True},
+         "cfg-serve_expired": {"checked": False}},
+        None, 0]
+    assert "These current entries are removed:\n192.0.2.53\n" in result["asked"]
+    for part in DUAL_DOT + ["DNS-over-TLS: on", "Fallback to Recursion: off", "Serve Expired: on (Cache page)", "Privacy:"]:
+        assert part in result["asked"], part
+    assert result["list"] == DUAL_DOT and result["rendered"] == DUAL_DOT
+    assert result["boxes"] == {"cfg-forward_tls": {"checked": True}, "cfg-forward_first": {"checked": False},
+                               "cfg-serve_expired": {"checked": True}}

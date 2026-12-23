@@ -68,7 +68,7 @@ def test_restart_required_for_threads_and_ipv6_listener(monkeypatch, tmp_path):
     monkeypatch.setattr(config_gen, "BLOCKLIST_CONF", str(tmp_path / "blocklist.conf"))
     monkeypatch.setattr(config_gen, "LOCAL_RECORDS_CONF", str(tmp_path / "local.conf"))
     monkeypatch.setattr(config_gen, "write_and_validate", lambda c: (True, ""))
-    monkeypatch.setattr(config_gen, "_reload_unbound", lambda: (True, ""))
+    monkeypatch.setattr(config_gen, "_reload_unbound", lambda keep_cache=False: (True, "", False))
     changed = dict(old, listen_ipv6=True)
     assert config_gen.apply_config(changed)["restart_required"] is True
     assert config_gen.apply_config(dict(old, prefetch=False))["restart_required"] is False

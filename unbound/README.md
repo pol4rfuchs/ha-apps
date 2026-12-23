@@ -24,7 +24,7 @@
 |---|---|
 | **Upstream** | `nlnetlabs/unbound` |
 | **Unbound version** | `1.26.3` |
-| **App version** | `1.26.3-ha3-pol4r1` |
+| **App version** | `1.26.3-ha4-pol4r1` |
 | **Default port** | `5053` (mapped from container `53`) |
 | **Config** | Web UI (no YAML editing) |
 | **Arch** | `amd64`, `aarch64` |
@@ -44,7 +44,9 @@
 - **Blocklists**: Add/remove blocklist URLs, one-click refresh & apply, automatic daily refresh. Formats: hosts files, one domain per line, wildcard lines (`*.domain`), Adblock/AdGuard domain rules (`||domain^`). Blocked domains and their subdomains resolve to `0.0.0.0` / `::`; if a download fails, the last good copy stays in use
 - **Whitelist**: Exclude domains from blocklists, including subdomains of a blocked domain
 - **Local DNS Records**: Custom hostname-to-IP mappings with instant apply
-- **Export & Import**: all web UI settings as one JSON file (Advanced tab)
+- **Export & Import**: all web UI settings as one JSON file (Advanced tab), named with date and time
+- **Two DoT providers**: one button fills in Quad9 and Cloudflare (strict DNS-over-TLS, with a confirmation first)
+- **Cache kept on save**: Save & Apply keeps the DNS cache when the change allows it
 - **Cache Controls**: Flush individual domains or entire cache
 - **Query Log**: Recent queries viewer, top domains chart, filter by domain/client
 

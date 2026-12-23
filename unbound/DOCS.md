@@ -44,10 +44,28 @@ for example in AdGuard Home, and use `<ha-host>:5053` as its upstream.
 The default is **recursive**. **Use Quad9 DoT** fills in both Quad9 addresses and switches
 DNS-over-TLS on; press save to apply.
 
+**Use Quad9 + Cloudflare DoT** asks first, then replaces the forward server list with these four
+servers, and also turns DNS-over-TLS on, Fallback to Recursion off and Serve Expired (Cache page)
+on. Nothing is applied until you press save.
+
+- `9.9.9.9@853#dns.quad9.net`, `149.112.112.112@853#dns.quad9.net`
+- `1.1.1.2@853#security.cloudflare-dns.com`, `1.0.0.2@853#security.cloudflare-dns.com`
+  (Cloudflare's malware-blocking resolver)
+
+Two providers keep strict DNS-over-TLS working when one of them is unreachable. The trade-off:
+both companies see a part of the names you look up, because Unbound distributes the queries by
+response time. Both filter with their own lists, so a name that only one of them blocks can still
+be resolved through the other: the protection does not add up.
+
+With Serve Expired on, Unbound still asks upstream first. It answers with an expired entry only if
+that takes longer than 1.8 seconds or fails. Blocklists, the whitelist and local records are not
+bypassed by this.
+
 | Mode | Settings | If Quad9 is unreachable |
 |---|---|---|
 | Recursive | no forward servers | not affected; all queries go unencrypted to the authoritative servers |
 | Strict | Quad9, DNS-over-TLS on, Fallback to Recursion off | names that are not cached fail |
+| Strict, two providers | Quad9 and Cloudflare, DNS-over-TLS on, Fallback to Recursion off | Cloudflare still answers; names that are not cached fail only if both are unreachable |
 | Hybrid | Quad9, DNS-over-TLS on, Fallback to Recursion on | Unbound resolves them itself, unencrypted on port 53 |
 
 DNSSEC validation stays local in all three modes. Hybrid also takes the fallback when Quad9
@@ -62,7 +80,28 @@ a warning when the fallback starts.
 Set `<ha-host>:5053` as the **only** upstream and leave AdGuard Home's fallback DNS servers
 empty (no Cloudflare or similar). Otherwise queries bypass Unbound and the mode chosen here.
 
+## DNS cache after saving settings
+
+**Save & Apply** (and Reset) keeps the DNS cache when the change cannot make a cached answer
+wrong: nothing changed, or only Prefetch, the fast server values, Serve Expired and its TTL, query
+and reply logging, the log level, access control, hide identity/version, deny ANY, the rate limits,
+the unwanted reply threshold, harden large queries / short buffer size, minimal responses, the
+"keep local" switches, very large blocklists, IPv4/IPv6 use and IPv4 preference. The message says
+"DNS cache kept." or "DNS cache cleared.".
+
+The cache is cleared for every other change (for example forward servers, DNS-over-TLS, DNSSEC,
+cache TTLs and sizes, threads), while Custom Config or an overlay file is in use, after a failed
+reload, on settings import, and by everything that changes blocklists, the whitelist, local records
+or stub zones. **Flush Entire Cache** on the Cache page empties it by hand.
+
+The statistics counters (queries, hits, misses) start again at zero after every reload, also when
+the cache is kept.
+
 ## Export and import (Advanced tab)
+
+The files are named with date and time, for example `unbound-settings-2026-12-23_0005.json`; the
+query log CSV follows the same pattern (`unbound-query-log-...csv`).
+
 
 One JSON file with the settings, blocklist URLs, whitelist, local records and stub zones. An
 import is checked completely first and replaces all of them; if Unbound rejects the result, the

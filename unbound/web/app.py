@@ -518,6 +518,8 @@ def validate_and_reload_unbound(retries=1):
     """Validate config and reload Unbound only if validation succeeds."""
     valid, check_msg = validate_unbound_config()
     if not valid:
+        # The files on disk were not loaded: do not keep the cache on the next save.
+        config_gen.last_reload_failed = True
         return {
             "ok": False,
             "check_ok": False,
@@ -526,6 +528,7 @@ def validate_and_reload_unbound(retries=1):
         }
 
     reload_msg, reload_ok = run_unbound_control(["reload"], retries=retries)
+    config_gen.last_reload_failed = not reload_ok
     return {
         "ok": reload_ok,
         "check_ok": True,
@@ -1158,7 +1161,7 @@ def api_config_put():
     current = config_gen.load_config()
     current.update(data)
 
-    result = config_gen.apply_config(current)
+    result = config_gen.apply_config(current, keep_cache=True)
     invalidate_control_cache()
     status_code = 200 if result["ok"] else 400
     return jsonify(result), status_code
@@ -1447,7 +1450,8 @@ def import_settings(settings):
 @app.route("/api/settings/export")
 def api_settings_export():
     response = jsonify(export_settings())
-    response.headers["Content-Disposition"] = 'attachment; filename="unbound-settings.json"'
+    filename = time.strftime("unbound-settings-%Y-%m-%d_%H%M.json")
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
 
 
