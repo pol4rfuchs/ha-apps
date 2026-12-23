@@ -245,6 +245,8 @@
       box-shadow: var(--shadow); z-index: 30; transition: opacity 0.15s; text-align: left;
     }
     .tooltip-icon:hover .tooltip-text, .tooltip-icon:focus .tooltip-text { visibility: visible; opacity: 1; }
+    /* Set by placeTooltip() when there is no room below the icon. */
+    .tooltip-icon .tooltip-text.above { top: auto; bottom: calc(100% + 8px); }
 
     details.full-stats summary { cursor: pointer; color: var(--blue); }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); max-height: 500px; overflow: auto; margin: 10px 0 0; }
@@ -2655,6 +2657,23 @@
         if (t) icon.setAttribute("aria-label", "Help: " + t.textContent);
       });
     })();
+
+    // Keep the help text inside the window: flip it above the icon when it would leave at the bottom.
+    // The scroll listener covers a focused icon that the browser scrolls into view.
+    function placeTooltip(el) {
+      var icon = el && el.closest && el.closest(".tooltip-icon");
+      if (!icon) return;
+      var t = icon.querySelector(".tooltip-text");
+      t.classList.remove("above");
+      var i = icon.getBoundingClientRect(), r = t.getBoundingClientRect();
+      if (r.bottom > window.innerHeight && i.top > window.innerHeight - i.bottom) t.classList.add("above");
+    }
+    ["mouseover", "focusin"].forEach(function(type) {
+      document.addEventListener(type, function(e) { placeTooltip(e.target); });
+    });
+    ["scroll", "resize"].forEach(function(type) {
+      window.addEventListener(type, function() { placeTooltip(document.activeElement); }, { passive: true });
+    });
 
     // ==================== Initial load ====================
 

@@ -389,3 +389,24 @@ def test_narrow_tooltips_are_placed_in_the_viewport():
     rule = re.search(r"\.tooltip-icon \.tooltip-text \{([^}]*)\}", narrow).group(1)
     for part in ("position: fixed", "bottom: calc(var(--bnav-h)", "left: 12px", "right: 12px"):
         assert part in rule, part
+
+
+def test_tooltips_flip_above_when_they_would_leave_the_window():
+    start = HTML.index("function placeTooltip(el)")
+    func = HTML[start:HTML.index('["mouseover", "focusin"]', start)]
+    program = func + r"""
+var window = {innerHeight: 800};
+function place(y) {
+  var set = new Set(["above"]);
+  var t = {classList: {add: function(c) { set.add(c); }, remove: function(c) { set.delete(c); }},
+    getBoundingClientRect: function() { return {bottom: y + 18 + 8 + 100}; }};
+  var icon = {querySelector: function() { return t; },
+    getBoundingClientRect: function() { return {top: y, bottom: y + 18}; }};
+  placeTooltip({closest: function() { return icon; }});
+  return set.has("above");
+}
+console.log(JSON.stringify([place(100), place(780)]));
+"""
+    out = subprocess.run(["node", "-e", program], capture_output=True, text=True, check=True).stdout
+    assert out.strip() == "[false,true]"
+    assert ".tooltip-text.above { top: auto; bottom: calc(100% + 8px); }" in HTML
