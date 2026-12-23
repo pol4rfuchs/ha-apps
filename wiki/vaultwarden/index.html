@@ -669,11 +669,12 @@ signups_allowed: true   # off again afterwards</code></pre>
           <li><code>backup: cold</code>: the app is stopped briefly for a Home Assistant backup so the database is consistent.</li>
           <li>The icon cache and temp files are excluded from the backup.</li>
           <li>Restore: restore the backup in Home Assistant and start the app.</li>
+          <li>A backup also contains the AppArmor profile of the app version it was made with. Backups of app version 0.2.3 and older bring back a profile that stops the app from starting on Home Assistant OS: update the app to the current version again and start it by hand.</li>
         </ul>
       </div>
     </article>
 
-    <article id="troubleshooting" class="doc-section glass-card" data-search="troubleshooting login registration http secure context admin config.json feature flags removed websocket sync no icons">
+    <article id="troubleshooting" class="doc-section glass-card" data-search="troubleshooting apparmor permission denied init known limitations raspberry pi 5 tls handshake migration login registration http secure context admin config.json feature flags removed websocket sync no icons">
       <div class="section-topline">
         <div class="section-title-wrap"><span class="section-icon">🛠️</span><div><p class="eyebrow">Troubleshooting</p><h2>Known Symptoms &amp; Fixes</h2></div></div>
         <a class="section-link" href="#troubleshooting">#troubleshooting</a>
@@ -683,6 +684,7 @@ signups_allowed: true   # off again afterwards</code></pre>
           <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
           <tbody>
             <tr><td>Registration or login fails in the browser over <code>http://&lt;ha-host&gt;:7277</code></td><td>The web vault needs a secure context (HTTPS).</td><td>Use a reverse proxy with TLS or <code>ssl: true</code>; set <code>domain</code> to the HTTPS URL.</td></tr>
+            <tr><td>App does not start, the log shows <code>can't open '/init': Permission denied</code></td><td>AppArmor profile of app version 0.2.3 and older.</td><td>Update the app, then start it by hand.</td></tr>
             <tr><td>Changes to an option have no effect</td><td>A <code>config.json</code> written by the admin panel overrides app options.</td><td>Check the log warning at start; remove the setting in the admin panel or delete <code>config.json</code>.</td></tr>
             <tr><td>Saving in the admin panel fails</td><td>Feature flags removed in Vaultwarden 1.37.4 are still listed.</td><td>The app filters them at start and logs a warning; restart the app.</td></tr>
             <tr><td>App stops right after start with a message about missing push or SSO values</td><td><code>push_enabled</code> needs <code>push_installation_id</code> and <code>push_installation_key</code>; <code>sso_enabled</code> needs <code>sso_authority</code>, <code>sso_client_id</code> and <code>sso_client_secret</code>.</td><td>Fill in the required fields or switch the feature off; the reason is in the log.</td></tr>
@@ -691,6 +693,12 @@ signups_allowed: true   # off again afterwards</code></pre>
             <tr><td>Rate limits hit the wrong client</td><td>Proxy IP not in the trusted list, or wrong <code>ip_header</code>.</td><td>Fix <code>ip_header</code> / <code>ip_header_trusted_proxies</code>; without a proxy use <code>none</code>.</td></tr>
           </tbody>
         </table>
+        <h2 id="ts-limits"><a class="anchor" href="#ts-limits">#</a>Known limitations</h2>
+        <ul>
+          <li><strong>Raspberry Pi 5 (16 KiB memory pages):</strong> Vaultwarden 1.38.0 can crash at startup (<a href="https://github.com/dani-garcia/vaultwarden/issues/8116">dani-garcia/vaultwarden#8116</a>); the upstream fix is not part of 1.38.0.</li>
+          <li><strong><code>ssl: true</code>:</strong> every failed TLS handshake logs a panic with a backtrace, the server keeps running (<a href="https://github.com/dani-garcia/vaultwarden/issues/8135">dani-garcia/vaultwarden#8135</a>).</li>
+          <li><strong>Database migrations only go forward:</strong> create a backup before you update; an older Vaultwarden cannot use a migrated database.</li>
+        </ul>
       </div>
     </article>
 
