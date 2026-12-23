@@ -49,9 +49,11 @@ fi
 #
 # Certbot may write a real certificate while the dummy is being generated. So the
 # files are only replaced while holding Certbot's own lock (an fcntl lock on
-# .certbot.lock in its config directory, taken without waiting) and only if key
-# and certificate still look exactly as they did before the dummy was generated.
-# Otherwise nothing is replaced and the next round looks again.
+# .certbot.lock in its config directory, taken without waiting). Under that lock
+# the check "is the pair complete?" is made again, and key and certificate must
+# still look exactly as they did before the dummy was generated. Otherwise
+# nothing is replaced and the next round looks again. A link into Certbot's
+# archive/ folder is set aside by copying its content (the target stays).
 SELFHEAL_BACKUP=/data/npm/selfheal-backup
 CERTBOT_LOCK=/data/npm/letsencrypt/.certbot.lock
 
@@ -60,8 +62,18 @@ selfheal_backup() {
     if [ -e "$1" ] || [ -L "$1" ]; then
         if [ -s "$1" ]; then
             BK_DIR="${SELFHEAL_BACKUP}/${BACKUP_STAMP}$(dirname "$1")"
-            mkdir -p "${BK_DIR}" && mv "$1" "${BK_DIR}/" \
-                && log "Moved aside: $1 -> ${BK_DIR}/"
+            if [ -L "$1" ]; then
+                # Certbot keeps live/<name>/*.pem as relative links into archive/.
+                # Moving such a link would leave a dangling link in the backup tree,
+                # so the content is copied and only the link is removed; the
+                # archive/ target is not touched. The copy keeps the file mode.
+                (umask 077 && mkdir -p "${BK_DIR}") && cp -pL -- "$1" "${BK_DIR}/" \
+                    && rm -f -- "$1" \
+                    && log "Copied content aside and removed the link: $1 -> ${BK_DIR}/"
+            else
+                (umask 077 && mkdir -p "${BK_DIR}") && mv "$1" "${BK_DIR}/" \
+                    && log "Moved aside: $1 -> ${BK_DIR}/"
+            fi
         else
             rm -f "$1"
         fi
@@ -102,6 +114,8 @@ selfheal_cert() {
         {
             if ! flock --fcntl -n 9; then
                 log "Certbot is running, self-heal of ${CERT_PATH} postponed"
+            elif [ -s "${KEY_PATH}" ] && [ -s "${CERT_PATH}" ]; then
+                log "Certificate and key are complete now, nothing replaced: ${CERT_PATH}"
             elif [ "$(cert_sig "${KEY_PATH}" "${CERT_PATH}")" != "${SIG_BEFORE}" ]; then
                 log "Certificate files changed meanwhile, nothing replaced: ${CERT_PATH}"
             elif [ "${MODE}" = "cert" ]; then
@@ -169,11 +183,16 @@ fi
 
 # nginx error logs: 'error' drops warnings, every other value keeps the
 # upstream level 'warn' (no more writes than upstream). Only the error_log lines
-# that NPM itself generates are touched (fixed log names under /data/logs in the
-# image configs and in the generated host configs); custom snippets under
-# /data/nginx/custom and the advanced configuration of a host keep whatever the
-# user wrote. Only files that still carry the other level are rewritten, so a
-# normal start writes nothing here.
+# that NPM itself generates are touched: the fixed log names under /data/logs in
+# the image configs and the one line per generated host config. In the host
+# templates that line always comes before the host's advanced configuration, so
+# only the FIRST error_log line with an NPM log name is changed in such a file;
+# a line with the same name that the user adds later (advanced configuration)
+# keeps whatever the user wrote. Stream configs have no advanced configuration
+# and carry one generated line per protocol, so there every line is changed.
+# Custom snippets under /data/nginx/custom are never touched. Only files whose
+# generated line still carries the other level are rewritten, so a normal start
+# writes nothing here.
 NGINX_ERR="warn"
 OTHER_ERR="error"
 if [ "${LOG_LEVEL}" = "error" ]; then
@@ -182,19 +201,27 @@ if [ "${LOG_LEVEL}" = "error" ]; then
 fi
 # host id: a number in the generated configs, '{{ id }}' in the templates
 LOG_ID='([0-9]+|\{\{[[:space:]]*id[[:space:]]*\}\})'
-LOG_NAMES="(fallback|fallback_http|letsencrypt-requests|default-host|(proxy|dead|redirection)-host-${LOG_ID}|stream-${LOG_ID})"
-LOG_LINE="^([[:space:]]*error_log[[:space:]]+/data/logs/${LOG_NAMES}_error\\.log)[[:space:]]+${OTHER_ERR};"
+LOG_HEAD='^([[:space:]]*error_log[[:space:]]+/data/logs/'
+LOG_TAIL='_error\.log)[[:space:]]+'
+LOG_ONE="${LOG_HEAD}(fallback|fallback_http|letsencrypt-requests|default-host|(proxy|dead|redirection)-host-${LOG_ID})${LOG_TAIL}"
+LOG_ALL="${LOG_HEAD}stream-${LOG_ID}${LOG_TAIL}"
 shopt -s nullglob
 LOG_CONFS=(
     /etc/nginx/nginx.conf /etc/nginx/conf.d/*.conf /app/templates/*.conf
     /data/nginx/{default_host,proxy_host,redirection_host,dead_host,stream,temp}/*.conf
 )
 shopt -u nullglob
-grep -lE "${LOG_LINE}" "${LOG_CONFS[@]}" 2>/dev/null \
-    | while read -r CONF; do
-        sed -i -E "s#${LOG_LINE}#\\1 ${NGINX_ERR};#" "${CONF}" \
+for CONF in "${LOG_CONFS[@]}"; do
+    # first generated line: does it still carry the other level? (q1 = yes)
+    if ! sed -n -E "0,\\#${LOG_ONE}(warn|error);#{\\#${LOG_ONE}${OTHER_ERR};#q1}" "${CONF}" 2>/dev/null; then
+        sed -i -E "0,\\#${LOG_ONE}(warn|error);# s#${LOG_ONE}${OTHER_ERR};#\\1 ${NGINX_ERR};#" "${CONF}" \
             || log "WARNING: could not set the nginx error log level in ${CONF}"
-    done
+    fi
+    if grep -qE "${LOG_ALL}${OTHER_ERR};" "${CONF}" 2>/dev/null; then
+        sed -i -E "s#${LOG_ALL}${OTHER_ERR};#\\1 ${NGINX_ERR};#" "${CONF}" \
+            || log "WARNING: could not set the nginx error log level in ${CONF}"
+    fi
+done
 
 log "ENV set – handing over to NPM /init..."
 exec /init

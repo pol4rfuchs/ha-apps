@@ -456,7 +456,7 @@
         <h3>🧭 Port Requirements</h3>
         <p>Ports 80 and 443 must be free on the host.</p>
         <pre><code>Admin UI:  :81 (LAN only)
-HTTP:      :80 (optional, HTTP-01 ACME)
+HTTP:      :80 (optional: HTTP-01 ACME, HTTP to HTTPS redirect)
 HTTPS:     :443 (public proxy)</code></pre>
       </div>
     </section>
@@ -633,10 +633,11 @@ Domain:       your-subdomain.duckdns.org</code></pre>
 ├── npm/data/          # database.sqlite (SQLite mode)
 ├── npm/letsencrypt/   # Certificates and ACME data
 ├── nginx/             # Generated host configurations
+├── npm/selfheal-backup/ # Copies set aside by the certificate self-repair (may hold private keys)
 ├── custom_ssl/        # Uploaded certificates
 ├── logs/              # Access and error logs
 └── keys.json          # Session key pair, created by NPM</code></pre>
-        <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically.</blockquote>
+        <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically. The same applies to <code>npm/selfheal-backup/</code>: it only exists if the app had to repair a missing or unusable certificate file and then holds a copy of the replaced file (possibly a private key). It goes into the backup too and is never cleaned up by the app; delete it by hand when you no longer need it.</blockquote>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup Workflow</h2>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>
