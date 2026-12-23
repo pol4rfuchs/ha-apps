@@ -1,6 +1,7 @@
 """Save & Apply keeps the DNS cache only where that is safe; export file name."""
 import re
 import subprocess
+import threading
 import types
 
 import pytest
@@ -21,14 +22,17 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(config_gen, "check_conf", lambda: (True, ""))
     monkeypatch.setattr(config_gen, "last_reload_failed", False)
     monkeypatch.setattr(config_gen.time, "sleep", lambda _s: None)
-    calls, failing = [], set()
+    calls, failing, resets = [], set(), []
 
     def fake_run(cmd, **kwargs):
+        if cmd[1] == "stats":
+            resets.append(cmd[1])
+            return subprocess.CompletedProcess(cmd, 0, "", "")
         calls.append(cmd[1])
         return subprocess.CompletedProcess(cmd, 1 if cmd[1] in failing else 0, "ok", "")
 
     monkeypatch.setattr(config_gen.subprocess, "run", fake_run)
-    env = type("Env", (), {"calls": calls, "failing": failing, "path": tmp_path})()
+    env = type("Env", (), {"calls": calls, "failing": failing, "resets": resets, "path": tmp_path})()
     config_gen.save_config(config_gen._defaults())
     config_gen.write_unbound_conf()
     return env
@@ -162,3 +166,68 @@ def test_export_file_name_has_date_and_time(monkeypatch):
     monkeypatch.setattr(app_module, "jsonify", lambda _data: Response())
     header = app_module.api_settings_export().headers["Content-Disposition"]
     assert re.fullmatch(r'attachment; filename="unbound-settings-\d{4}-\d{2}-\d{2}_\d{4}\.json"', header)
+
+
+def test_save_waits_for_a_running_import(env, monkeypatch):
+    """During an import config.json already holds values that Unbound does not run yet."""
+    config_gen.save_config(dict(config_gen.load_config(), enable_dnssec=False))
+    config_gen.write_unbound_conf()
+    downloading, release = threading.Event(), threading.Event()
+
+    def slow_blocklists():
+        downloading.set()
+        assert release.wait(5)
+        return 0, []
+
+    for name in ("save_blocklists", "save_whitelist", "save_local_records", "save_stub_zones",
+                 "write_local_records_conf"):
+        monkeypatch.setattr(app_module, name, lambda *_a: None)
+    monkeypatch.setattr(app_module, "write_blocklist_conf", slow_blocklists)
+    monkeypatch.setattr(app_module, "_snapshot", lambda paths: {config_gen.CONFIG_FILE: None})
+    monkeypatch.setattr(app_module, "check_settings_import", lambda data: (
+        {"blocklists": [], "whitelist": [], "local_records": [], "stub_zones": [],
+         "config": dict(config_gen._defaults(), enable_dnssec=True)}, None))
+    monkeypatch.setattr(app_module, "request", types.SimpleNamespace(get_json=lambda **_k: {"prefetch": False}))
+    monkeypatch.setattr(app_module, "jsonify", lambda data: data)
+
+    importer = threading.Thread(target=app_module.api_settings_import)
+    importer.start()
+    assert downloading.wait(5)
+    saver = threading.Thread(target=app_module.api_config_put)
+    saver.start()
+    saver.join(0.3)
+    assert saver.is_alive() and env.calls == []
+    release.set()
+    importer.join(5)
+    saver.join(5)
+    # The import clears the cache first; only then the save compares and may keep it.
+    assert env.calls == ["reload", "reload_keep_cache"]
+
+
+@pytest.mark.parametrize("view,args", [("api_stub_zones_add", ()), ("api_stub_zones_remove", (0,))])
+def test_stub_zone_changes_wait_for_the_settings_lock(monkeypatch, view, args):
+    monkeypatch.setattr(app_module, "request", types.SimpleNamespace(get_json=lambda: {}))
+    monkeypatch.setattr(app_module, "jsonify", lambda data: data)
+    monkeypatch.setattr(app_module, "load_stub_zones", list)
+    with app_module._settings_lock:
+        worker = threading.Thread(target=getattr(app_module, view), args=args)
+        worker.start()
+        worker.join(0.2)
+        assert worker.is_alive()
+    worker.join(5)
+    assert not worker.is_alive()
+
+
+def test_successful_reload_restarts_the_statistics_clock(env):
+    save(env)
+    assert env.resets == ["stats"]
+    env.failing.update({"reload_keep_cache", "reload"})
+    save(env)
+    assert env.resets == ["stats"]
+
+
+def test_queries_per_second_use_the_time_since_the_last_reload(monkeypatch):
+    raw = "total.num.queries=20\ntime.up=1000.0\ntime.elapsed=10.0\n"
+    monkeypatch.setattr(app_module, "run_unbound_control_cached", lambda cmd: (raw, True))
+    monkeypatch.setattr(app_module, "jsonify", lambda data: data)
+    assert app_module.api_stats()["queries_per_sec"] == 2.0

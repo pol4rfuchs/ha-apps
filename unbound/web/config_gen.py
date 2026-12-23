@@ -872,6 +872,19 @@ def can_keep_cache(old_config, new_config, old_conf, new_conf):
     return _zone_sections(old_conf) == _zone_sections(new_conf)
 
 
+def reset_stats_clock():
+    """Restart unbound's time.elapsed after a successful reload.
+
+    A reload sets the query counters to zero but not their time base. "unbound-control stats"
+    (the resetting variant) does that, so time.elapsed matches the counters again. A failure
+    only leaves the queries-per-second figure too low, so it is logged and ignored.
+    """
+    try:
+        subprocess.run(["unbound-control", "stats"], capture_output=True, text=True, timeout=30)
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        subprocess_error("unbound-control", e)
+
+
 def _reload_unbound(keep_cache=False):
     """Tell unbound to reload its config. Returns (ok, output, cache_kept).
 
@@ -890,6 +903,7 @@ def _reload_unbound(keep_cache=False):
             last_output = (result.stdout + result.stderr).strip()
             if result.returncode == 0:
                 last_reload_failed = False
+                reset_stats_clock()
                 return True, last_output, command == "reload_keep_cache"
         except (subprocess.TimeoutExpired, FileNotFoundError) as e:
             last_output = subprocess_error("unbound-control", e)

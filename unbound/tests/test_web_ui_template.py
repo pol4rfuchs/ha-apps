@@ -359,3 +359,26 @@ console.log(JSON.stringify({asked: asked, cancelled: JSON.parse(cancelled), list
     assert result["list"] == DUAL_DOT and result["rendered"] == DUAL_DOT
     assert result["boxes"] == {"cfg-forward_tls": {"checked": True}, "cfg-forward_first": {"checked": False},
                                "cfg-serve_expired": {"checked": True}}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_quad9_button_still_sets_its_two_servers_and_dot_only():
+    handler = SCRIPT[SCRIPT.index("_bind('quad9-dot-btn'"):SCRIPT.index("_bind('dual-dot-btn'")]
+    program = r"""
+var click, asked = 0, rendered = null;
+var settingsForward = ['192.0.2.53'];
+var boxes = {'cfg-forward_tls': {checked: false}, 'cfg-forward_first': {checked: true}, 'cfg-serve_expired': {checked: false}};
+var document = {getElementById: function(id) { return boxes[id]; }};
+function confirm() { asked++; return true; }
+function renderListItems(kind, items) { rendered = [kind, items.slice()]; }
+function _bind(id, fn) { click = fn; }
+""" + handler + r"""
+click();
+console.log(JSON.stringify({asked: asked, list: settingsForward, rendered: rendered, boxes: boxes}));
+"""
+    out = subprocess.run(["node", "-e", program], capture_output=True, text=True, check=True).stdout
+    import json
+    assert json.loads(out) == {
+        "asked": 0, "list": DUAL_DOT[:2], "rendered": ["forward", DUAL_DOT[:2]],
+        "boxes": {"cfg-forward_tls": {"checked": True}, "cfg-forward_first": {"checked": True},
+                  "cfg-serve_expired": {"checked": False}}}

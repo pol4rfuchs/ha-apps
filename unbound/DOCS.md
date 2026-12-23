@@ -82,19 +82,20 @@ empty (no Cloudflare or similar). Otherwise queries bypass Unbound and the mode 
 
 ## DNS cache after saving settings
 
-**Save & Apply** (and Reset) keeps the DNS cache when the change cannot make a cached answer
+**Save & Apply** keeps the DNS cache when the change cannot make a cached answer
 wrong: nothing changed, or only Prefetch, the fast server values, Serve Expired and its TTL, query
 and reply logging, the log level, access control, hide identity/version, deny ANY, the rate limits,
 the unwanted reply threshold, harden large queries / short buffer size, minimal responses, the
 "keep local" switches, very large blocklists, IPv4/IPv6 use and IPv4 preference. The message says
-"DNS cache kept." or "DNS cache cleared.".
+"DNS cache kept." or "DNS cache cleared.". Reset follows the same rule but only reports
+"Settings reset to defaults.".
 
 The cache is cleared for every other change (for example forward servers, DNS-over-TLS, DNSSEC,
 cache TTLs and sizes, threads), while Custom Config or an overlay file is in use, after a failed
 reload, on settings import, and by everything that changes blocklists, the whitelist, local records
 or stub zones. **Flush Entire Cache** on the Cache page empties it by hand.
 
-The statistics counters (queries, hits, misses) start again at zero after every reload, also when
+The statistics counters (queries, hits, misses) and the queries-per-second average start again after every reload, also when
 the cache is kept.
 
 ## Export and import (Advanced tab)
