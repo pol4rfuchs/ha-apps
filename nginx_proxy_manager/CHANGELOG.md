@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.10](https://github.com/pol4rfuchs/ha-apps/compare/nginx_proxy_manager-v2.1.9...nginx_proxy_manager-v2.1.10) (2026-12-23)
+
+
+### Bug Fixes
+
+* **nginx_proxy_manager:** keep certificates in /data, mount /ssl read-only and enforce AppArmor ([#1170](https://github.com/pol4rfuchs/ha-apps/issues/1170)) ([e25a7da](https://github.com/pol4rfuchs/ha-apps/commit/e25a7da672303bd5392cfea04c0efe828857580f))
+
 ## [2.1.9](https://github.com/pol4rfuchs/ha-apps/compare/nginx_proxy_manager-v2.1.8...nginx_proxy_manager-v2.1.9) (2026-11-27)
 
 
