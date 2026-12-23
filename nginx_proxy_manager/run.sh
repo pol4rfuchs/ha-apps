@@ -66,8 +66,8 @@ selfheal_backup() {
                 # Certbot keeps live/<name>/*.pem as relative links into archive/.
                 # Moving such a link would leave a dangling link in the backup tree,
                 # so the content is copied and only the link is removed; the
-                # archive/ target is not touched. The copy keeps the file mode.
-                (umask 077 && mkdir -p "${BK_DIR}") && cp -pL -- "$1" "${BK_DIR}/" \
+                # archive/ target is not touched. The copy keeps the file mode (no ownership change).
+                (umask 077 && mkdir -p "${BK_DIR}") && cp -L --preserve=mode -- "$1" "${BK_DIR}/" \
                     && rm -f -- "$1" \
                     && log "Copied content aside and removed the link: $1 -> ${BK_DIR}/"
             else
