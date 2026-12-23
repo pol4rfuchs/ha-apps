@@ -43,9 +43,11 @@ fi
 # An existing private key is never overwritten:
 #  - key present and usable, certificate missing: the dummy is signed with the
 #    existing key, the key file is not touched;
-#  - key missing or unusable: a new pair is written to temporary files and moved
-#    into place; whatever non-empty file was there before is moved to
-#    /data/npm/selfheal-backup/<timestamp>/ first (outside of the Certbot tree).
+#  - key missing or unusable: a new pair is written to temporary files; a
+#    non-empty file that is replaced is first copied to
+#    /data/npm/selfheal-backup/<timestamp>/ (outside of the Certbot tree). If a
+#    copy fails, nothing is replaced. Success is only reported once the installed
+#    key and certificate match each other.
 #
 # Certbot may write a real certificate while the dummy is being generated. So the
 # files are only replaced while holding Certbot's own lock (an fcntl lock on
@@ -58,25 +60,67 @@ SELFHEAL_BACKUP=/data/npm/selfheal-backup
 CERTBOT_LOCK=/data/npm/letsencrypt/.certbot.lock
 
 selfheal_backup() {
-    # $1 = file to set aside (a dangling link counts as present)
-    if [ -e "$1" ] || [ -L "$1" ]; then
-        if [ -s "$1" ]; then
-            BK_DIR="${SELFHEAL_BACKUP}/${BACKUP_STAMP}$(dirname "$1")"
-            if [ -L "$1" ]; then
-                # Certbot keeps live/<name>/*.pem as relative links into archive/.
-                # Moving such a link would leave a dangling link in the backup tree,
-                # so the content is copied and only the link is removed; the
-                # archive/ target is not touched. The copy keeps the file mode (no ownership change).
-                (umask 077 && mkdir -p "${BK_DIR}") && cp -L --preserve=mode -- "$1" "${BK_DIR}/" \
-                    && rm -f -- "$1" \
-                    && log "Copied content aside and removed the link: $1 -> ${BK_DIR}/"
-            else
-                (umask 077 && mkdir -p "${BK_DIR}") && mv "$1" "${BK_DIR}/" \
-                    && log "Moved aside: $1 -> ${BK_DIR}/"
-            fi
-        else
-            rm -f "$1"
+    # $1 = file to set aside. Only a COPY is made here; the original is removed
+    # later, and only after every copy succeeded. A file that is empty or a
+    # dangling link holds nothing worth keeping (returns 0). Certbot keeps
+    # live/<name>/*.pem as relative links into archive/, so the content is copied
+    # (cp -L) and the archive/ target stays untouched. The copy keeps the file
+    # mode, not the ownership.
+    [ -e "$1" ] || [ -L "$1" ] || return 0
+    [ -s "$1" ] || return 0
+    BK_DIR="${SELFHEAL_BACKUP}/${BACKUP_STAMP}$(dirname "$1")"
+    (umask 077 && mkdir -p "${BK_DIR}") && cp -L --preserve=mode -- "$1" "${BK_DIR}/" \
+        && log "Copied aside: $1 -> ${BK_DIR}/"
+}
+
+pubkey_of_key() { openssl pkey -in "$1" -pubout 2>/dev/null; }
+pubkey_of_cert() { openssl x509 -in "$1" -noout -pubkey 2>/dev/null; }
+
+selfheal_replace() {
+    # Replaces the missing/unusable files with the new ones (*.tmp). Every step is
+    # checked on its own (this runs where set -e does not apply): on any failure
+    # nothing more is replaced, the *.tmp files are removed by the caller and the
+    # next round looks again. Success is only reported once the installed key and
+    # certificate belong together (and, for a new pair, are the new ones).
+    if [ "${MODE}" = "pair" ]; then
+        PUB_WANT="$(pubkey_of_key "${KEY_PATH}.tmp")"
+        TARGETS=("${KEY_PATH}" "${CERT_PATH}")
+    else
+        TARGETS=("${CERT_PATH}")
+    fi
+    if [ -z "$(pubkey_of_cert "${CERT_PATH}.tmp")" ] || { [ "${MODE}" = "pair" ] && [ -z "${PUB_WANT}" ]; }; then
+        log "ERROR: the generated certificate files are not usable, nothing replaced: ${CERT_PATH}"
+        return 1
+    fi
+    for F in "${TARGETS[@]}"; do
+        if ! selfheal_backup "${F}"; then
+            log "ERROR: could not set ${F} aside (disk full or not writable?), nothing replaced"
+            return 1
         fi
+    done
+    for F in "${TARGETS[@]}"; do
+        if ! rm -f -- "${F}" || [ -e "${F}" ] || [ -L "${F}" ]; then
+            log "ERROR: could not remove ${F}, nothing more replaced"
+            return 1
+        fi
+    done
+    if [ "${MODE}" = "pair" ]; then
+        mv -n -- "${KEY_PATH}.tmp" "${KEY_PATH}" || { log "ERROR: could not install ${KEY_PATH}"; return 1; }
+    fi
+    mv -n -- "${CERT_PATH}.tmp" "${CERT_PATH}" || { log "ERROR: could not install ${CERT_PATH}"; return 1; }
+    # mv -n may report success although it skipped a file (older coreutils), so
+    # compare the installed files with what was meant to be installed
+    PUB_KEY="$(pubkey_of_key "${KEY_PATH}")"
+    PUB_CERT="$(pubkey_of_cert "${CERT_PATH}")"
+    if [ -z "${PUB_KEY}" ] || [ "${PUB_KEY}" != "${PUB_CERT}" ] \
+        || { [ "${MODE}" = "pair" ] && [ "${PUB_KEY}" != "${PUB_WANT}" ]; }; then
+        log "ERROR: key and certificate do not match after the repair: ${CERT_PATH} (replaced files are in ${SELFHEAL_BACKUP}/${BACKUP_STAMP})"
+        return 1
+    fi
+    if [ "${MODE}" = "pair" ]; then
+        log "Self-healed missing certificate: ${CERT_PATH} (dummy with a new key, will be replaced by a real one once issuance succeeds)"
+    else
+        log "Self-healed missing certificate: ${CERT_PATH} (dummy signed with the existing key)"
     fi
 }
 
@@ -118,15 +162,8 @@ selfheal_cert() {
                 log "Certificate and key are complete now, nothing replaced: ${CERT_PATH}"
             elif [ "$(cert_sig "${KEY_PATH}" "${CERT_PATH}")" != "${SIG_BEFORE}" ]; then
                 log "Certificate files changed meanwhile, nothing replaced: ${CERT_PATH}"
-            elif [ "${MODE}" = "cert" ]; then
-                selfheal_backup "${CERT_PATH}"
-                mv -n "${CERT_PATH}.tmp" "${CERT_PATH}" \
-                    && log "Self-healed missing certificate: ${CERT_PATH} (dummy signed with the existing key)"
             else
-                selfheal_backup "${KEY_PATH}"
-                selfheal_backup "${CERT_PATH}"
-                mv -n "${KEY_PATH}.tmp" "${KEY_PATH}" && mv -n "${CERT_PATH}.tmp" "${CERT_PATH}" \
-                    && log "Self-healed missing certificate: ${CERT_PATH} (dummy with a new key, will be replaced by a real one once issuance succeeds)"
+                selfheal_replace || true
             fi
         } 9>>"${CERTBOT_LOCK}"
     fi

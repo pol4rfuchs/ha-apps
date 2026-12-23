@@ -135,13 +135,14 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 /data/
 ├── npm/data/          ← database.sqlite (SQLite mode)
 ├── npm/letsencrypt/   ← Certificates and ACME data
+├── npm/selfheal-backup/ ← Copies of certificate files replaced by the self-repair (may hold private keys)
 ├── nginx/             ← Generated host configurations
 ├── custom_ssl/        ← Uploaded certificates
 ├── logs/              ← Access/error logs
 └── keys.json          ← Session key pair, created by NPM
 ```
 
-HA backups include the app `/data` directory automatically (all persistent files of the app). With MariaDB the database lives in the MariaDB app: back that app up too.
+HA backups include the app `/data` directory automatically (all persistent files of the app). `npm/selfheal-backup/` only exists if the app replaced an existing certificate or key file while repairing; it can hold copies of private keys, goes into the HA backup and is never cleaned up by the app (delete it by hand). With MariaDB the database lives in the MariaDB app: back that app up too.
 
 > The HA `/ssl` folder is mounted read-only (`read_only: true`, and the AppArmor profile allows read access only), so custom nginx snippets can point to files there.
 >

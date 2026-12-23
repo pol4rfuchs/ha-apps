@@ -454,10 +454,12 @@
       </div>
       <div class="quick-card glass-card">
         <h3>🧭 Port Requirements</h3>
-        <p>Ports 80 and 443 must be free on the host.</p>
-        <pre><code>Admin UI:  :81 (LAN only)
-HTTP:      :80 (optional: HTTP-01 ACME, HTTP to HTTPS redirect)
-HTTPS:     :443 (public proxy)</code></pre>
+        <p>On the host, ports 80 and 443 must be free (the app binds them). On your router, only forward what you need.</p>
+        <pre><code>Host:    80, 81, 443 must be free
+Admin UI:  :81 (LAN only, never forward)
+HTTP:      :80 (router: optional, only for HTTP-01 ACME
+                and the HTTP to HTTPS redirect, also with DNS-01)
+HTTPS:     :443 (router: forward for public services)</code></pre>
       </div>
     </section>
 
@@ -637,7 +639,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
 ├── custom_ssl/        # Uploaded certificates
 ├── logs/              # Access and error logs
 └── keys.json          # Session key pair, created by NPM</code></pre>
-        <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically. The same applies to <code>npm/selfheal-backup/</code>: it only exists if the app had to repair a missing or unusable certificate file and then holds a copy of the replaced file (possibly a private key). It goes into the backup too and is never cleaned up by the app; delete it by hand when you no longer need it.</blockquote>
+        <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically. The same applies to <code>npm/selfheal-backup/</code>: it only exists if the app replaced an existing, non-empty certificate or key file while repairing and then holds a copy of that file (possibly a private key). If only the certificate was missing and the key is usable, the app creates a replacement certificate with that key and keeps no copy; if a copy cannot be written, nothing is replaced. The folder goes into the backup too and is never cleaned up by the app; delete it by hand when you no longer need it.</blockquote>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup Workflow</h2>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>

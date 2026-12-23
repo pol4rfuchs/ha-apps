@@ -110,8 +110,10 @@ All persistent files of the app live under `/data`:
 ```
 
 HA backups cover the whole `/data` of the app, including the logs and `keys.json`. There are no exclusions.
-`npm/selfheal-backup/` only exists if the app had to repair a missing or unusable certificate file: it then holds
-a copy of the file it replaced (a private key or certificate, in folders with mode 700). These copies go into the HA backup
+`npm/selfheal-backup/` only exists if the app replaced an existing, non-empty certificate or key file while repairing:
+it then holds a copy of that file (a private key or certificate, in folders with mode 700). If only the certificate is
+missing and the key is usable, the app creates a replacement certificate with that key and keeps no copy, because
+nothing was replaced. If a copy cannot be written, nothing is replaced. These copies go into the HA backup
 as well, so treat the backup like the keys themselves. The folder is never cleaned up by the app; delete it by hand
 (for example via an SSH or file editor app) once you no longer need the copies.
 
