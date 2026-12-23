@@ -33,7 +33,6 @@ jobs:
     permissions:
       contents: read
     env:
-      GH_TOKEN: ${{ secrets.APP_TOKEN }}
       GH_REPO: ${{ github.repository }}
       # Checks that must be present and green (the required checks of the main ruleset).
       REQUIRED_CHECKS: "Repository shape and monorepo contract|Validate squash-merge title|AppArmor profiles"
@@ -51,12 +50,15 @@ jobs:
       RELEASE_MIN_AGE_HOURS: "12"
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       - name: Merge PRs whose checks are all green
         shell: bash
+        env:
+          # Only this step gets the merge token; the checkout uses the read-only default token.
+          GH_TOKEN: ${{ secrets.APP_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -106,10 +108,17 @@ jobs:
               continue
             fi
 
-            # The file list is read after headRefOid, so --match-head-commit rejects any later push.
+            # The file list belongs to the pull request, not to a commit. A head that differs after reading it is skipped;
+            # a head moved away and back between the two reads is not detected. --match-head-commit only makes the
+            # merge fail if the head is no longer ${head} at merge time.
             if [[ "${kind}" == "fastlane" ]]; then
               if ! app="$(gh api "repos/{owner}/{repo}/pulls/${number}/files" | python3 scripts/auto_merge_gate.py)"; then
                 echo "#${number} (${branch}): not eligible for auto-merge, see the reason above."
+                continue
+              fi
+              head_after="$(gh pr view "${number}" --json headRefOid --jq '.headRefOid')"
+              if [[ "${head_after}" != "${head}" ]]; then
+                echo "#${number} (${branch}): head changed while reading the files, skipping."
                 continue
               fi
             fi
