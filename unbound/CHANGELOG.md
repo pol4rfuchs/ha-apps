@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.26.3-ha4-pol4r1] - 2026-12-23
+
+- Feature: Save & Apply keeps the DNS cache when the change cannot make a cached answer wrong; the message says whether it was kept or cleared.
+- Feature: button "Use Quad9 + Cloudflare DoT" fills in two DNS-over-TLS providers after a confirmation.
+- Change: exported settings and query log files carry date and time in their names.
+- Fix: the hidden message box no longer shows at the bottom right.
+- Fix: the Cache page describes hit rate, hits and Serve Expired as Unbound 1.26.3 behaves.
+
 ## [1.26.3-ha3-pol4r1] - 2026-12-19
 
 - Fix: raise the `haNN` part of the version (ha2 to ha3) so Home Assistant offers the update. Home Assistant does not see a change that only raises `pol4rN` (1.26.3-ha2-pol4r1 to 1.26.3-ha2-pol4r2) as an update.
