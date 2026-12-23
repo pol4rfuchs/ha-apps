@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Decide from the changed files whether a fast-lane PR may be merged automatically (workflow 32).
 
-stdin: the JSON answer of ``repos/{owner}/{repo}/pulls/<number>/files``.
+stdin: the ``.files`` array of ``repos/{owner}/{repo}/compare/main...<head commit>``.
 env FASTLANE_APPS: space-separated app folders that may be merged automatically.
 
 Prints the app and exits 0 only if the PR modifies exactly ``<app>/Dockerfile`` of a listed app.

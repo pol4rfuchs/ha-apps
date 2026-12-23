@@ -2,8 +2,11 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -38,6 +41,13 @@ class GateTests(unittest.TestCase):
 
     def test_two_files_are_rejected(self):
         self.assert_rejected(payload("searxng/Dockerfile", "searxng/config.yaml"), "exactly one")
+
+    def test_full_page_of_files_is_rejected(self):
+        # The compare API returns at most 300 files.
+        self.assert_rejected(payload(*["searxng/Dockerfile"] * 300), "exactly one")
+
+    def test_missing_file_list_is_rejected(self):
+        self.assert_rejected("null", "not a list")
 
     def test_other_paths_are_rejected(self):
         for name in ("searxng/config.yaml", "Dockerfile", "searxng/rootfs/Dockerfile", "a/searxng/Dockerfile"):
@@ -92,6 +102,62 @@ class WorkflowListTests(unittest.TestCase):
         }
         self.assertIn("nextcloud", excluded)
         self.assertEqual(set(workflow_apps()) & excluded, set())
+
+
+FAKE_GH = """#!/usr/bin/env bash
+# Stand-in for gh: PR 1 to 4 each fail in one call (FAIL_AT), PR 5 is fine. Every call is recorded in CALLS.
+echo "$*" >>"${CALLS}"
+fail() { echo "gh: HTTP 502" >&2; exit 1; }
+case "$1 $2" in
+  "pr list") for n in 1 2 3 4 5; do echo "$n auto/searxng-$n false"; done ;;
+  "pr view")
+    [[ "$3" == 1 ]] && fail
+    printf 'MERGEABLE\\tCLEAN\\t2000-01-01T00:00:00Z\\toid%s\\n' "$3" ;;
+  "api "*)
+    [[ "$2" == *...oid2 ]] && fail
+    echo '[{"filename": "searxng/Dockerfile", "status": "modified"}]' ;;
+  "pr checks")
+    echo '[{"name": "A", "bucket": "pass"}]'
+    [[ "$3" == 3 ]] && fail
+    exit 0 ;;
+  "pr merge") [[ "$3" == 4 ]] && fail; exit 0 ;;
+  *) fail ;;
+esac
+"""
+
+
+def merge_script():
+    text = (ROOT / ".github/workflows/32-auto-merge.yml").read_text(encoding="utf-8")
+    return textwrap.dedent(text.split("        run: |\n", 1)[1])
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("jq"), "needs bash and jq")
+class WorkflowLoopTests(unittest.TestCase):
+    def test_api_errors_skip_only_their_pr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp, "gh")
+            fake.write_text(FAKE_GH, encoding="utf-8")
+            fake.chmod(0o755)
+            calls = Path(tmp, "calls")
+            env = {
+                **os.environ, "PATH": f"{tmp}{os.pathsep}{os.environ['PATH']}", "CALLS": str(calls),
+                "REQUIRED_CHECKS": "A", "FASTLANE_APPS": "searxng", "MIN_AGE_MINUTES": "45",
+                "FASTLANE_MIN_AGE_HOURS": "24", "RELEASE_MIN_AGE_HOURS": "12",
+            }
+            run = subprocess.run(
+                ["bash", "-c", merge_script()], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60,
+            )
+            log = calls.read_text(encoding="utf-8")
+        merges = [line for line in log.splitlines() if line.startswith("pr merge")]
+        self.assertEqual(
+            merges, [f"pr merge {n} --squash --match-head-commit oid{n}" for n in (4, 5)], run.stdout + run.stderr,
+        )
+        self.assertIn("api repos/{owner}/{repo}/compare/main...oid5 --jq .files", log)
+        self.assertIn("#1 (auto/searxng-1): reading the pull request failed", run.stdout)
+        self.assertIn("#2 (auto/searxng-2): reading the changed files failed", run.stdout)
+        self.assertIn("#3: checks not reported yet or not readable", run.stdout)
+        self.assertIn("::warning::#4", run.stdout)
+        self.assertEqual(run.returncode, 1, "a failed merge must fail the step")
 
 
 if __name__ == "__main__":
