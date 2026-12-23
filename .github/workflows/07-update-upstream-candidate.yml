@@ -8,15 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       addon:
-        description: "Add-on dir to update, or all."
+        description: "App dir to update, or all."
         required: false
         default: "all"
       target_version:
-        description: "Optional explicit version/tag for version-based add-ons. Empty = latest upstream."
+        description: "Explicit version/tag (version-based apps). Empty = highest stable version. Downgrade only for a single selected app."
         required: false
         default: ""
       target_ref:
-        description: "Optional explicit commit SHA for ref-based add-ons. Empty = latest upstream branch commit."
+        description: "Commit SHA (ref-based apps). Empty = latest upstream branch commit. Downgrade only for a single selected app."
         required: false
         default: ""
       validate_docker:

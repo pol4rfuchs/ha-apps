@@ -105,12 +105,26 @@ def checked(value, what):
     return value
 
 
+class SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    """Check every redirect before it is requested: HTTPS only and never to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urlsplit(newurl)
+        if target.scheme != "https" or target.netloc != urlsplit(req.full_url).netloc:
+            raise CandidateError(f"refusing redirect from {req.full_url!r} to {newurl!r}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def build_opener(*handlers):
+    return urllib.request.build_opener(SameHostRedirect, *handlers).open
+
+
 class Client:
     """Read-only JSON GETs. The token is only ever sent to api.github.com."""
 
-    def __init__(self, token="", opener=urllib.request.urlopen):
+    def __init__(self, token="", opener=None):
         self.token = token
-        self.opener = opener
+        self.opener = opener or build_opener()
 
     def get_json(self, url):
         parts = urlsplit(url)
@@ -190,14 +204,44 @@ def dockerhub_tags(client, repo):
 
 
 def pushed_at(stamp):
+    """Push time as an aware datetime, or None when it is missing or unreadable."""
     try:
-        return datetime.fromisoformat(stamp)
-    except ValueError:
-        return datetime.min.replace(tzinfo=timezone.utc)
+        pushed = datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return None
+    # A stamp without zone is taken as UTC, so that it can be compared with the others.
+    return pushed if pushed.tzinfo else pushed.replace(tzinfo=timezone.utc)
+
+
+def select_dated(matches, current):
+    """(tag, proven) of the newest date. proven: the tag was demonstrably pushed after the current one.
+
+    matches are (release, name, stamp). Tags of one date have no order but their push time. When the
+    current tag has that date and a missing push time leaves the order open, another tag is returned
+    unproven, so that the caller skips it with a warning.
+    """
+    newest = max(release for release, _, _ in matches)
+    peers = {name: pushed_at(stamp) for release, name, stamp in matches if release == newest}
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+
+    def latest(names):
+        return max(names, key=lambda name: (peers[name] or oldest, name))
+
+    if current not in peers:
+        return latest(peers), False
+    own = peers.pop(current)
+    later = [name for name, pushed in peers.items() if own and pushed and pushed > own]
+    if later:
+        return latest(later), True
+    unknown = [name for name, pushed in peers.items() if not own or not pushed]
+    return (latest(unknown) if unknown else current), False
 
 
 def select_dockerhub(tags, current, tag_filter):
-    """Highest tag of the same family as the current one. The current tag takes part in the selection."""
+    """(tag, proven): highest tag of the same family as the current one, which takes part in the selection.
+
+    proven only matters for a dated tag of the current date, see select_dated.
+    """
     family = parse_version(current)
     matches = []
     for name, stamp in tags:
@@ -209,13 +253,14 @@ def select_dockerhub(tags, current, tag_filter):
         if version.beta and not family.beta:
             continue
         if version.dated:
-            key = (version.release, pushed_at(stamp), name == current)
+            matches.append((version.release, name, stamp))
         else:
-            key = (*version.order(), version.parts)
-        matches.append((key, name))
+            matches.append(((*version.order(), version.parts), name))
     if not matches:
         raise CandidateError(f"no Docker Hub tag of the same family as {current!r} found")
-    return max(matches, key=lambda match: match[0])[1]
+    if family.dated:
+        return select_dated(matches, current)
+    return max(matches, key=lambda match: match[0])[1], False
 
 
 def compare_refs(client, repo, current, candidate):
@@ -252,7 +297,7 @@ def run(env, client, ls_remote=git_ls_remote, root=Path("."), dry_run=False):
     is_ref = mode == "github_branch_ref"
     override = env.get("TARGET_REF" if is_ref else "TARGET_VERSION", "")
     forced = bool(override) and env.get("MANUAL_ADDON", "all") == addon
-    current_listed = False
+    pushed_later = False
     changelog_url = ""
 
     if is_ref:
@@ -281,8 +326,7 @@ def run(env, client, ls_remote=git_ls_remote, root=Path("."), dry_run=False):
             value = current  # unknown family: nothing to select from, reported below
         else:
             tags = dockerhub_tags(client, env.get("DOCKERHUB_REPO", ""))
-            current_listed = any(name == current for name, _ in tags)
-            value = select_dockerhub(tags, current, env.get("TAG_FILTER", ""))
+            value, pushed_later = select_dockerhub(tags, current, env.get("TAG_FILTER", ""))
         checked(value, "Docker Hub tag")
         # Docker Hub tags do not reliably match the release tags, so link the releases page only.
         if env.get("CHANGELOG_REPO"):
@@ -300,8 +344,8 @@ def run(env, client, ls_remote=git_ls_remote, root=Path("."), dry_run=False):
         if parse_version(current) is None and not override:
             verdict = INCOMPARABLE
         if verdict == SAME_DATE:
-            # Only the automatic selection knows that this tag was pushed after the current one.
-            verdict = HIGHER if current_listed and not override else INCOMPARABLE
+            # Only the automatic selection can prove that this tag was pushed after the current one.
+            verdict = HIGHER if pushed_later else INCOMPARABLE
 
     write = verdict == HIGHER or (forced and value != current)
     status = f"{addon}: current {current}, candidate {value} ({verdict})"

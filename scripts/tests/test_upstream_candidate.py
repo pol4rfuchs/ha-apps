@@ -4,6 +4,9 @@ import io
 import json
 import tempfile
 import unittest
+import urllib.request
+import urllib.response
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -219,6 +222,45 @@ class SelectionTests(Base):
         self.assertEqual(self.text(), before)
         self.assertIn("::warning::", self.log)
 
+    def test_searxng_same_date_without_a_push_time_is_skipped_with_a_warning(self):
+        current, other = "2026.12.23-999999999", "2026.12.23-aaaaaaaa1"
+        stamp = "2026-12-23T08:00:00Z"
+        before = f"ARG APP_VERSION={current}\n"
+        for bad in ("", None, "yesterday", 1700000000):
+            for stamps in ((bad, stamp), (stamp, bad), (bad, bad)):
+                for order in (1, -1):
+                    with self.subTest(stamps=stamps, order=order):
+                        tags = hub(*[(current, stamps[0]), (other, stamps[1])][::order])
+                        outputs = self.resolve("dockerhub_arg_tag", before, {"/tags": tags})
+                        self.assertEqual(self.text(), before)
+                        self.assertEqual(outputs["value"], other)
+                        self.assertIn("::warning::", self.log)
+
+    def test_searxng_proven_later_push_wins_over_an_unstamped_peer(self):
+        current = "2026.12.23-999999999"
+        tags = hub((current, "2026-12-23T08:00:00Z"), ("2026.12.23-aaaaaaaa1", ""),
+                   ("2026.12.23-bbbbbbbb1", "2026-12-23T09:00:00Z"))
+        outputs = self.resolve("dockerhub_arg_tag", f"ARG APP_VERSION={current}\n", {"/tags": tags})
+        self.assertEqual(outputs["value"], "2026.12.23-bbbbbbbb1")
+        self.assertEqual(self.text(), "ARG APP_VERSION=2026.12.23-bbbbbbbb1\n")
+
+    def test_searxng_stamps_with_and_without_zone_compare_as_utc(self):
+        current, other = "2026.12.23-999999999", "2026.12.23-aaaaaaaa1"
+        cases = [("2026-12-23T08:00:00", "2026-12-23T09:00:00Z", True),
+                 ("2026-12-23T08:00:00Z", "2026-12-23T09:00:00", True),
+                 ("2026-12-23T09:00:00", "2026-12-23T08:00:00+00:00", False),
+                 ("2026-12-23T09:00:00+02:00", "2026-12-23T08:00:00", True)]
+        for own, theirs, writes in cases:
+            with self.subTest(own=own, theirs=theirs):
+                before = f"ARG APP_VERSION={current}\n"
+                self.resolve("dockerhub_arg_tag", before, {"/tags": hub((current, own), (other, theirs))})
+                self.assertEqual(self.text(), before.replace(current, other) if writes else before)
+
+    def test_searxng_newer_date_needs_no_push_time(self):
+        tags = hub(("2026.12.20-7338ddb46", ""), ("2026.12.23-83df62b08", ""))
+        self.resolve("dockerhub_arg_tag", "ARG APP_VERSION=2026.12.20-7338ddb46\n", {"/tags": tags})
+        self.assertEqual(self.text(), "ARG APP_VERSION=2026.12.23-83df62b08\n")
+
     def test_nextcloud_variant(self):
         for candidate, verdict in (("35.0.5-apache", uc.HIGHER), ("35.0.3-apache", uc.LOWER),
                                    ("36.0.0-fpm", uc.INCOMPARABLE), ("35.0.5", uc.INCOMPARABLE)):
@@ -275,6 +317,71 @@ class OverrideTests(Base):
                         self.resolve(mode, self.BEFORE, MANUAL_ADDON="app", **{key: bad})
                     self.assertEqual(self.text(), self.BEFORE)
                     self.assertEqual(self.output.read_text(), "")
+
+
+class FakeTransport(urllib.request.HTTPSHandler, urllib.request.HTTPHandler):
+    """Real urllib opener without a network: the first URL answers with a redirect."""
+
+    def __init__(self, start, location):
+        super().__init__()
+        self.start = start
+        self.location = location
+        self.seen = []
+
+    def _answer(self, request):
+        self.seen.append(request)
+        headers = Message()
+        code, body = 200, b'{"ok": true}'
+        if request.full_url == self.start:
+            code, body = 302, b""
+            headers["Location"] = self.location
+        response = urllib.response.addinfourl(io.BytesIO(body), headers, request.full_url, code)
+        response.msg = "test"
+        return response
+
+    https_open = http_open = _answer
+
+
+class RedirectTests(unittest.TestCase):
+    API = "https://api.github.com/repos/owner/app/releases"
+    HUB = "https://registry.hub.docker.com/v2/repositories/owner/app/tags"
+
+    def get(self, start, location):
+        transport = FakeTransport(start, location)
+        client = uc.Client(TOKEN, uc.build_opener(transport))
+        return transport, lambda: client.get_json(start)
+
+    def test_redirect_to_another_host_or_scheme_is_never_requested(self):
+        for start in (self.API, self.HUB):
+            for location in ("https://elsewhere.example/x", "http://" + start.removeprefix("https://"),
+                             "//elsewhere.example/x", "ftp://elsewhere.example/x"):
+                with self.subTest(start=start, location=location):
+                    transport, get = self.get(start, location)
+                    with self.assertRaises((uc.CandidateError, HTTPError)):
+                        get()
+                    self.assertEqual([request.full_url for request in transport.seen], [start])
+
+    def test_redirect_on_the_same_host_is_followed_without_the_token(self):
+        transport, get = self.get(self.API, "/repositories/1/releases")
+        self.assertEqual(get(), {"ok": True})
+        self.assertEqual([request.full_url for request in transport.seen],
+                         [self.API, "https://api.github.com/repositories/1/releases"])
+        self.assertIsNone(transport.seen[1].get_header("Authorization"))
+
+    def test_default_opener_checks_redirects(self):
+        handlers = uc.Client().opener.__self__.handlers
+        self.assertTrue(any(isinstance(handler, uc.SameHostRedirect) for handler in handlers))
+
+
+class WorkflowTextTests(unittest.TestCase):
+    def test_input_descriptions_match_the_selection_rules(self):
+        for name in ("07-update-upstream-candidate.yml", "23-fast-image-watch.yml"):
+            with self.subTest(workflow=name):
+                text = Path(__file__).parents[2].joinpath(".github", "workflows", name).read_text(encoding="utf-8")
+                inputs = text.split("\npermissions:")[0].split("workflow_dispatch:")[1]
+                self.assertIn("highest stable version", inputs)
+                self.assertEqual(inputs.count("Downgrade only for a single selected app."), 2)
+                self.assertNotIn("Add-on", inputs)
 
 
 class OutputTests(Base):
