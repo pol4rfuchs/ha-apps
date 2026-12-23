@@ -382,3 +382,10 @@ console.log(JSON.stringify({asked: asked, list: settingsForward, rendered: rende
         "asked": 0, "list": DUAL_DOT[:2], "rendered": ["forward", DUAL_DOT[:2]],
         "boxes": {"cfg-forward_tls": {"checked": True}, "cfg-forward_first": {"checked": True},
                   "cfg-serve_expired": {"checked": False}}}
+
+
+def test_narrow_tooltips_are_placed_in_the_viewport():
+    narrow = HTML[HTML.index("@media (max-width: 760px)"):HTML.index("@media (max-width: 360px)")]
+    rule = re.search(r"\.tooltip-icon \.tooltip-text \{([^}]*)\}", narrow).group(1)
+    for part in ("position: fixed", "bottom: calc(var(--bnav-h)", "left: 12px", "right: 12px"):
+        assert part in rule, part

@@ -281,8 +281,8 @@
       .toast { bottom: calc(var(--bnav-h) + 12px); }
       .setting-row { flex-wrap: wrap; }
       .setting-label { flex: 1 1 100%; }
-      .tooltip-icon { position: static; }
-      .tooltip-icon .tooltip-text { left: 16px; right: 16px; width: auto; }
+      /* Fixed above the bottom bar, so it is fully visible wherever the page is scrolled. */
+      .tooltip-icon .tooltip-text { position: fixed; top: auto; bottom: calc(var(--bnav-h) + 12px); left: 12px; right: 12px; width: auto; }
       .icon-btn .label { display: none; }
     }
     @media (max-width: 360px) {

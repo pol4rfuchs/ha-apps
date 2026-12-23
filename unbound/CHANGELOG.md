@@ -8,6 +8,7 @@
 - Fix: the hidden message box no longer shows at the bottom right.
 - Fix: the Cache page describes hit rate, hits and Serve Expired as Unbound 1.26.3 behaves.
 - Fix: queries/sec is averaged over the time since the last reload instead of since the daemon start, so it is no longer too low after saving settings.
+- Fix: the "?" help texts are visible on narrow screens; there they open above the bottom bar.
 
 ## [1.26.3-ha3-pol4r1] - 2026-12-19
 
