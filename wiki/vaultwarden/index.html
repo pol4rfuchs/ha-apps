@@ -658,7 +658,7 @@ signups_allowed: true   # off again afterwards</code></pre>
       </div>
     </article>
 
-    <article id="data" class="doc-section glass-card" data-search="data backup restore cold sqlite rsa key attachments sends config.json icon cache excluded">
+    <article id="data" class="doc-section glass-card" data-search="data backup restore cold sqlite rsa key attachments sends config.json icon cache excluded upgrade update 1.38.0 clients migration">
       <div class="section-topline">
         <div class="section-title-wrap"><span class="section-icon">💾</span><div><p class="eyebrow">Data</p><h2>Data, Backup &amp; Restore</h2></div></div>
         <a class="section-link" href="#data">#data</a>
@@ -670,6 +670,14 @@ signups_allowed: true   # off again afterwards</code></pre>
           <li>The icon cache and temp files are excluded from the backup.</li>
           <li>Restore: restore the backup in Home Assistant and start the app.</li>
           <li>A backup also contains the AppArmor profile of the app version it was made with. Backups of app version 0.2.3 and older bring back a profile that stops the app from starting on Home Assistant OS: update the app to the current version again and start it by hand.</li>
+        </ul>
+        <h2 id="data-upgrade"><a class="anchor" href="#data-upgrade">#</a>Upgrading to app version 0.2.3 or later (Vaultwarden 1.38.0)</h2>
+        <ul>
+          <li>Create a partial backup of the app first. The database migration is one-way; the only way back is restoring that backup. A backup made with app version 0.2.3 or older also brings back the old AppArmor profile, see the restore notes above.</li>
+          <li>Update all Bitwarden clients. Accounts created on 1.38.0 (and accounts later upgraded to the new encryption) cannot be used with clients older than 2026.10.1. Upstream states that clients 2026.12.0 and newer require this server version (not tested by us).</li>
+          <li><code>ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY</code> is now <code>true</code> by default; set it to <code>false</code> via <code>extra_env</code> for the old behaviour.</li>
+          <li>Security: fixes GHSA-mjm7-vhfm-hjp7 and GHSA-9f85-5g8x-mrr8, see the <a href="https://github.com/dani-garcia/vaultwarden/releases/tag/1.38.0">upstream release notes</a>.</li>
+          <li>Also read <a href="#ts-limits">Known limitations</a> before you update.</li>
         </ul>
       </div>
     </article>
