@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.21](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.20...searxng-v1.1.21) (2026-12-23)
+
+
+### Bug Fixes
+
+* **searxng:** update upstream to 2026.12.23-8 (changelog: https://github.com/searxng/searxng/releases) ([#1159](https://github.com/pol4rfuchs/ha-apps/issues/1159)) ([5f9de87](https://github.com/pol4rfuchs/ha-apps/commit/5f9de87db5f3de71136eea8da77461e01a9cf05f))
+
 ## [1.1.20](https://github.com/pol4rfuchs/ha-apps/compare/searxng-v1.1.19...searxng-v1.1.20) (2026-12-21)
 
 
