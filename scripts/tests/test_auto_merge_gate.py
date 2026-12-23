@@ -105,21 +105,29 @@ class WorkflowListTests(unittest.TestCase):
 
 
 FAKE_GH = """#!/usr/bin/env bash
-# Stand-in for gh: PR 1 to 4 each fail in one call, PR 5 is fine, PR 6 to 8 report an unusable head or base.
-# "pr view" runs the real --jq filter of the workflow. Every call is recorded in CALLS.
+# Stand-in for gh: PR 1 to 4 each fail in one call, PR 5 is fine, PR 6 reports no head, PR 7 and 9 cannot read the head
+# of main, PR 8 and 10 have another base branch. The baseRefOid of every PR is stale and must not be used.
+# "pr view" and the ref call run the real --jq filter of the workflow. Every call is recorded in CALLS.
 echo "$*" >>"${CALLS}"
 fail() { echo "gh: HTTP 502" >&2; exit 1; }
 case "$1 $2" in
-  "pr list") for n in 1 2 3 4 5 6 7 8; do echo "$n auto/searxng-$n false"; done ;;
+  "pr list") for n in 1 2 3 4 5 6 7 8 9 10; do echo "$n auto/searxng-$n false"; done ;;
   "pr view")
     [[ "$3" == 1 ]] && fail
-    head="oid$3" base="base$3" name=main
+    head="oid$3" name=main
     [[ "$3" == 6 ]] && head=""
-    [[ "$3" == 7 ]] && base=""
     [[ "$3" == 8 ]] && name=other
-    jq -n --arg head "$head" --arg base "$base" --arg name "$name" '{mergeable: "MERGEABLE",
+    [[ "$3" == 10 ]] && name="main|"
+    jq -n --arg head "$head" --arg base "stale$3" --arg name "$name" '{mergeable: "MERGEABLE",
       mergeStateStatus: "CLEAN", commits: [{committedDate: "2000-01-01T00:00:00Z"}],
       headRefOid: $head, baseRefOid: $base, baseRefName: $name}' | jq -r "${@: -1}" ;;
+  "api repos/{owner}/{repo}/git/ref/heads/main")
+    pr="$(grep '^pr view ' "${CALLS}" | tail -n 1 | cut -d ' ' -f 3)"
+    [[ "$pr" == 7 ]] && fail
+    sha=mainsha
+    [[ "$pr" == 9 ]] && sha=""
+    jq -n --arg sha "$sha" '{ref: "refs/heads/main", object: (if $sha == "" then {} else {sha: $sha} end)}' \\
+      | jq -r "${@: -1}" ;;
   "api "*)
     [[ "$2" == *...oid2 ]] && fail
     echo '[{"filename": "searxng/Dockerfile", "status": "modified"}]' ;;
@@ -159,11 +167,15 @@ class WorkflowLoopTests(unittest.TestCase):
         self.assertEqual(
             merges, [f"pr merge {n} --squash --match-head-commit oid{n}" for n in (4, 5)], run.stdout + run.stderr,
         )
-        self.assertIn("api repos/{owner}/{repo}/compare/base5...oid5 --jq .files", log)
-        self.assertNotIn("compare/main", log)
-        for number, reason in ((6, "head or base commit unknown"), (7, "head or base commit unknown"),
-                               (8, "base branch is 'other'")):
-            self.assertIn(f"#{number}: {reason}", run.stdout)
+        self.assertIn("api repos/{owner}/{repo}/compare/mainsha...oid5 --jq .files", log)
+        self.assertNotIn("compare/main...", log)
+        self.assertNotIn("compare/stale", log)
+        for number, reason in ((6, "#6: head commit unknown"),
+                               (7, "#7 (auto/searxng-7): reading the head of main failed"),
+                               (8, "#8: base branch is not main"),
+                               (9, "#9 (auto/searxng-9): reading the head of main failed"),
+                               (10, "#10: base branch is not main")):
+            self.assertIn(reason, run.stdout)
             self.assertNotIn(f"pr checks {number} ", log)
         self.assertIn("#1 (auto/searxng-1): reading the pull request failed", run.stdout)
         self.assertIn("#2 (auto/searxng-2): reading the changed files failed", run.stdout)

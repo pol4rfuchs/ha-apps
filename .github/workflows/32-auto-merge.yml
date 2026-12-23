@@ -85,18 +85,21 @@ jobs:
 
             # An API error never aborts the loop: log, skip this PR (fail closed) and go on with the next one.
             # Joined with "|", not @tsv: read folds consecutive tabs, so an empty field would shift the ones after it.
-            if ! info="$(gh pr view "${number}" --json mergeable,mergeStateStatus,commits,headRefOid,baseRefOid,baseRefName \
-              --jq '[.mergeable, .mergeStateStatus, .commits[-1].committedDate, .headRefOid, .baseRefOid, .baseRefName] | join("|")')"; then
+            # The base branch name is compared inside jq: "|" is valid in branch names, and read drops a trailing "|" from
+            # the last field ("main|" would read as "main"). For the same reason no freely chosen value may be last.
+            if ! info="$(gh pr view "${number}" --json mergeable,mergeStateStatus,commits,headRefOid,baseRefName \
+              --jq '[.mergeable, .mergeStateStatus, .commits[-1].committedDate, .headRefOid,
+                     (.baseRefName == "main" | tostring)] | join("|")')"; then
               echo "#${number} (${branch}): reading the pull request failed, skipping."
               continue
             fi
-            IFS='|' read -r mergeable state committed head base base_name <<<"${info}"
-            if [[ -z "${head}" || -z "${base}" ]]; then
-              echo "#${number}: head or base commit unknown, skipping."
+            IFS='|' read -r mergeable state committed head on_main <<<"${info}"
+            if [[ -z "${head}" ]]; then
+              echo "#${number}: head commit unknown, skipping."
               continue
             fi
-            if [[ "${base_name}" != "main" ]]; then
-              echo "#${number}: base branch is '${base_name}', not main, skipping."
+            if [[ "${on_main}" != "true" ]]; then
+              echo "#${number}: base branch is not main, skipping."
               continue
             fi
             if [[ "${mergeable}" != "MERGEABLE" ]]; then
@@ -120,8 +123,14 @@ jobs:
 
             # The file list is read for exactly ${head} (compare API), the commit that --match-head-commit merges below.
             # The base is a commit SHA too: the name "main" is ambiguous (a tag of that name could shadow the branch).
+            # It is the current tip of the branch ref, not the baseRefOid of the PR: a stale one could shorten the list.
             # That API returns at most 300 files; the gate requires exactly one, so a cut-off list never passes.
             if [[ "${kind}" == "fastlane" ]]; then
+              if ! base="$(gh api "repos/{owner}/{repo}/git/ref/heads/main" --jq '.object.sha // empty')" \
+                || [[ -z "${base}" ]]; then
+                echo "#${number} (${branch}): reading the head of main failed, skipping."
+                continue
+              fi
               if ! files="$(gh api "repos/{owner}/{repo}/compare/${base}...${head}" --jq '.files')"; then
                 echo "#${number} (${branch}): reading the changed files failed, skipping."
                 continue
