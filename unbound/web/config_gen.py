@@ -827,33 +827,99 @@ def write_and_validate(config):
     return True, warning
 
 
-def _reload_unbound():
-    """Tell unbound to reload its config.
+# Settings whose change cannot make a cached answer wrong. Everything else, including every
+# future key, clears the DNS cache on save.
+CACHE_SAFE_KEYS = frozenset({
+    "prefetch", "fast_server_permil", "fast_server_num", "serve_expired", "serve_expired_ttl",
+    "log_queries", "log_replies", "verbosity", "access_control", "hide_identity",
+    "hide_version", "deny_any", "ratelimit", "ip_ratelimit", "unwanted_reply_threshold",
+    "harden_large_queries", "harden_short_bufsize", "minimal_responses", "local_names_local",
+    "local_names_home_arpa", "local_names_lan", "local_names_home", "allow_large_blocklists",
+    "do_ip4", "do_ip6", "prefer_ip4",
+})
+
+# True after a reload that did not succeed: Unbound may still run an older config than the
+# one on disk, so the next reload must not keep the cache. Only a successful reload clears it.
+last_reload_failed = False
+
+
+def _zone_sections(conf):
+    """The forward-zone and stub-zone sections of a generated unbound.conf."""
+    lines = []
+    inside = False
+    for line in conf.split("\n"):
+        if line and not line[0].isspace() and not line.startswith("#"):
+            inside = line.startswith(("forward-zone:", "stub-zone:"))
+        if inside and line.strip() and not line.startswith("#"):
+            lines.append(line)
+    return lines
+
+
+def can_keep_cache(old_config, new_config, old_conf, new_conf):
+    """True only if reloading with the new config may safely keep the DNS cache."""
+    if old_conf is None or last_reload_failed:
+        return False
+    for key in set(old_config) | set(new_config):
+        if old_config.get(key) != new_config.get(key) and key not in CACHE_SAFE_KEYS:
+            return False
+    if old_config.get("custom_config") or new_config.get("custom_config"):
+        return False
+    # The app cannot know what changed inside the user's overlay and extra files.
+    if overlay_files_present():
+        return False
+    if f'include: "{OVERLAY_FILE}"' in old_conf or f'include: "{EXTRA_FILE}"' in old_conf:
+        return False
+    return _zone_sections(old_conf) == _zone_sections(new_conf)
+
+
+def reset_stats_clock():
+    """Restart unbound's time.elapsed after a successful reload.
+
+    A reload sets the query counters to zero but not their time base. "unbound-control stats"
+    (the resetting variant) does that, so time.elapsed matches the counters again. A failure
+    only leaves the queries-per-second figure too low, so it is logged and ignored.
+    """
+    try:
+        subprocess.run(["unbound-control", "stats"], capture_output=True, text=True, timeout=30)
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        subprocess_error("unbound-control", e)
+
+
+def _reload_unbound(keep_cache=False):
+    """Tell unbound to reload its config. Returns (ok, output, cache_kept).
 
     Retries once on failure to cover transient control-channel TLS handshake
-    races (issue #13).
+    races (issue #13). The retry is always a plain reload.
     """
+    global last_reload_failed
+    commands = ("reload_keep_cache" if keep_cache else "reload", "reload")
     last_output = ""
-    for attempt in range(2):
+    for attempt, command in enumerate(commands):
         try:
             result = subprocess.run(
-                ["unbound-control", "reload"],
+                ["unbound-control", command],
                 capture_output=True, text=True, timeout=SLOW_COMMAND_TIMEOUT,
             )
             last_output = (result.stdout + result.stderr).strip()
             if result.returncode == 0:
-                return True, last_output
+                last_reload_failed = False
+                reset_stats_clock()
+                return True, last_output, command == "reload_keep_cache"
         except (subprocess.TimeoutExpired, FileNotFoundError) as e:
             last_output = subprocess_error("unbound-control", e)
         if attempt == 0:
             time.sleep(0.5)
-    return False, last_output
+    last_reload_failed = True
+    return False, last_output, False
 
 
-def apply_config(new_config):
+def apply_config(new_config, keep_cache=False):
     """Full pipeline: validate, save, generate, checkconf, rollback on failure, reload.
 
-    Returns dict with keys: ok, message, restart_required.
+    keep_cache=True keeps the DNS cache if can_keep_cache() allows it.
+
+    Returns dict with keys: ok, message, restart_required (and cache_kept after a
+    successful reload).
     """
     errors = validate_config(new_config)
     if errors:
@@ -891,7 +957,10 @@ def apply_config(new_config):
     overlay_dropped = bool(output)
 
     # Reload unbound
-    reload_ok, reload_msg = _reload_unbound()
+    if keep_cache:
+        with open(UNBOUND_CONF, "r") as f:
+            keep_cache = can_keep_cache(old_config, new_config, backup, f.read())
+    reload_ok, reload_msg, cache_kept = _reload_unbound(keep_cache)
     if not reload_ok:
         msg = f"Config saved but reload failed: {reload_msg}"
         if restart_required:
@@ -906,7 +975,9 @@ def apply_config(new_config):
         msg = "Configuration saved. App restart required for thread count / IPv6 listener changes to take effect."
     if overlay_dropped:
         msg += " Overlay was disabled — see banner for details."
-    return {"ok": True, "reload_ok": True, "message": msg, "restart_required": restart_required}
+    msg += " DNS cache kept." if cache_kept else " DNS cache cleared."
+    return {"ok": True, "reload_ok": True, "message": msg, "restart_required": restart_required,
+            "cache_kept": cache_kept}
 
 
 if __name__ == "__main__":

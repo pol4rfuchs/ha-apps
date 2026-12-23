@@ -1,5 +1,6 @@
 """Unbound DNS resolver web UI for Home Assistant ingress."""
 
+import functools
 import hashlib
 import importlib.util
 import ipaddress
@@ -104,7 +105,17 @@ BLOCKLIST_LIMITS_LARGE = (64 * 1024 * 1024, 3_000_000, 180)
 BLOCK_ACTION = "always_null"
 SETTINGS_EXPORT_FORMAT = "ha-unbound-settings"
 SETTINGS_IMPORT_MAX_BYTES = 2 * 1024 * 1024
+# Held by everything that writes config.json or unbound.conf and then reloads. Otherwise a save
+# during an import would compare with values that Unbound does not run yet and keep the cache.
 _settings_lock = threading.Lock()
+
+
+def _serialized(view):
+    @functools.wraps(view)
+    def locked(*args, **kwargs):
+        with _settings_lock:
+            return view(*args, **kwargs)
+    return locked
 
 
 def blocklist_limits():
@@ -518,6 +529,8 @@ def validate_and_reload_unbound(retries=1):
     """Validate config and reload Unbound only if validation succeeds."""
     valid, check_msg = validate_unbound_config()
     if not valid:
+        # The files on disk were not loaded: do not keep the cache on the next save.
+        config_gen.last_reload_failed = True
         return {
             "ok": False,
             "check_ok": False,
@@ -526,6 +539,9 @@ def validate_and_reload_unbound(retries=1):
         }
 
     reload_msg, reload_ok = run_unbound_control(["reload"], retries=retries)
+    config_gen.last_reload_failed = not reload_ok
+    if reload_ok:
+        config_gen.reset_stats_clock()
     return {
         "ok": reload_ok,
         "check_ok": True,
@@ -603,8 +619,9 @@ def api_stats():
         with open(BLOCKLIST_CONF, "r") as f:
             blocked_count = sum(1 for line in f if line.rstrip().endswith(" " + BLOCK_ACTION))
 
-    uptime = float(stats.get("time.up", 0))
-    queries_per_sec = round(total_queries / uptime, 1) if uptime > 0 else 0
+    # The counters restart with every reload, time.up does not; time.elapsed does (reset_stats_clock).
+    elapsed = float(stats.get("time.elapsed", stats.get("time.up", 0)))
+    queries_per_sec = round(total_queries / elapsed, 1) if elapsed > 0 else 0
 
     # Response codes
     rcodes = {}
@@ -979,6 +996,7 @@ def api_stub_zones_list():
 
 
 @app.route("/api/stub-zones", methods=["POST"])
+@_serialized
 def api_stub_zones_add():
     """Add a stub zone."""
     data = request.get_json()
@@ -1013,6 +1031,7 @@ def api_stub_zones_add():
 
 
 @app.route("/api/stub-zones/<int:idx>", methods=["DELETE"])
+@_serialized
 def api_stub_zones_remove(idx):
     """Remove a stub zone by index."""
     zones = load_stub_zones()
@@ -1148,6 +1167,7 @@ def api_config_get():
 
 
 @app.route("/api/config", methods=["PUT"])
+@_serialized
 def api_config_put():
     """Update config, regenerate unbound.conf, and reload."""
     data = request.get_json()
@@ -1158,7 +1178,7 @@ def api_config_put():
     current = config_gen.load_config()
     current.update(data)
 
-    result = config_gen.apply_config(current)
+    result = config_gen.apply_config(current, keep_cache=True)
     invalidate_control_cache()
     status_code = 200 if result["ok"] else 400
     return jsonify(result), status_code
@@ -1447,7 +1467,8 @@ def import_settings(settings):
 @app.route("/api/settings/export")
 def api_settings_export():
     response = jsonify(export_settings())
-    response.headers["Content-Disposition"] = 'attachment; filename="unbound-settings.json"'
+    filename = time.strftime("unbound-settings-%Y-%m-%d_%H%M.json")
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
 
 

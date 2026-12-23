@@ -245,6 +245,8 @@
       box-shadow: var(--shadow); z-index: 30; transition: opacity 0.15s; text-align: left;
     }
     .tooltip-icon:hover .tooltip-text, .tooltip-icon:focus .tooltip-text { visibility: visible; opacity: 1; }
+    /* Set by placeTooltip() when there is no room below the icon. */
+    .tooltip-icon .tooltip-text.above { top: auto; bottom: calc(100% + 8px); }
 
     details.full-stats summary { cursor: pointer; color: var(--blue); }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); max-height: 500px; overflow: auto; margin: 10px 0 0; }
@@ -252,8 +254,8 @@
     footer { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 0 18px; }
 
     /* Toast */
-    .toast { position: fixed; bottom: 24px; right: 20px; max-width: calc(100vw - 40px); padding: 12px 16px; background: var(--panel2); color: var(--text); border: 1px solid var(--blue); border-radius: 10px; box-shadow: var(--shadow); z-index: 100; font-weight: 500; transform: translateY(160%); transition: transform 0.25s ease; }
-    .toast.visible { transform: translateY(0); }
+    .toast { position: fixed; bottom: 24px; right: 20px; max-width: calc(100vw - 40px); padding: 12px 16px; background: var(--panel2); color: var(--text); border: 1px solid var(--blue); border-radius: 10px; box-shadow: var(--shadow); z-index: 100; font-weight: 500; transform: translateY(160%); opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; }
+    .toast.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
     .toast.success { border-color: var(--green); }
     .toast.error { border-color: var(--red); }
 
@@ -281,8 +283,8 @@
       .toast { bottom: calc(var(--bnav-h) + 12px); }
       .setting-row { flex-wrap: wrap; }
       .setting-label { flex: 1 1 100%; }
-      .tooltip-icon { position: static; }
-      .tooltip-icon .tooltip-text { left: 16px; right: 16px; width: auto; }
+      /* Fixed above the bottom bar, so it is fully visible wherever the page is scrolled. */
+      .tooltip-icon .tooltip-text { position: fixed; top: auto; bottom: calc(var(--bnav-h) + 12px); left: 12px; right: 12px; width: auto; }
       .icon-btn .label { display: none; }
     }
     @media (max-width: 360px) {
@@ -703,6 +705,8 @@
             <button type="button" class="btn-primary fixed" id="add-forward-btn">Add</button>
           </div>
           <button type="button" class="btn-secondary btn-sm" id="quad9-dot-btn">Use Quad9 DoT</button>
+          <button type="button" class="btn-secondary btn-sm" id="dual-dot-btn">Use Quad9 + Cloudflare DoT</button>
+          <p class="text-muted">Quad9 + Cloudflare also turns DNS-over-TLS on, Fallback to Recursion off and Serve Expired (Cache page) on. Each provider sees part of your queries and filters with its own list, so blocking does not add up.</p>
         </div>
       </div>
       <div class="setting-row">
@@ -853,12 +857,12 @@
           <section class="card kpi span3" style="--k: var(--cyan)">
             <h3>Cache hit rate</h3>
             <div class="metric" data-k="cache-hit-rate">--</div>
-            <small>of all queries since start</small>
+            <small>of all queries since the last start or settings reload</small>
           </section>
           <section class="card kpi span3">
             <h3>Hits</h3>
             <div class="metric" data-k="cache-hits">--</div>
-            <small>answered from cache</small>
+            <small>answered without an upstream lookup (cache, blocked and local names)</small>
           </section>
           <section class="card kpi span3">
             <h3>Misses</h3>
@@ -936,13 +940,13 @@
       </div>
       <div class="setting-row">
         <div class="setting-label">Serve Expired
-          <span class="tooltip-icon">?<span class="tooltip-text">Serve stale cache entries while fetching fresh data in the background. Greatly improves perceived DNS speed and resilience to upstream outages.</span></span>
+          <span class="tooltip-icon">?<span class="tooltip-text">Keep expired entries. Unbound first asks upstream; if that takes longer than 1.8 s or fails, it answers with the expired entry.</span></span>
         </div>
         <div class="setting-input"><label class="toggle"><input type="checkbox" id="cfg-serve_expired"><span class="toggle-slider"></span></label></div>
       </div>
       <div class="setting-row">
         <div class="setting-label">Serve Expired TTL (s)
-          <span class="tooltip-icon">?<span class="tooltip-text">How long expired entries can still be served while a refresh is in progress. Default 86400 (1 day). Only applies when Serve Expired is enabled.</span></span>
+          <span class="tooltip-icon">?<span class="tooltip-text">How long after expiry an entry can still be served. Default 86400 (1 day). Only applies when Serve Expired is enabled.</span></span>
         </div>
         <div class="setting-input"><input type="number" id="cfg-serve_expired_ttl" min="0" max="604800" class="setting-number"></div>
       </div>
@@ -1395,6 +1399,20 @@
       var reload = payload.reload || payload;
       var ok = reload.ok === true || reload.reload_ok === true;
       showSectionStatus(sectionId, reloadMessage(payload, successText), ok ? "success" : "error");
+    }
+
+    // "name-YYYY-MM-DD_HHMM.ext" in the browser's local time.
+    function stampedName(name, ext) {
+      var d = new Date();
+      var p = function(n) { return (n < 10 ? "0" : "") + n; };
+      return name + "-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+        "_" + p(d.getHours()) + p(d.getMinutes()) + "." + ext;
+    }
+
+    // File name from the Content-Disposition header, else the same pattern from the browser.
+    function exportName(header) {
+      var m = /filename="([\w.-]+)"/.exec(header || "");
+      return m ? m[1] : stampedName("unbound-settings", "json");
     }
 
     function downloadBlob(blob, filename) {
@@ -2011,7 +2029,7 @@
       try {
         var res = await fetch(apiUrl("/api/settings/export"));
         if (!res.ok) throw new Error("export failed");
-        downloadBlob(await res.blob(), "unbound-settings.json");
+        downloadBlob(await res.blob(), exportName(res.headers.get("Content-Disposition")));
       } catch (e) {
         showToast("Export failed: " + e.message, "error");
       }
@@ -2037,6 +2055,28 @@
       } catch (e) {
         showSectionStatus("import-status", "Import failed: " + e.message, "error");
       }
+    }
+
+    // ==================== Quad9 + Cloudflare DoT ====================
+
+    var DUAL_DOT_SERVERS = ["9.9.9.9@853#dns.quad9.net", "149.112.112.112@853#dns.quad9.net",
+      "1.1.1.2@853#security.cloudflare-dns.com", "1.0.0.2@853#security.cloudflare-dns.com"];
+
+    // Asks first, then fills the form only; nothing changes until the settings are saved.
+    function applyDualDot() {
+      var removed = settingsForward.filter(function(s) { return DUAL_DOT_SERVERS.indexOf(s) === -1; });
+      var text = "Use Quad9 + Cloudflare DoT?\n\nThe forward server list is replaced with:\n" + DUAL_DOT_SERVERS.join("\n") +
+        (removed.length ? "\n\nThese current entries are removed:\n" + removed.join("\n") : "") +
+        "\n\nDNS-over-TLS: on\nFallback to Recursion: off\nServe Expired: on (Cache page)" +
+        "\n\nPrivacy: each provider sees part of your queries and filters with its own list, so blocking does not add up." +
+        "\n\nNothing is applied until you press Save & Apply.";
+      if (!confirm(text)) return;
+      settingsForward = DUAL_DOT_SERVERS.slice();
+      renderListItems("forward", settingsForward);
+      document.getElementById("cfg-forward_tls").checked = true;
+      document.getElementById("cfg-forward_first").checked = false;
+      document.getElementById("cfg-serve_expired").checked = true;
+      showToast("Filled in: DNS-over-TLS on, Fallback to Recursion off, Serve Expired on. Press Save & Apply.", "success");
     }
 
     // ==================== Stub Zones ====================
@@ -2223,7 +2263,7 @@
         showSectionStatus("query-log-status", "Nothing to export: no query log rows are loaded.", "warning");
         return;
       }
-      downloadBlob(new Blob([buildQueryLogCsv(rows)], {type: "text/csv;charset=utf-8"}), "unbound-query-log.csv");
+      downloadBlob(new Blob([buildQueryLogCsv(rows)], {type: "text/csv;charset=utf-8"}), stampedName("unbound-query-log", "csv"));
     }
 
     async function fetchTopDomains() {
@@ -2560,6 +2600,7 @@
       renderListItems("forward", settingsForward);
       document.getElementById("cfg-forward_tls").checked = true;
     });
+    _bind('dual-dot-btn',           function() { applyDualDot(); });
     _bind('flush-domain-btn',       function() { flushDomain(); });
     _bind('flush-all-cache-btn',    function() { flushAllCache(); });
     _bind('validate-custom-config-btn', function() { validateCustomConfig(); });
@@ -2616,6 +2657,23 @@
         if (t) icon.setAttribute("aria-label", "Help: " + t.textContent);
       });
     })();
+
+    // Keep the help text inside the window: flip it above the icon when it would leave at the bottom.
+    // The scroll listener covers a focused icon that the browser scrolls into view.
+    function placeTooltip(el) {
+      var icon = el && el.closest && el.closest(".tooltip-icon");
+      if (!icon) return;
+      var t = icon.querySelector(".tooltip-text");
+      t.classList.remove("above");
+      var i = icon.getBoundingClientRect(), r = t.getBoundingClientRect();
+      if (r.bottom > window.innerHeight && i.top > window.innerHeight - i.bottom) t.classList.add("above");
+    }
+    ["mouseover", "focusin"].forEach(function(type) {
+      document.addEventListener(type, function(e) { placeTooltip(e.target); });
+    });
+    ["scroll", "resize"].forEach(function(type) {
+      window.addEventListener(type, function() { placeTooltip(document.activeElement); }, { passive: true });
+    });
 
     // ==================== Initial load ====================
 

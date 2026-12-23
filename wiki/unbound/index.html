@@ -403,7 +403,7 @@
       <a class="nav-item" href="#custom-config" data-target="custom-config"><span class="nav-icon">🧩</span><span><strong>Custom Config</strong><small>Overlay files, full unbound.conf</small></span></a>
       <a class="nav-item" href="#persistence" data-target="persistence"><span class="nav-icon">💾</span><span><strong>Persistence</strong><small>/data/config.json, backup</small></span></a>
       <a class="nav-item" href="#hardening" data-target="hardening"><span class="nav-icon">🔒</span><span><strong>Hardening</strong><small>Source build, CVEs, AppArmor</small></span></a>
-      <a class="nav-item" href="#changelog" data-target="changelog"><span class="nav-icon">📝</span><span><strong>Version Notes</strong><small>v1.26.3-ha3-pol4r1</small></span></a>
+      <a class="nav-item" href="#changelog" data-target="changelog"><span class="nav-icon">📝</span><span><strong>Version Notes</strong><small>v1.26.3-ha4-pol4r1</small></span></a>
       <a class="nav-item" href="#external-access" data-target="external-access"><span class="nav-icon">🌐</span><span><strong>External access</strong><small>LAN, VPN, reverse proxy</small></span></a>
       <a class="nav-item" href="#troubleshooting" data-target="troubleshooting"><span class="nav-icon">🛠️</span><span><strong>Troubleshooting</strong><small>No resolution, DNSSEC, port conflicts</small></span></a>
       <a class="nav-item" href="#sources" data-target="sources"><span class="nav-icon">📦</span><span><strong>Sources</strong><small>GitHub, upstream, license</small></span></a>
@@ -450,7 +450,7 @@ DNS:    5053/tcp + 5053/udp (mapped from container 53)</code></pre>
         <h3>🛡️ Source-Built Hardening</h3>
         <p>Built from upstream source instead of Alpine's package. Since 1.25.1 this fixed 11 CVEs compared with Alpine's 3.24 package (1.24.2), including CVE-2026-33278 (RCE).</p>
         <pre><code>unbound version: 1.26.3
-app version:  1.26.3-ha3-pol4r1</code></pre>
+app version:  1.26.3-ha4-pol4r1</code></pre>
       </div>
     </section>
 
@@ -529,6 +529,8 @@ HA Ingress → Web UI :2137 → /data/config.json (blocklists, records, settings
             <tr><td>Whitelist</td><td>Exclude specific domains from active blocklists, including subdomains of a blocked domain.</td></tr>
             <tr><td>Local DNS Records</td><td>Custom hostname → IP mappings, applied instantly.</td></tr>
             <tr><td>Cache Controls</td><td>Flush a single domain or the entire cache.</td></tr>
+            <tr><td>Cache on save</td><td>Save &amp; Apply keeps the DNS cache when the change cannot make a cached answer wrong; otherwise it is cleared, and the message says which. The statistics counters restart at zero either way.</td></tr>
+            <tr><td>Two DoT providers</td><td>One button fills in Quad9 and Cloudflare for strict DNS-over-TLS, after a confirmation. Both providers see part of the queries, and their filter lists do not add up.</td></tr>
             <tr><td>Query Log</td><td>Recent-queries viewer, top-domains chart, filter by domain/client.</td></tr>
           </tbody>
         </table>
@@ -548,7 +550,7 @@ HA Ingress → Web UI :2137 → /data/config.json (blocklists, records, settings
           <tbody>
             <tr><td><strong>Network</strong></td><td>Access control, forward servers, DNS-over-TLS, IPv4/IPv6.</td></tr>
             <tr><td><strong>Performance</strong></td><td>Thread count, prefetch, fast server selection, EDNS buffer size, minimal responses.</td></tr>
-            <tr><td><strong>Cache</strong></td><td>Message/RRset/negative cache sizing, min/max TTL, negative TTL, serve-expired, aggressive NSEC.</td></tr>
+            <tr><td><strong>Cache</strong></td><td>Message/RRset/negative cache sizing, min/max TTL, negative TTL, serve-expired (upstream is asked first; the expired entry is used if that takes longer than 1.8 s or fails), aggressive NSEC.</td></tr>
             <tr><td><strong>Security &amp; Privacy</strong></td><td>DNSSEC validation, QNAME minimisation, identity/version hiding, CAPS-for-ID (0x20), DNS rebinding protection, refuse ANY, rate limits, harden-large-queries / harden-short-bufsize, unwanted-reply threshold.</td></tr>
             <tr><td><strong>Logging</strong> (on the Advanced page)</td><td>Verbosity (shows the value set by <code>log_level</code>), query logging toggle.</td></tr>
           </tbody>
@@ -624,7 +626,7 @@ addon_configs/&lt;slug&gt;_unbound/unbound-extra.conf     # extra top-level sect
       </div>
     </article>
 
-    <article id="changelog" class="doc-section glass-card" data-search="changelog version notes 1.26.3-ha3-pol4r1 unbound 1.26.3">
+    <article id="changelog" class="doc-section glass-card" data-search="changelog version notes 1.26.3-ha4-pol4r1 unbound 1.26.3">
       <div class="section-topline">
         <div class="section-title-wrap"><span class="section-icon">📝</span><div><p class="eyebrow">CHANGELOG.md</p><h2>Version Notes</h2></div></div>
         <a class="section-link" href="#changelog">#changelog</a>
@@ -633,7 +635,7 @@ addon_configs/&lt;slug&gt;_unbound/unbound-extra.conf     # extra top-level sect
         <table>
           <thead><tr><th>Component</th><th>Version</th><th>Note</th></tr></thead>
           <tbody>
-            <tr><td>unbound</td><td><code>1.26.3-ha3-pol4r1</code></td><td>Manual versioning scheme, decoupled from Release Please.</td></tr>
+            <tr><td>unbound</td><td><code>1.26.3-ha4-pol4r1</code></td><td>Manual versioning scheme, decoupled from Release Please.</td></tr>
             <tr><td>Unbound (upstream)</td><td><code>1.26.3</code></td><td>Source-built, not the Alpine package.</td></tr>
           </tbody>
         </table>
