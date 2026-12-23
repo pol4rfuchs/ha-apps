@@ -110,13 +110,15 @@ All persistent files of the app live under `/data`:
 ```
 
 HA backups cover the whole `/data` of the app, including the logs and `keys.json`. There are no exclusions.
-`npm/selfheal-backup/` only exists after a certificate repair that succeeded and replaced an existing, non-empty
-certificate or key file: it then keeps a copy of that file (a private key or certificate, in folders with mode 700).
+A certificate repair that succeeded and replaced an existing, non-empty certificate or key file keeps a copy of
+that file in `npm/selfheal-backup/<timestamp>/` (a private key or certificate, in folders with mode 700).
 If only the certificate is missing and the key is usable, the app creates a replacement certificate with that key and
 keeps no copy, because nothing was replaced. If a copy cannot be written or a later step fails, the app puts the
-original files back and removes the copies of that attempt again, so failed attempts leave nothing behind. These copies go into the HA backup
-as well, so treat the backup like the keys themselves. The folder is never cleaned up by the app; delete it by hand
-(for example via an SSH or file editor app) once you no longer need the copies.
+original files back and removes the copies of that attempt again.
+Copies also stay if putting the originals back fails too (the log names the folder) or if the repair is cut off
+(app killed, power loss). They may then be the only remaining copy, so check the certificate before deleting them.
+These copies go into the HA backup as well, so treat the backup like the keys themselves. The folder is never cleaned
+up by the app; delete it by hand (for example via an SSH or file editor app) once you no longer need the copies.
 
 **MariaDB mode:** the database (users, hosts, certificate entries) lives in the
 MariaDB app, not in `/data`. A backup of this app alone does not contain it.

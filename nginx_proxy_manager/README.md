@@ -142,7 +142,7 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 └── keys.json          ← Session key pair, created by NPM
 ```
 
-HA backups include the app `/data` directory automatically (all persistent files of the app). `npm/selfheal-backup/` only exists after a certificate repair that succeeded and replaced an existing, non-empty certificate or key file: it then keeps a copy of that file. A repair that fails puts the original files back and removes its copies again, so failed attempts leave nothing here. The copies can hold private keys, go into the HA backup and are never cleaned up by the app (delete them by hand). With MariaDB the database lives in the MariaDB app: back that app up too.
+HA backups include the app `/data` directory automatically (all persistent files of the app). A certificate repair that succeeded and replaced an existing, non-empty certificate or key file keeps a copy of that file in `npm/selfheal-backup/<timestamp>/`. A repair that fails puts the original files back and removes its copies again. Copies also stay if putting the originals back fails too (the log names the folder) or if the repair is cut off (app killed, power loss); they may then be the only remaining copy, so check before deleting them. The copies can hold private keys, go into the HA backup and are never cleaned up by the app (delete them by hand). With MariaDB the database lives in the MariaDB app: back that app up too.
 
 > The HA `/ssl` folder is mounted read-only (`read_only: true`, and the AppArmor profile allows read access only), so custom nginx snippets can point to files there.
 >
