@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/pol4rfuchs/ha-apps/compare/vaultwarden-v0.2.3...vaultwarden-v0.2.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **vaultwarden:** let the AppArmor profile start the app on Home Assistant OS ([#1163](https://github.com/pol4rfuchs/ha-apps/issues/1163)) ([888f34d](https://github.com/pol4rfuchs/ha-apps/commit/888f34dc3fedf84ada90957567f2ac3357638bae))
+
 ## [0.2.3](https://github.com/pol4rfuchs/ha-apps/compare/vaultwarden-v0.2.2...vaultwarden-v0.2.3) (2026-12-22)
 
 
