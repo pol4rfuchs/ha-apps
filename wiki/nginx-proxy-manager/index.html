@@ -538,13 +538,13 @@ mariadb_password: "your_password"</code></pre>
           <thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead>
           <tbody>
             <tr><td><code>db_type</code></td><td><code>sqlite</code></td><td><code>sqlite</code> or <code>mariadb</code>. (Replaces the old <code>use_mariadb</code> boolean.)</td></tr>
-            <tr><td><code>mariadb_host</code></td><td><em>empty</em></td><td>MariaDB app hostname, e.g. <code>core-mariadb</code>.</td></tr>
+            <tr><td><code>mariadb_host</code></td><td><em>empty</em></td><td>MariaDB app hostname, e.g. <code>core-mariadb</code>. Required with <code>db_type: mariadb</code>; if it is empty the app stops at start.</td></tr>
             <tr><td><code>mariadb_port</code></td><td><code>3306</code></td><td>MariaDB port.</td></tr>
             <tr><td><code>mariadb_name</code></td><td><code>npm</code></td><td>Database name. (Renamed from <code>mariadb_database</code>.)</td></tr>
             <tr><td><code>mariadb_user</code></td><td><code>npm</code></td><td>MariaDB user. (Renamed from <code>mariadb_username</code>.)</td></tr>
             <tr><td><code>mariadb_password</code></td><td><em>empty</em></td><td>Password for the MariaDB connection (masked).</td></tr>
             <tr><td><code>disable_ipv6</code></td><td><code>false</code></td><td>Disable IPv6.</td></tr>
-            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>debug</code> turns on debug output; <code>info / warning / error</code> behave the same.</td></tr>
+            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>info / warning</code>: nginx logs warnings (upstream default); <code>error</code>: nginx logs errors only; <code>debug</code>: also backend debug output.</td></tr>
           </tbody>
         </table>
         <p>The ports are fixed in the app (<code>80</code>, <code>81</code>, <code>443</code>). To change the host side, use the Network tab of the app.</p>
@@ -595,6 +595,8 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <blockquote>DuckDNS wildcard certs cover <code>*.your-subdomain.duckdns.org</code> — useful for multiple subdomains on one certificate.</blockquote>
         <h2 id="ssl-renewal"><a class="anchor" href="#ssl-renewal">#</a>Auto-Renewal</h2>
         <p>NPM renews certificates automatically before expiry. No manual action required after initial setup.</p>
+        <h2 id="ssl-no-ssl-folder"><a class="anchor" href="#ssl-no-ssl-folder">#</a>Update Note: No /ssl Folder</h2>
+        <p>Older versions mounted the Home Assistant <code>/ssl</code> folder into the app although the app never used it. It is no longer mounted. Custom nginx snippets that point to a certificate or key under <code>/ssl/...</code> stop working after the update: upload the certificate in NPM (<strong>SSL Certificates → Add Certificate → Custom</strong>) and select it in the host.</p>
       </div>
     </article>
 
@@ -637,7 +639,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>
           <li>This captures NPM config, certificates and (if SQLite) the database.</li>
-          <li>For MariaDB: also back up the MariaDB app data.</li>
+          <li>For MariaDB: the database is not in the app backup; also back up the MariaDB app and restore both together.</li>
         </ol>
       </div>
     </article>
@@ -654,6 +656,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
             <tr><td>Port 81 not accessible</td><td>Port not mapped in Network tab.</td><td>Add port mapping in app Network settings.</td></tr>
             <tr><td>Port 80/443 conflict</td><td>Another service uses these ports.</td><td>Stop conflicting service or change its port.</td></tr>
             <tr><td>Let's Encrypt fails</td><td>Port 80 not forwarded (HTTP-01).</td><td>Use DNS-01 challenge or forward port 80 on router.</td></tr>
+            <tr><td>App stops: <code>mariadb_host is empty</code></td><td><code>db_type: mariadb</code> without host.</td><td>Set <code>mariadb_host</code> (e.g. <code>core-mariadb</code>) or use <code>db_type: sqlite</code>.</td></tr>
             <tr><td>MariaDB connection refused</td><td>Wrong credentials or MariaDB not running.</td><td>Verify MariaDB app is running and credentials match.</td></tr>
             <tr><td>White screen on UI</td><td>Browser cache issue.</td><td>Clear cache and try direct URL: <code>http://HA-IP:81</code></td></tr>
             <tr><td>Proxy host returns 502</td><td>Upstream service not running or wrong port.</td><td>Verify the forwarded service is running and the port is correct.</td></tr>

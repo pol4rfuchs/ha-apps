@@ -5,7 +5,7 @@ configuration:
     description: "Speicher-Backend. 'sqlite' für einfache Setups. 'mariadb' für bessere Performance bei vielen Proxy-Hosts."
   mariadb_host:
     name: MariaDB-Host
-    description: "Hostname der MariaDB-App. Typischerweise 'core-mariadb'."
+    description: "Hostname der MariaDB-App, typischerweise 'core-mariadb'. Pflicht bei db_type 'mariadb'."
   mariadb_port:
     name: MariaDB-Port
     description: "MariaDB-Port. Standard: 3306."
@@ -23,7 +23,9 @@ configuration:
     description: "Deaktiviert IPv6-Unterstützung in Nginx. Aktivieren, wenn dein Netzwerk kein IPv6 unterstützt."
   log_level:
     name: Log-Level
-    description: "'debug' schaltet die Debug-Ausgabe des Nginx Proxy Manager ein. info, warning und error verhalten sich gleich: feinere Stufen kennt die Anwendung nicht."
+    description: >-
+      info und warning: nginx protokolliert Warnungen (Standard von Upstream). error:
+      nginx protokolliert nur Fehler. debug: zusätzlich die Debug-Ausgabe des Backends.
 network:
   80/tcp: HTTP-Eingang
   81/tcp: Admin-Oberfläche

@@ -89,10 +89,27 @@ fi
 
 # ── Misc ──────────────────────────────────────────────────────────────────────
 export NODE_ENV="production"
-# NPM knows no log levels, only a debug switch
-if [ "$(cfg 'log_level')" = "debug" ]; then
+LOG_LEVEL="$(cfg 'log_level')"
+# The Node backend knows no log levels, only a debug switch
+if [ "${LOG_LEVEL}" = "debug" ]; then
     export DEBUG="true"
 fi
+
+# nginx error logs: 'error' drops warnings, every other value keeps the
+# upstream level 'warn' (no more writes than upstream). Only files that still
+# carry the other level are rewritten, so a normal start writes nothing here.
+NGINX_ERR="warn"
+OTHER_ERR="error"
+if [ "${LOG_LEVEL}" = "error" ]; then
+    NGINX_ERR="error"
+    OTHER_ERR="warn"
+fi
+grep -lE "_error\.log[[:space:]]+${OTHER_ERR};" \
+    /etc/nginx/nginx.conf /etc/nginx/conf.d/*.conf /app/templates/*.conf \
+    /data/nginx/*/*.conf 2>/dev/null \
+    | while read -r CONF; do
+        sed -i -E "s/(_error\.log)[[:space:]]+${OTHER_ERR};/\1 ${NGINX_ERR};/" "${CONF}"
+    done || true
 
 log "ENV set – handing over to NPM /init..."
 exec /init

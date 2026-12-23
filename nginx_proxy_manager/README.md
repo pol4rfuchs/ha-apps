@@ -93,13 +93,13 @@ On first start NPM shows a setup wizard ("Welcome! Get started by creating your 
 | Option | Default | Description |
 |---|---|---|
 | `db_type` | `sqlite` | `sqlite` or `mariadb`. |
-| `mariadb_host` | `""` | MariaDB hostname (HA app: `core-mariadb`). |
+| `mariadb_host` | `""` | MariaDB hostname (HA app: `core-mariadb`). Required with `db_type: mariadb`, the app does not start without it. |
 | `mariadb_port` | `3306` | MariaDB port. |
 | `mariadb_name` | `npm` | Database name. |
 | `mariadb_user` | `npm` | MariaDB username. |
 | `mariadb_password` | `""` | MariaDB password. |
 | `disable_ipv6` | `false` | Disable IPv6 in nginx. |
-| `log_level` | `info` | `debug` turns on debug output; the other values behave the same. |
+| `log_level` | `info` | `info`/`warning`: nginx logs warnings (upstream default); `error`: nginx logs errors only; `debug`: also backend debug output. |
 
 ---
 
@@ -141,7 +141,9 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 └── keys.json          ← Session key pair, created by NPM
 ```
 
-HA backups include the app `/data` directory automatically.
+HA backups include the app `/data` directory automatically. With MariaDB the database lives in the MariaDB app: back that app up too.
+
+> Update note: the HA `/ssl` folder is no longer mounted. Custom nginx snippets that point to `/ssl/...` must use a certificate uploaded in NPM instead.
 
 ---
 
@@ -151,8 +153,9 @@ HA backups include the app `/data` directory automatically.
 |---|---|
 | Port `81` not accessible | Check Network tab — port must be mapped |
 | Port `80` / `443` conflict | Stop another service using these ports |
-| Let's Encrypt fails | Ensure ports `80`/`443` are port-forwarded on your router |
+| Let's Encrypt fails | HTTP-01: forward port `80` on your router. DNS-01 needs no port forwarding; check the provider credentials |
 | MariaDB connection refused | Verify MariaDB app is running and credentials are correct |
+| App stops: `mariadb_host is empty` | Set `mariadb_host` or use `db_type: sqlite` |
 | White screen on UI open | Clear browser cache; try direct URL `http://[HA-IP]:81` |
 
 ---

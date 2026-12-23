@@ -39,11 +39,16 @@ profile nginx_proxy_manager_addon flags=(attach_disconnected,mediate_deleted) {
   /command/**                           rix,
   /etc/s6-overlay/{,**}                 rix,
   # s6-overlay rewrites the user bundles at every start of this image
-  /etc/s6-overlay/s6-rc.d/{user,user2}/{,**} rwix,
+  # (bundles only hold a type file and contents.d, nothing to execute)
+  /etc/s6-overlay/s6-rc.d/{user,user2}/{,**} rw,
   /etc/services.d/{,**}                 rwix,
   /etc/cont-init.d/{,**}                rwix,
   /etc/cont-finish.d/{,**}              rwix,
-  /run/{,**}                            rwkix,
+  # /run is writable; execution only for the s6 runtime trees
+  /run/{,**}                            rwk,
+  /run/s6/**                            ix,
+  /run/s6-rc*/**                        ix,
+  /run/service/**                       ix,
   /dev/tty                              rw,
   /dev/null                             rw,
 
@@ -57,10 +62,11 @@ profile nginx_proxy_manager_addon flags=(attach_disconnected,mediate_deleted) {
   /usr/libexec/**                       rix,
   /lib/**                               mr,
 
-  # openresty, Node backend, certbot (its DNS plugins are installed at runtime
-  # with pip into the virtualenv)
-  /usr/local/openresty/{,**}            mrwix,
+  # Node backend, certbot (its DNS plugins are installed at runtime with pip
+  # into the virtualenv). openresty lives in /usr/sbin/nginx and /etc/nginx.
   /app/{,**}                            mrix,
+  # run.sh sets the nginx error_log level in the host templates (log_level)
+  /app/templates/{,*}                   rw,
   /opt/certbot/{,**}                    mrwlkix,
   /opt/yarn*/{,**}                      rix,
 

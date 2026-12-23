@@ -24,7 +24,9 @@ No further settings needed. All data lives under `/data`.
 
 1. Install and start the HA **MariaDB app**
 2. Create a database + user in MariaDB
-3. Configure the app:
+3. Configure the app. `mariadb_host` is required with `db_type: mariadb`;
+   if it is empty, the app stops at start with
+   `ERROR: db_type is mariadb but mariadb_host is empty`.
 
 ```yaml
 db_type: mariadb
@@ -64,11 +66,23 @@ NPM ships Let's Encrypt completely. Supported challenge types:
 - DNS-01 (e.g. Cloudflare, requires an API token)
 - Wildcard certificates via DNS-01
 
+Only HTTP-01 needs port `80` forwarded from the internet. DNS-01 works
+without any port forwarding.
+
 ### Set up Cloudflare DNS-01
 
 1. Create a Cloudflare API token (Zone → DNS → Edit)
 2. In NPM under **SSL Certificates → Add Certificate → DNS Challenge**
 3. Provider: Cloudflare, enter the token
+
+### Update note: no more `/ssl` folder
+
+Older versions mounted the Home Assistant `/ssl` folder into the app (writable),
+although the app never used it. It is no longer mounted. If you pointed a
+custom nginx snippet (advanced configuration of a host, or a file under
+`/data/nginx/custom/`) at a certificate or key under `/ssl/...`, nginx can no
+longer read it after the update. Upload the certificate in NPM instead
+(**SSL Certificates → Add Certificate → Custom**) and select it in the host.
 
 ---
 
@@ -88,6 +102,10 @@ All persistent data lives under `/data`:
 
 HA backups cover the whole `/data` of the app, including the logs and `keys.json`. There are no exclusions.
 
+**MariaDB mode:** the database (users, hosts, certificate entries) lives in the
+MariaDB app, not in `/data`. A backup of this app alone does not contain it.
+Back up the MariaDB app as well and restore both together.
+
 ---
 
 ## Dark Mode
@@ -101,7 +119,7 @@ NPM supports dark mode natively. Enable it in the UI:
 
 ```yaml
 disable_ipv6: false   # disable IPv6
-log_level: info       # only "debug" changes something; info, warning and error behave the same
+log_level: info       # info/warning: nginx logs warnings (upstream default); error: nginx logs errors only; debug: plus backend debug output
 ```
 
 ---
@@ -111,8 +129,14 @@ log_level: info       # only "debug" changes something; info, warning and error 
 **UI not reachable:**
 → Restart the app, check host port 81 in the network configuration of the app
 
+**App stops right after start with `db_type is mariadb but mariadb_host is empty`:**
+→ Set `mariadb_host` (HA MariaDB app: `core-mariadb`) or switch back to `db_type: sqlite`.
+
 **MariaDB connection error:**
 → Is the MariaDB app running? Do the user/DB exist? Is `mariadb_password` correct?
+
+**Let's Encrypt fails:**
+→ HTTP-01: port `80` must be forwarded to the HA host. DNS-01: no forwarding needed; check the provider credentials.
 
 **Certificate renewal fails:**
 → Check the logs under: **NPM UI → Logs → Access/Error**
