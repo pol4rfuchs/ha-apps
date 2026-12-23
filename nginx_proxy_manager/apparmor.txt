@@ -1,72 +1,107 @@
 #include <tunables/global>
 
-# NOTE: this add-on runs on the jc21/nginx-proxy-manager vendor image, which
-# bundles its own internal s6-overlay (confirmed by the Dockerfile's own
-# patching of /etc/s6-overlay and /etc/cont-init.d, and by run.sh redirecting
-# S6_BASEDIR to /tmp/s6 since /run/ is noexec in the HA container — see
-# Buildrules §11). Test a full start, add a proxy host, issue a Let's
-# Encrypt cert, then a clean restart before relying on this in production.
-# If something breaks with "Permission denied", check
-# `dmesg | grep -i apparmor` (or journalctl -k) for the exact DENIED path.
+# Upstream image jc21/nginx-proxy-manager (Debian, s6-overlay) behind our
+# wrapper /usr/local/bin/ha-entrypoint.sh. Services: openresty (nginx), the
+# Node backend and certbot, all running as root (PUID 0).
 profile nginx_proxy_manager_addon flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
-  # Network: Supervisor API (config), MariaDB (optional), Let's Encrypt/ACME,
-  # inbound HTTP/HTTPS/Admin UI
-  network tcp,
-  network inet,
-  network inet6,
+  # chown/chmod of the data and nginx directories, user setup (useradd),
+  # s6-setuidgid, nginx workers, ports 80/81/443; audit_write: useradd/usermod
+  capability audit_write,
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability net_bind_service,
+  capability setgid,
+  capability setuid,
 
-  # s6-overlay baseline (Buildrules §8/§11) — S6_BASEDIR is redirected to
-  # /tmp/s6 (not /run/s6) because /run/ is noexec in this container.
-  /init                        ix,
-  /package/**                  ix,
-  /command/**                  ix,
-  /tmp/s6/**                   rix,
-  /etc/s6-overlay/**           rix,
-  /etc/services.d/**           rwix,
-  /etc/cont-init.d/**          rwix,
-  /etc/cont-finish.d/**        rwix,
-  /dev/tty                     rw,
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network unix stream,
+  network unix dgram,
 
-  # Shell + coreutils + the add-on's own entrypoint script
-  /bin/**                      ix,
-  /usr/bin/**                  ix,
-  /usr/sbin/**                 ix,
-  /usr/local/bin/**            ix,
+  signal (send,receive) peer=@{profile_name},
+  signal (receive) peer=unconfined,
+  signal (receive) peer=docker-default,
+  ptrace (read) peer=@{profile_name},
+  unix (send,receive,connect,accept) peer=(label=@{profile_name}),
 
-  # nginx / NPM application code
-  /app/**                      ix,
-  /etc/nginx/**                rw,
+  # s6-overlay baseline (catalog §8)
+  /init                                 rix,
+  /package/**                           mrix,
+  /command/**                           rix,
+  /etc/s6-overlay/{,**}                 rix,
+  # s6-overlay rewrites the user bundles at every start of this image: write
+  # access is needed here. Execute rights on them still come from the rule
+  # for /etc/s6-overlay above (the bundles only hold a type file and contents.d).
+  /etc/s6-overlay/s6-rc.d/{user,user2}/{,**} rw,
+  /etc/services.d/{,**}                 rwix,
+  /etc/cont-init.d/{,**}                rwix,
+  /etc/cont-finish.d/{,**}              rwix,
+  # /run is writable; execution only for the s6 runtime trees
+  /run/{,**}                            rwk,
+  /run/s6/**                            ix,
+  /run/s6-rc*/**                        ix,
+  /run/service/**                       ix,
+  /dev/tty                              rw,
+  /dev/null                             rw,
 
-  # Certificates (persisted to /data/npm/letsencrypt, synced to /etc/letsencrypt)
-  /etc/letsencrypt/            rw,
-  /etc/letsencrypt/**          rw,
+  # Shell, tools, libraries
+  /bin/**                               rix,
+  /usr/bin/**                           rix,
+  /usr/sbin/**                          rix,
+  /usr/local/bin/**                     rix,
+  /usr/lib/**                           mr,
+  /usr/local/lib/**                     mr,
+  /usr/libexec/**                       rix,
+  /lib/**                               mr,
 
-  # Persistent add-on data
-  /data/                       rw,
-  /data/**                     rw,
+  # Node backend, certbot (its DNS plugins are installed at runtime with pip
+  # into the virtualenv). openresty lives in /usr/sbin/nginx and /etc/nginx.
+  /app/{,**}                            mrix,
+  # run.sh sets the nginx error_log level in the host templates (log_level)
+  /app/templates/{,*}                   rw,
+  /opt/certbot/{,**}                    mrwlkix,
+  /opt/yarn*/{,**}                      rix,
 
-  # /tmp (self-healing dummy certs, S6_BASEDIR)
-  /tmp/                        rw,
-  /tmp/**                      rw,
+  # App data: database, nginx configs, certificates, logs, keys
+  /data/{,**}                           rwlk,
+  # HA /ssl folder (map: ssl): read only, for custom nginx snippets that point
+  # to files there. The app itself never writes to it.
+  /ssl/{,**}                            r,
 
-  # System files
-  /etc/passwd                  r,
-  /etc/group                   r,
-  /etc/hosts                   r,
-  /etc/resolv.conf             r,
-  /etc/nsswitch.conf           r,
-  /etc/ssl/**                  r,
-  /etc/localtime                r,
-  /usr/share/zoneinfo/**       r,
+  # Configuration written at every start; the certificate link
+  /etc/nginx/{,**}                      mrwlk,
+  /etc/letsencrypt                      rwl,
+  /etc/logrotate.d/*                    rwk,
+  /etc/{passwd,group,shadow,gshadow}*   rwlk,
+  /etc/{subuid,subgid}*                 rwlk,
+  /etc/.pwd.lock                        rwk,
+  /etc/{,**}                            r,
 
-  # Proc
-  @{PROC}/**                   r,
-  owner @{PROC}/*/status       r,
-  owner @{PROC}/*/fd/          r,
+  # Runtime directories
+  /tmp/{,**}                            mrwlk,
+  /var/tmp/{,**}                        rwlk,
+  /var/log/{,**}                        rwlk,
+  /var/cache/nginx/{,**}                rwlk,
+  /var/lib/nginx/{,**}                  rwlk,
+  /var/lib/logrotate/{,**}              rwlk,
+  /var/lib/letsencrypt/{,**}            rwlk,
+  /dev/shm/{,**}                        rwk,
+  /root/{,**}                           r,
 
-  # ptrace / signal for Docker's own process introspection
-  ptrace (trace,read) peer=docker-default,
-  signal (receive) set=(kill,term) peer=/usr/bin/docker,
+  /                                     r,
+  /usr/share/**                         r,
+  /var/www/html/{,**}                   r,
+  @{PROC}/**                            r,
+  /sys/fs/cgroup/{,**}                  r,
+  /sys/devices/system/cpu/{,**}         r,
+  /sys/kernel/mm/transparent_hugepage/* r,
 }

@@ -38,7 +38,7 @@
 - SQLite (default) or MariaDB app integration
 - Web UI on port `81`
 - Dark mode (native NPM UI)
-- AppArmor profile shipped in the repository (currently not enforced: `apparmor: false`)
+- AppArmor profile included (`apparmor: true`), limited to the paths the app needs
 - HA backup compatible — data and certificates included in snapshots
 - Let's Encrypt with DNS-01 / Cloudflare / wildcard support
 - Multi-arch: `amd64` + `aarch64`
@@ -93,13 +93,13 @@ On first start NPM shows a setup wizard ("Welcome! Get started by creating your 
 | Option | Default | Description |
 |---|---|---|
 | `db_type` | `sqlite` | `sqlite` or `mariadb`. |
-| `mariadb_host` | `""` | MariaDB hostname (HA app: `core-mariadb`). |
+| `mariadb_host` | `""` | MariaDB hostname (HA app: `core-mariadb`). Required with `db_type: mariadb`, the app does not start without it. |
 | `mariadb_port` | `3306` | MariaDB port. |
 | `mariadb_name` | `npm` | Database name. |
 | `mariadb_user` | `npm` | MariaDB username. |
 | `mariadb_password` | `""` | MariaDB password. |
 | `disable_ipv6` | `false` | Disable IPv6 in nginx. |
-| `log_level` | `info` | Log verbosity. |
+| `log_level` | `info` | `info` and `warning` act the same (nginx error log level `warn`, as upstream); `error` leaves out the warnings (level `error` in the error logs that NPM generates; your own `error_log` lines in custom snippets or the advanced configuration stay as written); `debug` works like `info` and additionally switches on the backend debug output. |
 
 ---
 
@@ -133,14 +133,22 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 
 ```text
 /data/
-├── npm/
-│   ├── data/          ← database.sqlite (SQLite mode), generated nginx configs, NPM settings
-│   ├── letsencrypt/   ← Certificates and ACME data
-│   └── logs/          ← Access/error logs
+├── npm/data/          ← database.sqlite (SQLite mode)
+├── npm/letsencrypt/   ← Certificates and ACME data
+├── npm/selfheal-backup/ ← Copies of certificate files replaced by the self-repair (may hold private keys)
+├── nginx/             ← Generated host configurations
+├── custom_ssl/        ← Uploaded certificates
+├── logs/              ← Access/error logs
 └── keys.json          ← Session key pair, created by NPM
 ```
 
-HA backups include the app `/data` directory automatically.
+HA backups include the app `/data` directory automatically (all persistent files of the app). A certificate repair that succeeded and replaced an existing, non-empty certificate or key file keeps a copy of that file in `npm/selfheal-backup/<timestamp>/`. A repair that fails puts the original files back and removes its copies again. Copies also stay if putting the originals back fails too (the log names the folder) or if the repair is cut off (app killed, power loss); they may then be the only remaining copy, so check before deleting them. The copies can hold private keys, go into the HA backup and are never cleaned up by the app (delete them by hand). With MariaDB the database lives in the MariaDB app: back that app up too.
+
+> The HA `/ssl` folder is mounted read-only (`read_only: true`, and the AppArmor profile allows read access only), so custom nginx snippets can point to files there.
+>
+> Update note: Let's Encrypt certificates are now written directly to `/data/npm/letsencrypt` and survive every stop or crash. Older versions copied them there every five minutes, so after the update only certificates copied earlier are available. A certificate issued shortly before the last stop of the old version may need to be requested again in NPM.
+>
+> Publish services over HTTPS (port `443`). Port `80` is needed for HTTP-01 requests and for the redirect from HTTP to HTTPS (also if you use DNS-01).
 
 ---
 
@@ -150,8 +158,9 @@ HA backups include the app `/data` directory automatically.
 |---|---|
 | Port `81` not accessible | Check Network tab — port must be mapped |
 | Port `80` / `443` conflict | Stop another service using these ports |
-| Let's Encrypt fails | Ensure ports `80`/`443` are port-forwarded on your router |
+| Let's Encrypt fails | HTTP-01: forward port `80` on your router. DNS-01 needs no port forwarding; check the provider credentials |
 | MariaDB connection refused | Verify MariaDB app is running and credentials are correct |
+| App stops: `mariadb_host is empty` | Set `mariadb_host` or use `db_type: sqlite` |
 | White screen on UI open | Clear browser cache; try direct URL `http://[HA-IP]:81` |
 
 ---
