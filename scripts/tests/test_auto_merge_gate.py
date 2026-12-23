@@ -105,14 +105,21 @@ class WorkflowListTests(unittest.TestCase):
 
 
 FAKE_GH = """#!/usr/bin/env bash
-# Stand-in for gh: PR 1 to 4 each fail in one call (FAIL_AT), PR 5 is fine. Every call is recorded in CALLS.
+# Stand-in for gh: PR 1 to 4 each fail in one call, PR 5 is fine, PR 6 to 8 report an unusable head or base.
+# "pr view" runs the real --jq filter of the workflow. Every call is recorded in CALLS.
 echo "$*" >>"${CALLS}"
 fail() { echo "gh: HTTP 502" >&2; exit 1; }
 case "$1 $2" in
-  "pr list") for n in 1 2 3 4 5; do echo "$n auto/searxng-$n false"; done ;;
+  "pr list") for n in 1 2 3 4 5 6 7 8; do echo "$n auto/searxng-$n false"; done ;;
   "pr view")
     [[ "$3" == 1 ]] && fail
-    printf 'MERGEABLE\\tCLEAN\\t2000-01-01T00:00:00Z\\toid%s\\n' "$3" ;;
+    head="oid$3" base="base$3" name=main
+    [[ "$3" == 6 ]] && head=""
+    [[ "$3" == 7 ]] && base=""
+    [[ "$3" == 8 ]] && name=other
+    jq -n --arg head "$head" --arg base "$base" --arg name "$name" '{mergeable: "MERGEABLE",
+      mergeStateStatus: "CLEAN", commits: [{committedDate: "2000-01-01T00:00:00Z"}],
+      headRefOid: $head, baseRefOid: $base, baseRefName: $name}' | jq -r "${@: -1}" ;;
   "api "*)
     [[ "$2" == *...oid2 ]] && fail
     echo '[{"filename": "searxng/Dockerfile", "status": "modified"}]' ;;
@@ -152,7 +159,12 @@ class WorkflowLoopTests(unittest.TestCase):
         self.assertEqual(
             merges, [f"pr merge {n} --squash --match-head-commit oid{n}" for n in (4, 5)], run.stdout + run.stderr,
         )
-        self.assertIn("api repos/{owner}/{repo}/compare/main...oid5 --jq .files", log)
+        self.assertIn("api repos/{owner}/{repo}/compare/base5...oid5 --jq .files", log)
+        self.assertNotIn("compare/main", log)
+        for number, reason in ((6, "head or base commit unknown"), (7, "head or base commit unknown"),
+                               (8, "base branch is 'other'")):
+            self.assertIn(f"#{number}: {reason}", run.stdout)
+            self.assertNotIn(f"pr checks {number} ", log)
         self.assertIn("#1 (auto/searxng-1): reading the pull request failed", run.stdout)
         self.assertIn("#2 (auto/searxng-2): reading the changed files failed", run.stdout)
         self.assertIn("#3: checks not reported yet or not readable", run.stdout)

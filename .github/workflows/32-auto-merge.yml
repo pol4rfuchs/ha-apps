@@ -84,14 +84,19 @@ jobs:
             fi
 
             # An API error never aborts the loop: log, skip this PR (fail closed) and go on with the next one.
-            if ! info="$(gh pr view "${number}" --json mergeable,mergeStateStatus,commits,headRefOid \
-              --jq '[.mergeable, .mergeStateStatus, (.commits[-1].committedDate), .headRefOid] | @tsv')"; then
+            # Joined with "|", not @tsv: read folds consecutive tabs, so an empty field would shift the ones after it.
+            if ! info="$(gh pr view "${number}" --json mergeable,mergeStateStatus,commits,headRefOid,baseRefOid,baseRefName \
+              --jq '[.mergeable, .mergeStateStatus, .commits[-1].committedDate, .headRefOid, .baseRefOid, .baseRefName] | join("|")')"; then
               echo "#${number} (${branch}): reading the pull request failed, skipping."
               continue
             fi
-            IFS=$'\t' read -r mergeable state committed head <<<"${info}"
-            if [[ -z "${head}" ]]; then
-              echo "#${number}: head commit unknown, skipping."
+            IFS='|' read -r mergeable state committed head base base_name <<<"${info}"
+            if [[ -z "${head}" || -z "${base}" ]]; then
+              echo "#${number}: head or base commit unknown, skipping."
+              continue
+            fi
+            if [[ "${base_name}" != "main" ]]; then
+              echo "#${number}: base branch is '${base_name}', not main, skipping."
               continue
             fi
             if [[ "${mergeable}" != "MERGEABLE" ]]; then
@@ -114,9 +119,10 @@ jobs:
             fi
 
             # The file list is read for exactly ${head} (compare API), the commit that --match-head-commit merges below.
+            # The base is a commit SHA too: the name "main" is ambiguous (a tag of that name could shadow the branch).
             # That API returns at most 300 files; the gate requires exactly one, so a cut-off list never passes.
             if [[ "${kind}" == "fastlane" ]]; then
-              if ! files="$(gh api "repos/{owner}/{repo}/compare/main...${head}" --jq '.files')"; then
+              if ! files="$(gh api "repos/{owner}/{repo}/compare/${base}...${head}" --jq '.files')"; then
                 echo "#${number} (${branch}): reading the changed files failed, skipping."
                 continue
               fi
