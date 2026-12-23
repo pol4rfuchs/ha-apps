@@ -454,8 +454,8 @@
       </div>
       <div class="quick-card glass-card">
         <h3>🧭 Port Requirements</h3>
-        <p>On the host, ports 80 and 443 must be free (the app binds them). On your router, only forward what you need.</p>
-        <pre><code>Host:    80, 81, 443 must be free
+        <p>By default the app uses host ports 80, 81 and 443; you can change them in the app's Network tab. Those host ports must be free. On your router, only forward what you need.</p>
+        <pre><code>Host:    80, 81, 443 (default, changeable in the Network tab)
 Admin UI:  :81 (LAN only, never forward)
 HTTP:      :80 (router: optional, only for HTTP-01 ACME
                 and the HTTP to HTTPS redirect, also with DNS-01)
@@ -546,7 +546,7 @@ mariadb_password: "your_password"</code></pre>
             <tr><td><code>mariadb_user</code></td><td><code>npm</code></td><td>MariaDB user. (Renamed from <code>mariadb_username</code>.)</td></tr>
             <tr><td><code>mariadb_password</code></td><td><em>empty</em></td><td>Password for the MariaDB connection (masked).</td></tr>
             <tr><td><code>disable_ipv6</code></td><td><code>false</code></td><td>Disable IPv6.</td></tr>
-            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>info / warning</code>: the error logs keep the upstream level <code>warn</code>; <code>error</code>: sets the level <code>error</code> in the error logs that NPM generates (your own <code>error_log</code> lines in custom snippets or the advanced configuration stay as written); <code>debug</code>: also backend debug output.</td></tr>
+            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>info</code> and <code>warning</code> act the same (nginx error log level <code>warn</code>, as upstream); <code>error</code> leaves out the warnings (level <code>error</code> in the error logs that NPM generates; your own <code>error_log</code> lines in custom snippets or the advanced configuration stay as written); <code>debug</code> works like <code>info</code> and additionally switches on the backend debug output.</td></tr>
           </tbody>
         </table>
         <p>The ports are fixed in the app (<code>80</code>, <code>81</code>, <code>443</code>). To change the host side, use the Network tab of the app.</p>
@@ -639,7 +639,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
 ├── custom_ssl/        # Uploaded certificates
 ├── logs/              # Access and error logs
 └── keys.json          # Session key pair, created by NPM</code></pre>
-        <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically. The same applies to <code>npm/selfheal-backup/</code>: it only exists if the app replaced an existing, non-empty certificate or key file while repairing and then holds a copy of that file (possibly a private key). If only the certificate was missing and the key is usable, the app creates a replacement certificate with that key and keeps no copy; if a copy cannot be written, nothing is replaced. The folder goes into the backup too and is never cleaned up by the app; delete it by hand when you no longer need it.</blockquote>
+        <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically. The same applies to <code>npm/selfheal-backup/</code>: it only exists after a certificate repair that succeeded and replaced an existing, non-empty certificate or key file, and then keeps a copy of that file (possibly a private key). If only the certificate was missing and the key is usable, the app creates a replacement certificate with that key and keeps no copy. If a copy cannot be written or a later step fails, the app puts the original files back and removes the copies of that attempt again, so failed attempts leave nothing behind. The folder goes into the backup too and is never cleaned up by the app; delete it by hand when you no longer need it.</blockquote>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup Workflow</h2>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>

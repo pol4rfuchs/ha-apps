@@ -99,7 +99,7 @@ On first start NPM shows a setup wizard ("Welcome! Get started by creating your 
 | `mariadb_user` | `npm` | MariaDB username. |
 | `mariadb_password` | `""` | MariaDB password. |
 | `disable_ipv6` | `false` | Disable IPv6 in nginx. |
-| `log_level` | `info` | `info`/`warning`: the error logs keep the upstream level `warn`; `error`: sets the level `error` in the error logs that NPM generates (your own `error_log` lines in custom snippets or the advanced configuration stay as written); `debug`: also backend debug output. |
+| `log_level` | `info` | `info` and `warning` act the same (nginx error log level `warn`, as upstream); `error` leaves out the warnings (level `error` in the error logs that NPM generates; your own `error_log` lines in custom snippets or the advanced configuration stay as written); `debug` works like `info` and additionally switches on the backend debug output. |
 
 ---
 
@@ -142,7 +142,7 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 └── keys.json          ← Session key pair, created by NPM
 ```
 
-HA backups include the app `/data` directory automatically (all persistent files of the app). `npm/selfheal-backup/` only exists if the app replaced an existing certificate or key file while repairing; it can hold copies of private keys, goes into the HA backup and is never cleaned up by the app (delete it by hand). With MariaDB the database lives in the MariaDB app: back that app up too.
+HA backups include the app `/data` directory automatically (all persistent files of the app). `npm/selfheal-backup/` only exists after a certificate repair that succeeded and replaced an existing, non-empty certificate or key file: it then keeps a copy of that file. A repair that fails puts the original files back and removes its copies again, so failed attempts leave nothing here. The copies can hold private keys, go into the HA backup and are never cleaned up by the app (delete them by hand). With MariaDB the database lives in the MariaDB app: back that app up too.
 
 > The HA `/ssl` folder is mounted read-only (`read_only: true`, and the AppArmor profile allows read access only), so custom nginx snippets can point to files there.
 >

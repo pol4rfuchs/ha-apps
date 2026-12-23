@@ -43,11 +43,14 @@ fi
 # An existing private key is never overwritten:
 #  - key present and usable, certificate missing: the dummy is signed with the
 #    existing key, the key file is not touched;
-#  - key missing or unusable: a new pair is written to temporary files; a
+#  - key missing or unusable: a new pair is written to temporary files. A
 #    non-empty file that is replaced is first copied to
 #    /data/npm/selfheal-backup/<timestamp>/ (outside of the Certbot tree). If a
-#    copy fails, nothing is replaced. Success is only reported once the installed
-#    key and certificate match each other.
+#    copy fails, nothing is replaced. If any later step fails (removing, installing,
+#    key and certificate do not match) the original files are put back and this
+#    attempt's copies are removed again, so a failing repair leaves neither
+#    changed files nor growing copies. Only a repair that succeeded keeps its copies.
+#    Success is only reported once the installed key and certificate match.
 #
 # Certbot may write a real certificate while the dummy is being generated. So the
 # files are only replaced while holding Certbot's own lock (an fcntl lock on
@@ -76,12 +79,60 @@ selfheal_backup() {
 pubkey_of_key() { openssl pkey -in "$1" -pubout 2>/dev/null; }
 pubkey_of_cert() { openssl x509 -in "$1" -noout -pubkey 2>/dev/null; }
 
+selfheal_drop_copies() {
+    # Removes the copies THIS attempt made (only those files, a folder of the same
+    # second may hold another certificate's copies) and any folder left empty, so
+    # a failed attempt leaves nothing behind. Used when the originals are in place.
+    for F in "${TARGETS[@]}"; do
+        rm -f -- "${SELFHEAL_BACKUP}/${BACKUP_STAMP}${F}" 2>/dev/null || true
+    done
+    find "${SELFHEAL_BACKUP}/${BACKUP_STAMP}" -depth -type d -empty -delete 2>/dev/null || true
+    rmdir "${SELFHEAL_BACKUP}" 2>/dev/null || true
+}
+
+selfheal_putback() {
+    # Puts every target back exactly as it was before the repair: a link as the
+    # same link, a file from its copy, an empty file as empty file, a missing
+    # file stays missing. ORIG was filled by selfheal_replace.
+    for F in "${TARGETS[@]}"; do
+        rm -f -- "${F}" || return 1
+        case "${ORIG[${F}]-}" in
+            link:*) ln -s -- "${ORIG[${F}]#link:}" "${F}" || return 1 ;;
+            file)
+                if [ -s "${SELFHEAL_BACKUP}/${BACKUP_STAMP}${F}" ]; then
+                    cp --preserve=mode,timestamps -- "${SELFHEAL_BACKUP}/${BACKUP_STAMP}${F}" "${F}" || return 1
+                else
+                    : > "${F}" || return 1
+                fi
+                ;;
+            *) ;;
+        esac
+    done
+}
+
+selfheal_abort() {
+    # $1 = reason. Failure after the originals were removed: put them back, then
+    # drop this attempt's copies (the original is in place, a copy of it adds
+    # nothing and would pile up with every retry). If the put-back itself fails,
+    # the copies stay: they are then the only record.
+    log "ERROR: $1"
+    if [ "${REMOVED}" = 1 ] && ! selfheal_putback; then
+        log "ERROR: could not put the original files back, copies are in ${SELFHEAL_BACKUP}/${BACKUP_STAMP}"
+        return 1
+    fi
+    selfheal_drop_copies
+    return 1
+}
+
 selfheal_replace() {
     # Replaces the missing/unusable files with the new ones (*.tmp). Every step is
-    # checked on its own (this runs where set -e does not apply): on any failure
-    # nothing more is replaced, the *.tmp files are removed by the caller and the
+    # checked on its own (this runs where set -e does not apply). On any failure
+    # the state from before the attempt is restored and the attempt's copies are
+    # removed (selfheal_abort); the *.tmp files are removed by the caller and the
     # next round looks again. Success is only reported once the installed key and
     # certificate belong together (and, for a new pair, are the new ones).
+    local -A ORIG=()
+    REMOVED=0
     if [ "${MODE}" = "pair" ]; then
         PUB_WANT="$(pubkey_of_key "${KEY_PATH}.tmp")"
         TARGETS=("${KEY_PATH}" "${CERT_PATH}")
@@ -93,28 +144,33 @@ selfheal_replace() {
         return 1
     fi
     for F in "${TARGETS[@]}"; do
-        if ! selfheal_backup "${F}"; then
-            log "ERROR: could not set ${F} aside (disk full or not writable?), nothing replaced"
-            return 1
+        if [ -L "${F}" ]; then
+            ORIG[${F}]="link:$(readlink -- "${F}")"
+        elif [ -e "${F}" ]; then
+            ORIG[${F}]="file"
         fi
     done
     for F in "${TARGETS[@]}"; do
+        selfheal_backup "${F}" || { selfheal_abort "could not set ${F} aside (disk full or not writable?), nothing replaced"; return 1; }
+    done
+    REMOVED=1
+    for F in "${TARGETS[@]}"; do
         if ! rm -f -- "${F}" || [ -e "${F}" ] || [ -L "${F}" ]; then
-            log "ERROR: could not remove ${F}, nothing more replaced"
+            selfheal_abort "could not remove ${F}, original files put back"
             return 1
         fi
     done
     if [ "${MODE}" = "pair" ]; then
-        mv -n -- "${KEY_PATH}.tmp" "${KEY_PATH}" || { log "ERROR: could not install ${KEY_PATH}"; return 1; }
+        mv -n -- "${KEY_PATH}.tmp" "${KEY_PATH}" || { selfheal_abort "could not install ${KEY_PATH}, original files put back"; return 1; }
     fi
-    mv -n -- "${CERT_PATH}.tmp" "${CERT_PATH}" || { log "ERROR: could not install ${CERT_PATH}"; return 1; }
+    mv -n -- "${CERT_PATH}.tmp" "${CERT_PATH}" || { selfheal_abort "could not install ${CERT_PATH}, original files put back"; return 1; }
     # mv -n may report success although it skipped a file (older coreutils), so
     # compare the installed files with what was meant to be installed
     PUB_KEY="$(pubkey_of_key "${KEY_PATH}")"
     PUB_CERT="$(pubkey_of_cert "${CERT_PATH}")"
     if [ -z "${PUB_KEY}" ] || [ "${PUB_KEY}" != "${PUB_CERT}" ] \
         || { [ "${MODE}" = "pair" ] && [ "${PUB_KEY}" != "${PUB_WANT}" ]; }; then
-        log "ERROR: key and certificate do not match after the repair: ${CERT_PATH} (replaced files are in ${SELFHEAL_BACKUP}/${BACKUP_STAMP})"
+        selfheal_abort "key and certificate do not match after the repair, original files put back: ${CERT_PATH}"
         return 1
     fi
     if [ "${MODE}" = "pair" ]; then

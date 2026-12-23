@@ -110,10 +110,11 @@ All persistent files of the app live under `/data`:
 ```
 
 HA backups cover the whole `/data` of the app, including the logs and `keys.json`. There are no exclusions.
-`npm/selfheal-backup/` only exists if the app replaced an existing, non-empty certificate or key file while repairing:
-it then holds a copy of that file (a private key or certificate, in folders with mode 700). If only the certificate is
-missing and the key is usable, the app creates a replacement certificate with that key and keeps no copy, because
-nothing was replaced. If a copy cannot be written, nothing is replaced. These copies go into the HA backup
+`npm/selfheal-backup/` only exists after a certificate repair that succeeded and replaced an existing, non-empty
+certificate or key file: it then keeps a copy of that file (a private key or certificate, in folders with mode 700).
+If only the certificate is missing and the key is usable, the app creates a replacement certificate with that key and
+keeps no copy, because nothing was replaced. If a copy cannot be written or a later step fails, the app puts the
+original files back and removes the copies of that attempt again, so failed attempts leave nothing behind. These copies go into the HA backup
 as well, so treat the backup like the keys themselves. The folder is never cleaned up by the app; delete it by hand
 (for example via an SSH or file editor app) once you no longer need the copies.
 
@@ -134,7 +135,7 @@ NPM supports dark mode natively. Enable it in the UI:
 
 ```yaml
 disable_ipv6: false   # disable IPv6
-log_level: info       # info/warning: error logs keep upstream level warn; error: level error in the error logs NPM generates (your own error_log lines stay); debug: plus backend debug output
+log_level: info       # info and warning act the same (nginx level warn); error leaves out warnings (level error in the error logs NPM generates, your own error_log lines stay); debug: like info plus backend debug output
 ```
 
 ---
