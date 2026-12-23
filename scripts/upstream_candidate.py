@@ -40,6 +40,7 @@ NUMERIC_TAG = re.compile(r"v?([0-9]+(?:\.[0-9]+){1,3})(?:-([0-9A-Za-z.]+))?")
 DATED_TAG = re.compile(r"([0-9]{4})\.([0-9]{1,2})\.([0-9]{1,2})-[0-9a-f]{7,40}")
 BETA_SUFFIX = re.compile(r"beta([0-9]+(?:\.[0-9]+)*)")
 COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+TIMED_STAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}")
 
 DOCKERHUB_MODES = ("dockerhub_from_tag", "dockerhub_arg_tag")
 RELEASE_MODES = ("github_latest_release_arg", "codeberg_latest_release_arg")
@@ -204,8 +205,11 @@ def dockerhub_tags(client, repo):
 
 
 def pushed_at(stamp):
-    """Push time as an aware datetime, or None when it is missing or unreadable."""
+    """Push time as an aware datetime, or None when it is missing, unreadable or a date without a time."""
     try:
+        # fromisoformat() alone would read a bare date as midnight and claim an order nobody knows.
+        if not TIMED_STAMP.match(stamp):
+            return None
         pushed = datetime.fromisoformat(stamp)
     except (TypeError, ValueError):
         return None

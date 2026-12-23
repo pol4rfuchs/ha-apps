@@ -236,6 +236,19 @@ class SelectionTests(Base):
                         self.assertEqual(outputs["value"], other)
                         self.assertIn("::warning::", self.log)
 
+    def test_searxng_date_without_a_time_is_not_a_push_time(self):
+        # Read as midnight, a bare date would "prove" that the other tag was pushed later.
+        current, other = "2026.12.23-999999999", "2026.12.23-aaaaaaaa1"
+        stamp = "2026-12-23T01:00:00Z"
+        before = f"ARG APP_VERSION={current}\n"
+        for bare in ("2026-12-23", "20261223", "2026-W52-3", "2026-12-23+01:00"):
+            for own, theirs in ((bare, stamp), (stamp, bare.replace("23", "24"))):
+                with self.subTest(own=own, theirs=theirs):
+                    self.assertIsNone(uc.pushed_at(bare))
+                    self.resolve("dockerhub_arg_tag", before, {"/tags": hub((current, own), (other, theirs))})
+                    self.assertEqual(self.text(), before)
+                    self.assertIn("::warning::", self.log)
+
     def test_searxng_proven_later_push_wins_over_an_unstamped_peer(self):
         current = "2026.12.23-999999999"
         tags = hub((current, "2026-12-23T08:00:00Z"), ("2026.12.23-aaaaaaaa1", ""),
