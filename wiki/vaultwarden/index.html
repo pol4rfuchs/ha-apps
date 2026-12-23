@@ -698,6 +698,7 @@ signups_allowed: true   # off again afterwards</code></pre>
           <li><strong>Raspberry Pi 5 (16 KiB memory pages):</strong> Vaultwarden 1.38.0 can crash at startup (<a href="https://github.com/dani-garcia/vaultwarden/issues/8116">dani-garcia/vaultwarden#8116</a>); the upstream fix is not part of 1.38.0.</li>
           <li><strong><code>ssl: true</code>:</strong> every failed TLS handshake logs a panic with a backtrace, the server keeps running (<a href="https://github.com/dani-garcia/vaultwarden/issues/8135">dani-garcia/vaultwarden#8135</a>).</li>
           <li><strong>Database migrations only go forward:</strong> create a backup before you update; an older Vaultwarden cannot use a migrated database.</li>
+          <li><strong>Update from a failed state:</strong> if the app did not run before an update, it is not started automatically. Start it by hand.</li>
         </ul>
       </div>
     </article>
