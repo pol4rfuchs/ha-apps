@@ -75,20 +75,27 @@ without any port forwarding.
 2. In NPM under **SSL Certificates → Add Certificate → DNS Challenge**
 3. Provider: Cloudflare, enter the token
 
-### Update note: no more `/ssl` folder
+### The `/ssl` folder
 
-Older versions mounted the Home Assistant `/ssl` folder into the app (writable),
-although the app never used it. It is no longer mounted. If you pointed a
-custom nginx snippet (advanced configuration of a host, or a file under
-`/data/nginx/custom/`) at a certificate or key under `/ssl/...`, nginx can no
-longer read it after the update. Upload the certificate in NPM instead
-(**SSL Certificates → Add Certificate → Custom**) and select it in the host.
+The Home Assistant `/ssl` folder is mounted into the app. The AppArmor profile
+allows **read access only**, so a custom nginx snippet (advanced configuration
+of a host, or a file under `/data/nginx/custom/`) can point to a certificate
+or key under `/ssl/...`. The app never writes there.
+
+### Update note: certificates
+
+Let's Encrypt certificates now live directly in `/data/npm/letsencrypt` and
+survive every stop or crash. Older versions only copied them there every five
+minutes. After the update, only certificates that had been copied before the
+update are still available. A certificate issued in the last minutes before the
+final stop of the old version may be missing: request it again in NPM
+(**SSL Certificates**, renew or re-issue).
 
 ---
 
 ## Backup & Restore
 
-All persistent data lives under `/data`:
+All persistent files of the app live under `/data`:
 
 ```
 /data/
@@ -145,4 +152,4 @@ log_level: info       # info/warning: nginx logs warnings (upstream default); er
 
 **Local (LAN):** The admin interface runs directly on port `81` (`http://<HA-Host>:81`), not via ingress. The port is mapped on the host and reachable across the whole LAN. Finish the setup wizard and create the admin account right after the first start; before that the interface is unprotected.
 
-**External (internet):** Ports `80` and `443` are the entry point for proxy traffic and may be forwarded on the router; that is the purpose of the app. **Never** expose port `81` to the internet, LAN or VPN only.
+**External (internet):** Publish services over HTTPS (port `443`) with a certificate. Port `80` is needed for HTTP-01 certificate requests and for redirecting to HTTPS; forward it only if you use HTTP-01. Both ports may be forwarded on the router; that is the purpose of the app. **Never** expose port `81` to the internet, LAN or VPN only.

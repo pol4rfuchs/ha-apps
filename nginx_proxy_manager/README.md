@@ -141,9 +141,13 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 └── keys.json          ← Session key pair, created by NPM
 ```
 
-HA backups include the app `/data` directory automatically. With MariaDB the database lives in the MariaDB app: back that app up too.
+HA backups include the app `/data` directory automatically (all persistent files of the app). With MariaDB the database lives in the MariaDB app: back that app up too.
 
-> Update note: the HA `/ssl` folder is no longer mounted. Custom nginx snippets that point to `/ssl/...` must use a certificate uploaded in NPM instead.
+> The HA `/ssl` folder is mounted and readable by the app (read access only), so custom nginx snippets can point to files there.
+>
+> Update note: Let's Encrypt certificates are now written directly to `/data/npm/letsencrypt` and survive every stop or crash. Older versions copied them there every five minutes, so after the update only certificates copied earlier are available. A certificate issued shortly before the last stop of the old version may need to be requested again in NPM.
+>
+> Publish services over HTTPS (port `443`). Port `80` is only needed for HTTP-01 requests and the redirect to HTTPS.
 
 ---
 

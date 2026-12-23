@@ -36,4 +36,7 @@ schema:
   mariadb_password: password?
   disable_ipv6: bool?
   log_level: list(info|warning|error|debug)
+map:
+  - type: ssl
+    read_only: false
 apparmor: true

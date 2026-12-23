@@ -595,8 +595,10 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <blockquote>DuckDNS wildcard certs cover <code>*.your-subdomain.duckdns.org</code> — useful for multiple subdomains on one certificate.</blockquote>
         <h2 id="ssl-renewal"><a class="anchor" href="#ssl-renewal">#</a>Auto-Renewal</h2>
         <p>NPM renews certificates automatically before expiry. No manual action required after initial setup.</p>
-        <h2 id="ssl-no-ssl-folder"><a class="anchor" href="#ssl-no-ssl-folder">#</a>Update Note: No /ssl Folder</h2>
-        <p>Older versions mounted the Home Assistant <code>/ssl</code> folder into the app although the app never used it. It is no longer mounted. Custom nginx snippets that point to a certificate or key under <code>/ssl/...</code> stop working after the update: upload the certificate in NPM (<strong>SSL Certificates → Add Certificate → Custom</strong>) and select it in the host.</p>
+        <h2 id="ssl-folder"><a class="anchor" href="#ssl-folder">#</a>The /ssl Folder</h2>
+        <p>The Home Assistant <code>/ssl</code> folder is mounted into the app. The AppArmor profile allows read access only, so custom nginx snippets can point to a certificate or key under <code>/ssl/...</code>. The app never writes there.</p>
+        <h2 id="ssl-update-note"><a class="anchor" href="#ssl-update-note">#</a>Update Note: Certificates</h2>
+        <p>Let's Encrypt certificates are now written directly to <code>/data/npm/letsencrypt</code> and survive every stop or crash. Older versions copied them there only every five minutes, so after the update only certificates copied earlier are available. A certificate issued shortly before the last stop of the old version may be missing: request it again in NPM (<strong>SSL Certificates</strong>, renew or re-issue).</p>
       </div>
     </article>
 
@@ -617,7 +619,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <blockquote>Never expose the Admin UI (port <code>81</code>) to the internet. Keep it behind your LAN or VPN.</blockquote>
         <h2 id="ext-access"><a class="anchor" href="#ext-access">#</a>Local and external access</h2>
         <p><strong>Local (LAN):</strong> the admin UI runs directly on port <code>81</code> (<code>http://&lt;ha-host&gt;:81</code>), not through Ingress. The port is mapped on the host and reachable across your LAN. Finish the setup wizard and create the admin account right after the first start, the UI is unprotected until then.</p>
-        <p><strong>External (internet):</strong> ports <code>80</code> and <code>443</code> are the entrance for proxy traffic and may be forwarded on your router; that is the purpose of this app. Never expose port <code>81</code> to the internet, LAN or VPN only.</p>
+        <p><strong>External (internet):</strong> publish services over HTTPS (port <code>443</code>) with a certificate. Port <code>80</code> is needed for HTTP-01 certificate requests and for the redirect to HTTPS; forward it only if you use HTTP-01. Both ports may be forwarded on your router; that is the purpose of this app. Never expose port <code>81</code> to the internet, LAN or VPN only.</p>
       </div>
     </article>
 
@@ -638,7 +640,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup Workflow</h2>
         <ol>
           <li>Settings → System → Backups → Create Backup.</li>
-          <li>This captures NPM config, certificates and (if SQLite) the database.</li>
+          <li>This captures the persistent files of the app: NPM config, certificates and (if SQLite) the database.</li>
           <li>For MariaDB: the database is not in the app backup; also back up the MariaDB app and restore both together.</li>
         </ol>
       </div>

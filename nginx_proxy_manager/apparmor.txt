@@ -38,8 +38,9 @@ profile nginx_proxy_manager_addon flags=(attach_disconnected,mediate_deleted) {
   /package/**                           mrix,
   /command/**                           rix,
   /etc/s6-overlay/{,**}                 rix,
-  # s6-overlay rewrites the user bundles at every start of this image
-  # (bundles only hold a type file and contents.d, nothing to execute)
+  # s6-overlay rewrites the user bundles at every start of this image: write
+  # access is needed here. Execute rights on them still come from the rule
+  # for /etc/s6-overlay above (the bundles only hold a type file and contents.d).
   /etc/s6-overlay/s6-rc.d/{user,user2}/{,**} rw,
   /etc/services.d/{,**}                 rwix,
   /etc/cont-init.d/{,**}                rwix,
@@ -72,6 +73,9 @@ profile nginx_proxy_manager_addon flags=(attach_disconnected,mediate_deleted) {
 
   # App data: database, nginx configs, certificates, logs, keys
   /data/{,**}                           rwlk,
+  # HA /ssl folder (map: ssl): read only, for custom nginx snippets that point
+  # to files there. The app itself never writes to it.
+  /ssl/{,**}                            r,
 
   # Configuration written at every start; the certificate link
   /etc/nginx/{,**}                      mrwlk,
