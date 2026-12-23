@@ -440,6 +440,23 @@ Vaultwarden 1.37.4 removed several entries from `experimental_client_feature_fla
 
 All data (SQLite database, RSA keys, attachments, sends, `config.json`) lives under `/data/vaultwarden`. The app uses SQLite only. Home Assistant backups are configured as **cold**: the app is stopped briefly for the backup so the database is consistent. The icon cache and temp files are excluded from the backup. Restore: restore the backup in Home Assistant and start the app.
 
+A backup also contains the AppArmor profile of the app version it was made with. Backups of app version 0.2.3 and older bring back a profile that stops the app from starting on Home Assistant OS (`can't open '/init': Permission denied`). After restoring such a backup, update the app to the current version again and start it by hand.
+
+### Upgrading to app version 0.2.3 or later (Vaultwarden 1.38.0)
+
+- Create a partial backup of the app first. The database migration is one-way; the only way back is restoring that backup. A backup made with app version 0.2.3 or older also brings back the old AppArmor profile, see "Data, backup and restore" above.
+- Update all Bitwarden clients. Accounts created on 1.38.0 (and accounts later upgraded to the new encryption) cannot be used with clients older than 2026.10.1. Upstream states that clients 2026.12.0 and newer require this server version (not tested by us).
+- `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY` is now `true` by default; set it to `false` via `extra_env` for the old behaviour.
+- Security: fixes GHSA-mjm7-vhfm-hjp7 and GHSA-9f85-5g8x-mrr8, see the [upstream release notes](https://github.com/dani-garcia/vaultwarden/releases/tag/1.38.0).
+- Also read "Known limitations" below before you update.
+
+### Known limitations
+
+- **Raspberry Pi 5 (16 KiB memory pages):** Vaultwarden 1.38.0 can crash at startup. See [dani-garcia/vaultwarden#8116](https://github.com/dani-garcia/vaultwarden/issues/8116); the upstream fix is not part of 1.38.0.
+- **`ssl: true`:** every failed TLS handshake (port scan, rejected certificate) logs a panic with a backtrace; the server keeps running. See [dani-garcia/vaultwarden#8135](https://github.com/dani-garcia/vaultwarden/issues/8135).
+- **Database migrations only go forward:** an older Vaultwarden cannot use a database that a newer one has migrated. To keep a way back, create a backup before you update.
+- **Update from a failed state:** if the app did not run before an update, it is not started automatically. Start it by hand.
+
 ### Security
 
 - After initialization the app runs as the unprivileged user `vaultwarden` and is restricted by an AppArmor profile.

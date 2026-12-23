@@ -4,9 +4,10 @@ profile vaultwarden flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
   # --- s6-overlay baseline (REQUIRED, §8) ---
-  /init                          ix,
-  /package/**                    ix,
-  /command/**                    ix,
+  # The s6-overlay entry points are scripts: the shell has to read them (r)
+  /init                          mrix,
+  /package/**                    mrix,
+  /command/**                    mrix,
   /run/s6/**                     ix,
   /etc/s6-overlay/**             ix,
   /etc/services.d/**             rwix,
@@ -21,13 +22,20 @@ profile vaultwarden flags=(attach_disconnected,mediate_deleted) {
   capability fowner,
   capability setuid,
   capability setgid,
+  # s6 signals the service running as another user; without it stop ends in SIGKILL
+  capability kill,
+  # chmod by the start script does not need the setgid bit: refuse without audit noise
+  deny capability fsetid,
 
   # --- App-specific ---
   /bin/**                        ix,
   /usr/bin/**                    ix,
   /usr/local/bin/**              ix,
+  # Keep the server binary unreadable: symbolized panic backtraces would multiply journal writes
+  deny /usr/local/bin/vaultwarden r,
   /lib/**                        mr,
   /usr/lib/**                    mr,
+  /usr/lib/bashio/**             rix,
   /etc/**                        r,
   /usr/share/**                  r,
   /opt/vaultwarden/**            r,
@@ -37,10 +45,14 @@ profile vaultwarden flags=(attach_disconnected,mediate_deleted) {
   /tmp/                          r,
   /tmp/**                        rwk,
   /ssl/**                        r,
-  /run/**                        rwk,
+  # s6 creates and lists /run itself and executes the service scripts below it
+  /run/{,**}                     rwkix,
+  /dev/tty                       rw,
 
   @{PROC}/**                     r,
   /sys/fs/cgroup/**              r,
+  /sys/devices/system/cpu/**/type  r,
+  /sys/devices/system/cpu/**/size  r,
 
   network inet stream,
   network inet6 stream,
