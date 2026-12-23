@@ -6,8 +6,11 @@
 # Polls instead of using GitHub's native auto-merge: native auto-merge only waits for the required checks of the
 # ruleset, and the path-filtered build test (02) is not one of them. Here a PR waits until no check is pending or failed.
 # The merge uses APP_TOKEN (not GITHUB_TOKEN), otherwise the push to main would not start workflow 05 / the image build.
-# Apps with a database/migrations are never merged automatically in the fast lane (no downgrade possible);
-# keep DB_APPS in sync with the exclusion rule in renovate.json.
+# Fast lane: fail closed. A PR is merged only if it modifies exactly <app>/Dockerfile and <app> is listed in
+# FASTLANE_APPS (scripts/auto_merge_gate.py reads the changed files; the branch name is never used to find the app).
+# Apps with a database/migrations are never listed (no downgrade possible): ts6_manager, ntfy, navidrome,
+# nginx_proxy_manager and teamspeak6 are merged by hand. No listed app may be excluded from automerge in renovate.json.
+# PRs from forks are never merged.
 name: 32 Auto Merge
 
 # yamllint disable-line rule:truthy
@@ -30,11 +33,12 @@ jobs:
     permissions:
       contents: read
     env:
-      GH_TOKEN: ${{ secrets.APP_TOKEN }}
       GH_REPO: ${{ github.repository }}
       # Checks that must be present and green (the required checks of the main ruleset).
       REQUIRED_CHECKS: "Repository shape and monorepo contract|Validate squash-merge title|AppArmor profiles"
-      DB_APPS: "forgejo nextcloud matrix_synapse matrix_auth_service vaultwarden cortendesk restic_backup linkwarden homelab_storybook"
+      # The only apps whose fast-lane PRs are merged automatically. A new app stays manual until it is added here.
+      # ts6_manager, ntfy, navidrome, nginx_proxy_manager and teamspeak6 have a database: merge them by hand.
+      FASTLANE_APPS: "searxng"
       # Minutes since the last commit before a PR may be merged, so path-filtered checks (build test) have started.
       MIN_AGE_MINUTES: "45"
       # Cooldown for fast-lane upstream PRs, counted from the commit that workflow 07/23 created. A release that is
@@ -45,34 +49,59 @@ jobs:
       # one release (and one Home Assistant update). Merge the PR by hand to release earlier.
       RELEASE_MIN_AGE_HOURS: "12"
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Merge PRs whose checks are all green
         shell: bash
+        env:
+          # Only this step gets the merge token; the checkout uses the read-only default token.
+          GH_TOKEN: ${{ secrets.APP_TOKEN }}
         run: |
           set -euo pipefail
 
           now="$(date +%s)"
+          merge_failed=0
           mapfile -t prs < <(gh pr list --base main --state open --draft=false --limit 100 \
-            --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"')
+            --json number,headRefName,isCrossRepository --jq '.[] | "\(.number) \(.headRefName) \(.isCrossRepository)"')
 
           for entry in "${prs[@]}"; do
             number="${entry%% *}"
-            branch="${entry#* }"
+            read -r _ branch fork <<<"${entry}"
 
             case "${branch}" in
               auto/unbound-bump-*) echo "#${number}: Unbound security release needs human review."; continue ;;
               release-please--branches--main--components--*) kind="release" ; app="${branch##*--}" ;;
-              auto/*) kind="fastlane" ; app="${branch#auto/}" ; app="${app%-*}" ;;
+              auto/*) kind="fastlane" ; app="" ;;
               *) continue ;;
             esac
 
-            if [[ "${kind}" == "fastlane" && " ${DB_APPS} " == *" ${app} "* ]]; then
-              echo "#${number} (${branch}): ${app} has a database, merge manually."
+            if [[ "${fork}" != "false" ]]; then
+              echo "#${number} (${branch}): from a fork, never merged automatically."
               continue
             fi
 
-            info="$(gh pr view "${number}" --json mergeable,mergeStateStatus,commits \
-              --jq '[.mergeable, .mergeStateStatus, (.commits[-1].committedDate)] | @tsv')"
-            IFS=$'\t' read -r mergeable state committed <<<"${info}"
+            # An API error never aborts the loop: log, skip this PR (fail closed) and go on with the next one.
+            # Joined with "|", not @tsv: read folds consecutive tabs, so an empty field would shift the ones after it.
+            # The base branch name is compared inside jq: "|" is valid in branch names, and read drops a trailing "|" from
+            # the last field ("main|" would read as "main"). For the same reason no freely chosen value may be last.
+            if ! info="$(gh pr view "${number}" --json mergeable,mergeStateStatus,commits,headRefOid,baseRefName \
+              --jq '[.mergeable, .mergeStateStatus, .commits[-1].committedDate, .headRefOid,
+                     (.baseRefName == "main" | tostring)] | join("|")')"; then
+              echo "#${number} (${branch}): reading the pull request failed, skipping."
+              continue
+            fi
+            IFS='|' read -r mergeable state committed head on_main <<<"${info}"
+            if [[ -z "${head}" ]]; then
+              echo "#${number}: head commit unknown, skipping."
+              continue
+            fi
+            if [[ "${on_main}" != "true" ]]; then
+              echo "#${number}: base branch is not main, skipping."
+              continue
+            fi
             if [[ "${mergeable}" != "MERGEABLE" ]]; then
               echo "#${number}: not mergeable (${mergeable}/${state}), skipping."
               continue
@@ -92,7 +121,31 @@ jobs:
               continue
             fi
 
-            checks="$(gh pr checks "${number}" --json name,bucket 2>/dev/null || true)"
+            # The file list is read for exactly ${head} (compare API), the commit that --match-head-commit merges below.
+            # The base is a commit SHA too: the name "main" is ambiguous (a tag of that name could shadow the branch).
+            # It is the current tip of the branch ref, not the baseRefOid of the PR: a stale one could shorten the list.
+            # That API returns at most 300 files; the gate requires exactly one, so a cut-off list never passes.
+            if [[ "${kind}" == "fastlane" ]]; then
+              if ! base="$(gh api "repos/{owner}/{repo}/git/ref/heads/main" --jq '.object.sha // empty')" \
+                || [[ -z "${base}" ]]; then
+                echo "#${number} (${branch}): reading the head of main failed, skipping."
+                continue
+              fi
+              if ! files="$(gh api "repos/{owner}/{repo}/compare/${base}...${head}" --jq '.files')"; then
+                echo "#${number} (${branch}): reading the changed files failed, skipping."
+                continue
+              fi
+              if ! app="$(python3 scripts/auto_merge_gate.py <<<"${files}")"; then
+                echo "#${number} (${branch}): not eligible for auto-merge, see the reason above."
+                continue
+              fi
+            fi
+
+            # With --json, gh exits 0 whatever the results are; non-zero means no checks are reported or an error.
+            if ! checks="$(gh pr checks "${number}" --json name,bucket)"; then
+              echo "#${number}: checks not reported yet or not readable, skipping."
+              continue
+            fi
             if [[ -z "${checks}" || "${checks}" == "[]" ]]; then
               echo "#${number}: no checks reported yet, skipping."
               continue
@@ -112,5 +165,11 @@ jobs:
             (( missing == 0 )) || continue
 
             echo "#${number} (${kind}, ${app}): all checks green, merging."
-            gh pr merge "${number}" --squash
+            if ! gh pr merge "${number}" --squash --match-head-commit "${head}"; then
+              echo "::warning::#${number} (${branch}): merge failed, continuing with the other PRs."
+              merge_failed=1
+            fi
           done
+
+          # A failed merge still fails the run, after every PR has had its turn.
+          (( merge_failed == 0 )) || exit 1
