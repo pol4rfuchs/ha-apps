@@ -522,7 +522,7 @@ nginx   → proxies :80/:443 to internal services</code></pre>
       </div>
       <div class="doc-content">
         <h2 id="config-sqlite"><a class="anchor" href="#config-sqlite">#</a>SQLite (Default)</h2>
-        <p>No configuration required. NPM creates its own SQLite database under <code>/data/npm/</code> on first start.</p>
+        <p>No configuration required. NPM creates its own SQLite database under <code>/data/npm/data/</code> on first start.</p>
         <h2 id="config-mariadb"><a class="anchor" href="#config-mariadb">#</a>MariaDB Backend</h2>
         <p>Install and start the HA <strong>MariaDB</strong> app, then create the database and user before enabling this option.</p>
         <pre><code>db_type: mariadb
@@ -544,7 +544,7 @@ mariadb_password: "your_password"</code></pre>
             <tr><td><code>mariadb_user</code></td><td><code>npm</code></td><td>MariaDB user. (Renamed from <code>mariadb_username</code>.)</td></tr>
             <tr><td><code>mariadb_password</code></td><td><em>empty</em></td><td>Password for the MariaDB connection (masked).</td></tr>
             <tr><td><code>disable_ipv6</code></td><td><code>false</code></td><td>Disable IPv6.</td></tr>
-            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>info / warning / error / debug</code>.</td></tr>
+            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>debug</code> turns on debug output; <code>info / warning / error</code> behave the same.</td></tr>
           </tbody>
         </table>
         <p>The ports are fixed in the app (<code>80</code>, <code>81</code>, <code>443</code>). To change the host side, use the Network tab of the app.</p>
@@ -626,10 +626,11 @@ Domain:       your-subdomain.duckdns.org</code></pre>
       </div>
       <div class="doc-content">
         <pre><code>/data/
-├── npm/
-│   ├── data/          # database.sqlite (SQLite mode), generated nginx configs, NPM settings
-│   ├── letsencrypt/   # Certificates and ACME data
-│   └── logs/          # Access/error logs
+├── npm/data/          # database.sqlite (SQLite mode)
+├── npm/letsencrypt/   # Certificates and ACME data
+├── nginx/             # Generated host configurations
+├── custom_ssl/        # Uploaded certificates
+├── logs/              # Access and error logs
 └── keys.json          # Session key pair, created by NPM</code></pre>
         <blockquote><strong>Important:</strong> The <code>letsencrypt/</code> folder contains your private keys and certificates. HA backups include it automatically.</blockquote>
         <h2 id="persistence-backup"><a class="anchor" href="#persistence-backup">#</a>Backup Workflow</h2>

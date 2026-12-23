@@ -6,38 +6,29 @@ set -e
 
 log() { echo "[npm-ha] $*"; }
 
+# The Supervisor writes the options to /data/options.json before every start.
+# Reading the file (instead of the API) cannot silently fall back to defaults.
+OPTIONS=/data/options.json
 cfg() {
-    curl -sf \
-        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-        "http://supervisor/addons/self/options/config" \
-        | jq -r "(.data // .) | .${1} // empty"
+    jq -r ".${1} // empty" "${OPTIONS}"
 }
 
 log "Reading Home Assistant configuration..."
-
-# ── s6-overlay: /run/ is noexec in HA → use /tmp/ ────────────────────────
-export S6_BASEDIR=/tmp/s6
-mkdir -p /tmp/s6
-
-# ── Data Paths ────────────────────────────────────────────────────────────────
-mkdir -p /data/npm/data /data/npm/letsencrypt /data/npm/logs
-
-# ── Persistent certificates ────────────────────────────────────────────────────
-mkdir -p /etc/letsencrypt
-if [ -d /data/npm/letsencrypt ] && [ "$(ls -A /data/npm/letsencrypt 2>/dev/null)" ]; then
-    cp -rn /data/npm/letsencrypt/. /etc/letsencrypt/ 2>/dev/null || true
-    log "Certificates restored from persistent storage"
+if ! jq -e . "${OPTIONS}" >/dev/null 2>&1; then
+    log "ERROR: ${OPTIONS} is missing or not valid JSON"
+    exit 1
 fi
 
-# Background sync every 5 minutes: container → persistent
-(
-    while true; do
-        sleep 300
-        rsync -a --delete /etc/letsencrypt/ /data/npm/letsencrypt/ 2>/dev/null || \
-        cp -ru /etc/letsencrypt/. /data/npm/letsencrypt/ 2>/dev/null || true
-    done
-) &
-trap "cp -ru /etc/letsencrypt/. /data/npm/letsencrypt/ 2>/dev/null || true" EXIT INT TERM
+# ── Data Paths ────────────────────────────────────────────────────────────────
+mkdir -p /data/npm/data /data/npm/letsencrypt
+
+# ── Persistent certificates ────────────────────────────────────────────────────
+# Certbot writes straight into /data, so a certificate survives a stop or crash
+# right after it was issued.
+if [ ! -L /etc/letsencrypt ]; then
+    rm -rf /etc/letsencrypt
+    ln -s /data/npm/letsencrypt /etc/letsencrypt
+fi
 
 # ── Self-healing: missing certificates (dummy instead of crash loop) ──────────────
 # If a Certbot request fails (e.g. a DuckDNS DNS-01 error), NPM still
@@ -68,19 +59,20 @@ trap "cp -ru /etc/letsencrypt/. /data/npm/letsencrypt/ 2>/dev/null || true" EXIT
     done
 ) &
 
-export DATA_PATH="/data/npm/data"
-export LETSENCRYPT_PATH="/etc/letsencrypt"
-
 # ── Database ─────────────────────────────────────────────────────────────────
 DB_TYPE="$(cfg 'db_type')"
 
 if [ "${DB_TYPE}" = "mariadb" ]; then
-    export DB_MYSQL_HOST="$(cfg 'mariadb_host')"
-    export DB_MYSQL_PORT="$(cfg 'mariadb_port')"
-    export DB_MYSQL_NAME="$(cfg 'mariadb_name')"
-    export DB_MYSQL_USER="$(cfg 'mariadb_user')"
-
-    export DB_MYSQL_PASSWORD="$(cfg 'mariadb_password')"
+    DB_MYSQL_HOST="$(cfg 'mariadb_host')"
+    DB_MYSQL_PORT="$(cfg 'mariadb_port')"
+    DB_MYSQL_NAME="$(cfg 'mariadb_name')"
+    DB_MYSQL_USER="$(cfg 'mariadb_user')"
+    DB_MYSQL_PASSWORD="$(cfg 'mariadb_password')"
+    export DB_MYSQL_HOST DB_MYSQL_PORT DB_MYSQL_NAME DB_MYSQL_USER DB_MYSQL_PASSWORD
+    if [ -z "${DB_MYSQL_HOST}" ]; then
+        log "ERROR: db_type is mariadb but mariadb_host is empty"
+        exit 1
+    fi
     if [ -z "${DB_MYSQL_PASSWORD}" ]; then
         log "WARNING: mariadb_password is empty - the database connection will most likely fail."
     fi
@@ -91,11 +83,16 @@ else
 fi
 
 # ── IPv6 ──────────────────────────────────────────────────────────────────────
-[ "$(cfg 'disable_ipv6')" = "true" ] && export DISABLE_IPV6="true"
+if [ "$(cfg 'disable_ipv6')" = "true" ]; then
+    export DISABLE_IPV6="true"
+fi
 
 # ── Misc ──────────────────────────────────────────────────────────────────────
 export NODE_ENV="production"
-export LOG_LEVEL="$(cfg 'log_level')"
+# NPM knows no log levels, only a debug switch
+if [ "$(cfg 'log_level')" = "debug" ]; then
+    export DEBUG="true"
+fi
 
 log "ENV set – handing over to NPM /init..."
 exec /init

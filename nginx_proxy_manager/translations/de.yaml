@@ -23,4 +23,8 @@ configuration:
     description: "Deaktiviert IPv6-Unterstützung in Nginx. Aktivieren, wenn dein Netzwerk kein IPv6 unterstützt."
   log_level:
     name: Log-Level
-    description: "Detailgrad der Nginx-Proxy-Manager-Protokollierung."
+    description: "'debug' schaltet die Debug-Ausgabe des Nginx Proxy Manager ein. info, warning und error verhalten sich gleich: feinere Stufen kennt die Anwendung nicht."
+network:
+  80/tcp: HTTP-Eingang
+  81/tcp: Admin-Oberfläche
+  443/tcp: HTTPS-Eingang

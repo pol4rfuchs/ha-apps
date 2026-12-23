@@ -23,4 +23,8 @@ configuration:
     description: "Disable IPv6 support in Nginx. Enable if your network does not support IPv6."
   log_level:
     name: Log Level
-    description: "Nginx Proxy Manager log verbosity."
+    description: "'debug' turns on the debug output of Nginx Proxy Manager. info, warning and error behave the same: the application has no finer levels."
+network:
+  80/tcp: HTTP entrance port
+  81/tcp: Admin web interface
+  443/tcp: HTTPS entrance port

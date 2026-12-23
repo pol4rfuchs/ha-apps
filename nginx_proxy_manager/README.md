@@ -38,7 +38,7 @@
 - SQLite (default) or MariaDB app integration
 - Web UI on port `81`
 - Dark mode (native NPM UI)
-- AppArmor profile shipped in the repository (currently not enforced: `apparmor: false`)
+- AppArmor profile, enforced
 - HA backup compatible — data and certificates included in snapshots
 - Let's Encrypt with DNS-01 / Cloudflare / wildcard support
 - Multi-arch: `amd64` + `aarch64`
@@ -99,7 +99,7 @@ On first start NPM shows a setup wizard ("Welcome! Get started by creating your 
 | `mariadb_user` | `npm` | MariaDB username. |
 | `mariadb_password` | `""` | MariaDB password. |
 | `disable_ipv6` | `false` | Disable IPv6 in nginx. |
-| `log_level` | `info` | Log verbosity. |
+| `log_level` | `info` | `debug` turns on debug output; the other values behave the same. |
 
 ---
 
@@ -133,10 +133,11 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 
 ```text
 /data/
-├── npm/
-│   ├── data/          ← database.sqlite (SQLite mode), generated nginx configs, NPM settings
-│   ├── letsencrypt/   ← Certificates and ACME data
-│   └── logs/          ← Access/error logs
+├── npm/data/          ← database.sqlite (SQLite mode)
+├── npm/letsencrypt/   ← Certificates and ACME data
+├── nginx/             ← Generated host configurations
+├── custom_ssl/        ← Uploaded certificates
+├── logs/              ← Access/error logs
 └── keys.json          ← Session key pair, created by NPM
 ```
 
