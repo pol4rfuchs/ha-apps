@@ -31,8 +31,8 @@ profile vaultwarden flags=(attach_disconnected,mediate_deleted) {
   /bin/**                        ix,
   /usr/bin/**                    ix,
   /usr/local/bin/**              ix,
-  # Read access to the server binary for its own backtraces
-  /usr/local/bin/vaultwarden     mrix,
+  # Keep the server binary unreadable: symbolized panic backtraces would multiply journal writes
+  deny /usr/local/bin/vaultwarden r,
   /lib/**                        mr,
   /usr/lib/**                    mr,
   /usr/lib/bashio/**             rix,
