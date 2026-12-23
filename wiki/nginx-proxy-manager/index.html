@@ -544,7 +544,7 @@ mariadb_password: "your_password"</code></pre>
             <tr><td><code>mariadb_user</code></td><td><code>npm</code></td><td>MariaDB user. (Renamed from <code>mariadb_username</code>.)</td></tr>
             <tr><td><code>mariadb_password</code></td><td><em>empty</em></td><td>Password for the MariaDB connection (masked).</td></tr>
             <tr><td><code>disable_ipv6</code></td><td><code>false</code></td><td>Disable IPv6.</td></tr>
-            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>info / warning</code>: nginx logs warnings (upstream default); <code>error</code>: nginx logs errors only; <code>debug</code>: also backend debug output.</td></tr>
+            <tr><td><code>log_level</code></td><td><code>info</code></td><td><code>info / warning</code>: the error logs keep the upstream level <code>warn</code>; <code>error</code>: sets the level <code>error</code> in the error logs that NPM generates (your own <code>error_log</code> lines in custom snippets or the advanced configuration stay as written); <code>debug</code>: also backend debug output.</td></tr>
           </tbody>
         </table>
         <p>The ports are fixed in the app (<code>80</code>, <code>81</code>, <code>443</code>). To change the host side, use the Network tab of the app.</p>
@@ -581,7 +581,7 @@ mariadb_password: "your_password"</code></pre>
         <h2 id="ssl-http"><a class="anchor" href="#ssl-http">#</a>HTTP-01 Challenge</h2>
         <p>Requires port <code>80</code> to be forwarded to your HA host. Works for standard domain certificates.</p>
         <h2 id="ssl-dns"><a class="anchor" href="#ssl-dns">#</a>DNS-01 Challenge (Recommended)</h2>
-        <p>Works without port forwarding. Supports wildcard certificates. Available providers in NPM include Cloudflare, DuckDNS, Route53 and more.</p>
+        <p>Issuing works without port forwarding (port <code>80</code> is only needed for the HTTP to HTTPS redirect). Supports wildcard certificates. Available providers in NPM include Cloudflare, DuckDNS, Route53 and more.</p>
         <ol>
           <li>SSL Certificates → Add SSL Certificate → Let's Encrypt.</li>
           <li>Enable <strong>Use DNS Challenge</strong>.</li>
@@ -596,7 +596,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <h2 id="ssl-renewal"><a class="anchor" href="#ssl-renewal">#</a>Auto-Renewal</h2>
         <p>NPM renews certificates automatically before expiry. No manual action required after initial setup.</p>
         <h2 id="ssl-folder"><a class="anchor" href="#ssl-folder">#</a>The /ssl Folder</h2>
-        <p>The Home Assistant <code>/ssl</code> folder is mounted into the app. The AppArmor profile allows read access only, so custom nginx snippets can point to a certificate or key under <code>/ssl/...</code>. The app never writes there.</p>
+        <p>The Home Assistant <code>/ssl</code> folder is mounted into the app read-only (<code>read_only: true</code>, and the AppArmor profile allows read access only), so custom nginx snippets can point to a certificate or key under <code>/ssl/...</code>. The app never writes there.</p>
         <h2 id="ssl-update-note"><a class="anchor" href="#ssl-update-note">#</a>Update Note: Certificates</h2>
         <p>Let's Encrypt certificates are now written directly to <code>/data/npm/letsencrypt</code> and survive every stop or crash. Older versions copied them there only every five minutes, so after the update only certificates copied earlier are available. A certificate issued shortly before the last stop of the old version may be missing: request it again in NPM (<strong>SSL Certificates</strong>, renew or re-issue).</p>
       </div>
@@ -619,7 +619,7 @@ Domain:       your-subdomain.duckdns.org</code></pre>
         <blockquote>Never expose the Admin UI (port <code>81</code>) to the internet. Keep it behind your LAN or VPN.</blockquote>
         <h2 id="ext-access"><a class="anchor" href="#ext-access">#</a>Local and external access</h2>
         <p><strong>Local (LAN):</strong> the admin UI runs directly on port <code>81</code> (<code>http://&lt;ha-host&gt;:81</code>), not through Ingress. The port is mapped on the host and reachable across your LAN. Finish the setup wizard and create the admin account right after the first start, the UI is unprotected until then.</p>
-        <p><strong>External (internet):</strong> publish services over HTTPS (port <code>443</code>) with a certificate. Port <code>80</code> is needed for HTTP-01 certificate requests and for the redirect to HTTPS; forward it only if you use HTTP-01. Both ports may be forwarded on your router; that is the purpose of this app. Never expose port <code>81</code> to the internet, LAN or VPN only.</p>
+        <p><strong>External (internet):</strong> publish services over HTTPS (port <code>443</code>) with a certificate. Port <code>80</code> is needed for HTTP-01 certificate requests and for the redirect from HTTP to HTTPS (also with DNS-01); forward it if you use HTTP-01 or want that redirect. Both ports may be forwarded on your router; that is the purpose of this app. Never expose port <code>81</code> to the internet, LAN or VPN only.</p>
       </div>
     </article>
 

@@ -24,8 +24,10 @@ configuration:
   log_level:
     name: Log Level
     description: >-
-      info and warning: nginx logs warnings (upstream default). error: nginx logs
-      errors only. debug: additionally the debug output of the backend.
+      info and warning: the nginx error logs keep the upstream level warn. error:
+      sets the level error in the error logs that NPM generates; your own
+      error_log lines stay as written. debug: additionally the debug output of
+      the backend.
 network:
   80/tcp: HTTP entrance port
   81/tcp: Admin web interface

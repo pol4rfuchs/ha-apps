@@ -66,8 +66,9 @@ NPM ships Let's Encrypt completely. Supported challenge types:
 - DNS-01 (e.g. Cloudflare, requires an API token)
 - Wildcard certificates via DNS-01
 
-Only HTTP-01 needs port `80` forwarded from the internet. DNS-01 works
-without any port forwarding.
+Only HTTP-01 needs port `80` forwarded from the internet to issue a
+certificate. DNS-01 issues certificates without any port forwarding (port `80`
+is still needed if you want internet visitors redirected from HTTP to HTTPS).
 
 ### Set up Cloudflare DNS-01
 
@@ -77,8 +78,8 @@ without any port forwarding.
 
 ### The `/ssl` folder
 
-The Home Assistant `/ssl` folder is mounted into the app. The AppArmor profile
-allows **read access only**, so a custom nginx snippet (advanced configuration
+The Home Assistant `/ssl` folder is mounted into the app **read-only**
+(`read_only: true`, and the AppArmor profile allows read access only), so a custom nginx snippet (advanced configuration
 of a host, or a file under `/data/nginx/custom/`) can point to a certificate
 or key under `/ssl/...`. The app never writes there.
 
@@ -126,7 +127,7 @@ NPM supports dark mode natively. Enable it in the UI:
 
 ```yaml
 disable_ipv6: false   # disable IPv6
-log_level: info       # info/warning: nginx logs warnings (upstream default); error: nginx logs errors only; debug: plus backend debug output
+log_level: info       # info/warning: error logs keep upstream level warn; error: level error in the error logs NPM generates (your own error_log lines stay); debug: plus backend debug output
 ```
 
 ---
@@ -152,4 +153,4 @@ log_level: info       # info/warning: nginx logs warnings (upstream default); er
 
 **Local (LAN):** The admin interface runs directly on port `81` (`http://<HA-Host>:81`), not via ingress. The port is mapped on the host and reachable across the whole LAN. Finish the setup wizard and create the admin account right after the first start; before that the interface is unprotected.
 
-**External (internet):** Publish services over HTTPS (port `443`) with a certificate. Port `80` is needed for HTTP-01 certificate requests and for redirecting to HTTPS; forward it only if you use HTTP-01. Both ports may be forwarded on the router; that is the purpose of the app. **Never** expose port `81` to the internet, LAN or VPN only.
+**External (internet):** Publish services over HTTPS (port `443`) with a certificate. Port `80` is needed for HTTP-01 certificate requests and for redirecting from HTTP to HTTPS (also with DNS-01); forward it if you use HTTP-01 or want that redirect. Both ports may be forwarded on the router; that is the purpose of the app. **Never** expose port `81` to the internet, LAN or VPN only.

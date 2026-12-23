@@ -38,7 +38,7 @@
 - SQLite (default) or MariaDB app integration
 - Web UI on port `81`
 - Dark mode (native NPM UI)
-- AppArmor profile, enforced
+- AppArmor profile included (`apparmor: true`), limited to the paths the app needs
 - HA backup compatible — data and certificates included in snapshots
 - Let's Encrypt with DNS-01 / Cloudflare / wildcard support
 - Multi-arch: `amd64` + `aarch64`
@@ -99,7 +99,7 @@ On first start NPM shows a setup wizard ("Welcome! Get started by creating your 
 | `mariadb_user` | `npm` | MariaDB username. |
 | `mariadb_password` | `""` | MariaDB password. |
 | `disable_ipv6` | `false` | Disable IPv6 in nginx. |
-| `log_level` | `info` | `info`/`warning`: nginx logs warnings (upstream default); `error`: nginx logs errors only; `debug`: also backend debug output. |
+| `log_level` | `info` | `info`/`warning`: the error logs keep the upstream level `warn`; `error`: sets the level `error` in the error logs that NPM generates (your own `error_log` lines in custom snippets or the advanced configuration stay as written); `debug`: also backend debug output. |
 
 ---
 
@@ -143,11 +143,11 @@ For DuckDNS: use the DuckDNS provider and enter your token.
 
 HA backups include the app `/data` directory automatically (all persistent files of the app). With MariaDB the database lives in the MariaDB app: back that app up too.
 
-> The HA `/ssl` folder is mounted and readable by the app (read access only), so custom nginx snippets can point to files there.
+> The HA `/ssl` folder is mounted read-only (`read_only: true`, and the AppArmor profile allows read access only), so custom nginx snippets can point to files there.
 >
 > Update note: Let's Encrypt certificates are now written directly to `/data/npm/letsencrypt` and survive every stop or crash. Older versions copied them there every five minutes, so after the update only certificates copied earlier are available. A certificate issued shortly before the last stop of the old version may need to be requested again in NPM.
 >
-> Publish services over HTTPS (port `443`). Port `80` is only needed for HTTP-01 requests and the redirect to HTTPS.
+> Publish services over HTTPS (port `443`). Port `80` is needed for HTTP-01 requests and for the redirect from HTTP to HTTPS (also if you use DNS-01).
 
 ---
 

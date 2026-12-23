@@ -38,5 +38,5 @@ schema:
   log_level: list(info|warning|error|debug)
 map:
   - type: ssl
-    read_only: false
+    read_only: true
 apparmor: true
