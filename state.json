@@ -291,11 +291,19 @@
     "2026-12-22": {
       "count": 3,
       "uniques": 2
+    },
+    "2026-12-23": {
+      "count": 32,
+      "uniques": 30
+    },
+    "2026-12-24": {
+      "count": 8,
+      "uniques": 8
     }
   },
   "downloads": {
     "cortendesk": 280,
-    "forgejo": 520,
+    "forgejo": 524,
     "homelab_storybook": 52,
     "intiface_central": 170,
     "linkwarden": 94,
@@ -305,19 +313,19 @@
     "matrix_synapse": 1223,
     "matrix_telegram_bridge": 383,
     "matrix_whatsapp_bridge": 327,
-    "navidrome": 608,
+    "navidrome": 612,
     "netbox": 134,
     "nextcloud": 329,
     "nginx_proxy_manager": 186,
-    "ntfy": 1854,
+    "ntfy": 1874,
     "ntfy_manager": 767,
     "restic_backup": 179,
-    "searxng": 3926,
+    "searxng": 3966,
     "teamspeak6": 1041,
     "ts6_manager": 967,
     "unbound": 638,
     "unifi_os_control_center": 382,
     "unifi_toolkit": 112,
-    "vaultwarden": 213
+    "vaultwarden": 218
   }
 }
