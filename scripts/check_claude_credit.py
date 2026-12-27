@@ -30,18 +30,22 @@ TEXT_RULES = (
         "B (credit trailer)",
         re.compile(
             r"^[\s>*-]*(co-authored-by|co-developed-by|signed-off-by|assisted-by|generated-by|reviewed-by)"
-            r"\s*:.*(\bclaude\b|anthropic)",
+            r"\s*:.*(\bclaude(?:_?code)?\b|anthropic)",
             re.IGNORECASE,
         ),
     ),
-    ("C (session trailer)", re.compile(r"^[\s>*-]*claude-session\s*:\s*\S", re.IGNORECASE)),
+    (
+        "C (session trailer)",
+        re.compile(r"^[\s>*-]*claude(?:[-_]?code)?[-_]?session(?:[-_]?id)?\s*:\s*\S", re.IGNORECASE),
+    ),
     (
         "D (credit line)",
         re.compile(
             r"^[^a-z0-9]*(?:this (?:pr|pull request|commit|change) (?:was )?)?"
-            r"(?:generated|created|written|authored|assisted|made) (?:with|by) (?:the help of )?"
+            r"(?:generated|created|written|authored|assisted|made) (?:with|by|using) (?:the help of )?"
             r"\[?(?:anthropic'?s )?claude(?: (?:code|opus|sonnet|haiku|fable)(?: [0-9.]+)?)?"
-            r"(?:\]\([^)\s]*\)|\])?(?:\([^)\s]*\))?[^a-z0-9]*$",
+            r"(?:\]\([^)\s]*\)|\])?(?:\([^)\s]*\)|\s+\(<?https?://[^)\s]*\))?"
+            r"(?:[\s:,–—-]*<?https?://\S+)?[^a-z0-9]*$",
             re.IGNORECASE,
         ),
     ),
@@ -49,6 +53,7 @@ TEXT_RULES = (
 IDENTITY_EMAIL = re.compile(r"@anthropic\.com$|claude\[bot\]", re.IGNORECASE)
 IDENTITY_NAME = re.compile(r"^(claude\[bot\]|claude (code|opus|sonnet|haiku|fable)\b.*|anthropic\b.*)$", re.IGNORECASE)
 SHA = re.compile(r"[0-9a-f]{7,64}", re.IGNORECASE)
+HTML_TAG = re.compile(r"</?[a-z][^<>]*>", re.IGNORECASE)
 
 
 class InputError(Exception):
@@ -80,6 +85,9 @@ def require(value, kind: type, what: str):
 
 def check_text(where: str, text: str) -> list[str]:
     lines = text.replace("\r", "").split("\n")
+    # A credit wrapped in HTML (<sub>, <a href>) is still a credit. Only added as a second form of each line,
+    # because removing tags would also remove the <address> of a trailer.
+    lines += [HTML_TAG.sub("", line) for line in lines if "<" in line]
     return [f"{where}: rule {rule}" for rule, pattern in TEXT_RULES if any(pattern.search(line) for line in lines)]
 
 

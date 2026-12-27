@@ -58,6 +58,13 @@ other repositories put the same into `~/.claude/settings.json`:
 }
 ```
 
+The check covers commit messages, commit author and committer, the pull request title and description; it does not
+read comments. It uses `pull_request_target`, so workflow and script come from the default branch and no code of the
+pull request is run: a change to either takes effect only after it is merged, and the check first runs on pull
+requests updated after workflow `33` reached `main`. GitHub blocks `pull_request_target` in public repositories by
+default; the repository needs an Actions policy (Settings, Actions, Policies) that allows it for
+`.github/workflows/33-no-claude-credit.yml`, otherwise the check does not run.
+
 If the check `No Claude credit` is red, its log names the place and the rule:
 
 - PR title or description: edit the text; the check runs again on its own.

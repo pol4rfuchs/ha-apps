@@ -4,18 +4,18 @@ name: 33 No Claude Credit
 # Fails a pull request whose commits, title or description credit Claude or Anthropic. A squash merge would copy
 # that credit to main. There is no allow marker and no exception for bots. No branch or path filter, so it can be a
 # required check. Rules and tests: scripts/check_claude_credit.py.
+#
+# pull_request_target: workflow and script come from the default branch, so a pull request cannot weaken its own
+# check. Never check out or run code of the pull request here; its commits and text are only read through the API.
+# GitHub blocks this trigger in public repositories unless an Actions policy allows it for this workflow file.
 
 on:
-  pull_request:
+  pull_request_target:
     types:
       - opened
       - synchronize
       - reopened
       - edited
-
-permissions:
-  contents: read
-  pull-requests: read
 
 concurrency:
   group: no-claude-credit-${{ github.event.pull_request.number }}
@@ -25,13 +25,16 @@ jobs:
   no-claude-credit:
     name: No Claude credit
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check commits, title and description
+      - name: Fetch commits, title and description
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,4 +44,9 @@ jobs:
           # Read from the API, not from the event, so that a re-run sees the current text.
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}" > "${RUNNER_TEMP}/pr.json"
           gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/commits?per_page=100" > "${RUNNER_TEMP}/commits.json"
+
+      - name: Check commits, title and description
+        shell: bash
+        run: |
+          set -euo pipefail
           python3 scripts/check_claude_credit.py --pr "${RUNNER_TEMP}/pr.json" --commits "${RUNNER_TEMP}/commits.json"
