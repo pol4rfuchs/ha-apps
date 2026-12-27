@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/pol4rfuchs/ha-apps/compare/matrix_ketesa-v0.2.4...matrix_ketesa-v0.2.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **matrix_ketesa:** update dependency etkecc/ketesa to v1.6.0 ([#1152](https://github.com/pol4rfuchs/ha-apps/issues/1152)) ([cc0f5ce](https://github.com/pol4rfuchs/ha-apps/commit/cc0f5cea5f2781290064743b0ae7055e766c81b5))
+
 ## [0.2.4](https://github.com/pol4rfuchs/ha-apps/compare/matrix_ketesa-v0.2.3...matrix_ketesa-v0.2.4) (2026-12-05)
 
 
