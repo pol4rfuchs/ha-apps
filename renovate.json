@@ -246,6 +246,20 @@
         "unifi_os_control_center/frontend/**"
       ],
       "automerge": false
+    },
+    {
+      "description": "unifi_os_control_center: all dependency updates (pip, npm, majors included) go into one pull request per month (first Wednesday, UTC). Never merged automatically. Vulnerability alerts override the group and the schedule and are raised right away. Must stay after the automerge rule so it wins.",
+      "matchFileNames": [
+        "unifi_os_control_center/**"
+      ],
+      "groupName": "unifi_os_control_center dependencies",
+      "groupSlug": "unifi-os-control-center-monthly",
+      "separateMajorMinor": false,
+      "schedule": [
+        "* * 1-7 * 3"
+      ],
+      "prConcurrentLimit": 0,
+      "automerge": false
     }
   ],
   "ignorePaths": [
