@@ -260,6 +260,33 @@
       ],
       "prConcurrentLimit": 0,
       "automerge": false
+    },
+    {
+      "description": "homelab_storybook: all dependency updates (requirements.txt and requirements-dev.txt, majors included) go into one pull request per month (first Wednesday, UTC). Never merged automatically. Vulnerability alerts override the group and the schedule and are raised right away. Must stay after the automerge rule so it wins.",
+      "matchFileNames": [
+        "homelab_storybook/**"
+      ],
+      "groupName": "homelab_storybook dependencies",
+      "groupSlug": "homelab-storybook-monthly",
+      "separateMajorMinor": false,
+      "schedule": [
+        "* * 1-7 * 3"
+      ],
+      "prConcurrentLimit": 0,
+      "automerge": false
+    },
+    {
+      "description": "intiface_central: dependency updates are collected once per month (first Wednesday, UTC). Minor and patch updates share one pull request and stay automerged by the general automerge rule; majors get their own monthly pull request and are merged by hand. Do not set automerge here. Vulnerability alerts override the group and the schedule.",
+      "matchFileNames": [
+        "intiface_central/**"
+      ],
+      "groupName": "intiface_central dependencies",
+      "groupSlug": "intiface-central-monthly",
+      "separateMajorMinor": true,
+      "schedule": [
+        "* * 1-7 * 3"
+      ],
+      "prConcurrentLimit": 0
     }
   ],
   "ignorePaths": [
