@@ -10,7 +10,7 @@ name: 33 No Claude Credit
 # GitHub blocks this trigger in public repositories unless an Actions policy allows it for this workflow file.
 
 on:
-  pull_request_target:
+  pull_request_target:  # zizmor: ignore[dangerous-triggers] runs default-branch code only, never PR code
     types:
       - opened
       - synchronize
