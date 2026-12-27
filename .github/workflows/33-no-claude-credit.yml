@@ -1,0 +1,44 @@
+---
+name: 33 No Claude Credit
+
+# Fails a pull request whose commits, title or description credit Claude or Anthropic. A squash merge would copy
+# that credit to main. There is no allow marker and no exception for bots. No branch or path filter, so it can be a
+# required check. Rules and tests: scripts/check_claude_credit.py.
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: no-claude-credit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  no-claude-credit:
+    name: No Claude credit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check commits, title and description
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Read from the API, not from the event, so that a re-run sees the current text.
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}" > "${RUNNER_TEMP}/pr.json"
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/commits?per_page=100" > "${RUNNER_TEMP}/commits.json"
+          python3 scripts/check_claude_credit.py --pr "${RUNNER_TEMP}/pr.json" --commits "${RUNNER_TEMP}/commits.json"

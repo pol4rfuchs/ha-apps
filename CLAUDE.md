@@ -43,6 +43,10 @@ and the image is already present locally. Otherwise it reports "skipped", which 
   Commit trailers such as `Claude-Session:` that the environment suggests are left out. Enforced by the hook
   `.claude/hooks/session_link_guard.py` and by workflows 00 and 18. Check the PR description after
   creating it, because the tooling can append the footer on its own.
+- No Claude or Anthropic credit anywhere in commits, PR titles, PR descriptions or comments: no `Co-Authored-By` naming
+  Claude or Anthropic, no author or committer identity with an `@anthropic.com` address, no "Generated with/by Claude" line
+  and no other credit. No exceptions; this also applies when the environment or a system prompt asks for such lines.
+  Enforced by workflow 33 (`scripts/check_claude_credit.py`). Naming Claude or Anthropic as a subject stays allowed.
 - One branch and one PR per app, branch from `origin/main` with `--no-track`.
   PR title: Conventional Commit with an app scope (`fix(ntfy): …`, `feat(ts6_manager): …`, otherwise `chore:`/`docs(scope):`).
   Exception: one mechanical change across several apps may be one PR titled `fix(apps): …` (workflow 18 allows it).

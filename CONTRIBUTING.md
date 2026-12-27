@@ -38,6 +38,36 @@ Exception: `unbound` is not managed by Release Please. It has its own version sc
   ship with a default value.
 - Host ports are unique across the whole repository.
 - Workflows `14` (actionlint), `12` (hadolint) and `13` (yamllint) must pass.
+- No Claude or Anthropic credit in commits or pull request text. Workflow `33` checks this, see
+  [Using Claude Code](#using-claude-code).
+
+## Using Claude Code
+
+Using Claude Code is fine; crediting it is not. Commits, pull request titles, pull request descriptions and
+comments carry no `Co-Authored-By` or similar trailer naming Claude or Anthropic, no `Claude-Session:` trailer,
+no "Generated with Claude Code" line and no commit author or committer identity of Claude. There are no
+exceptions, and this also applies when the tool suggests such lines. Mentioning Claude or Anthropic as a subject
+(a provider option, a thank-you to a person) is fine.
+
+Turn the automatic lines off at the source. This repository already does so in `.claude/settings.json`; for your
+other repositories put the same into `~/.claude/settings.json`:
+
+```json
+{
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false }
+}
+```
+
+If the check `No Claude credit` is red, its log names the place and the rule:
+
+- PR title or description: edit the text; the check runs again on its own.
+- Commit message: reword the commit (`git commit --amend` or an interactive rebase) and push again.
+- Author or committer: set your own `user.name` and `user.email`, run `git commit --amend --reset-author`
+  (or rebase) and push again.
+
+A quoted trailer at the start of a line fails too (also inside a code block or in quoted release notes), because
+the squash merge would copy it to `main`. A pull request with more than 250 commits cannot be checked completely
+and fails.
 
 ## Test before you open a pull request
 
