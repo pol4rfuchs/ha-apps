@@ -303,6 +303,10 @@
     "2026-12-25": {
       "count": 2,
       "uniques": 2
+    },
+    "2026-12-26": {
+      "count": 4,
+      "uniques": 4
     }
   },
   "downloads": {
@@ -312,23 +316,23 @@
     "intiface_central": 176,
     "linkwarden": 100,
     "matrix_auth_service": 311,
-    "matrix_ketesa": 160,
+    "matrix_ketesa": 189,
     "matrix_signal_bridge": 301,
-    "matrix_synapse": 1229,
+    "matrix_synapse": 1246,
     "matrix_telegram_bridge": 389,
     "matrix_whatsapp_bridge": 333,
-    "navidrome": 621,
+    "navidrome": 625,
     "netbox": 140,
     "nextcloud": 335,
-    "nginx_proxy_manager": 196,
-    "ntfy": 1888,
+    "nginx_proxy_manager": 200,
+    "ntfy": 1892,
     "ntfy_manager": 777,
     "restic_backup": 185,
-    "searxng": 3999,
-    "teamspeak6": 1051,
+    "searxng": 4115,
+    "teamspeak6": 1055,
     "ts6_manager": 973,
     "unbound": 644,
-    "unifi_os_control_center": 388,
+    "unifi_os_control_center": 392,
     "unifi_toolkit": 118,
     "vaultwarden": 228
   }
