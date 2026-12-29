@@ -1,0 +1,8 @@
+---
+# Temporary compatibility exception: rhysd/actionlint#713 (v1.7.12).
+# Remove after upstream supports the documented vulnerability-alerts scope.
+# Workflow 14 independently verifies the exact permissions and rejects job overrides.
+paths:
+  ".github/workflows/27-dependabot-alerts-to-issues.yml":
+    ignore:
+      - '^unknown permission scope "vulnerability-alerts"\. all available permission scopes are .+$'

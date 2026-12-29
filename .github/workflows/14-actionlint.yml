@@ -6,11 +6,13 @@ on:
       - main
     paths:
       - ".github/workflows/**"
+      - ".github/actionlint.yaml"
   push:
     branches:
       - main
     paths:
       - ".github/workflows/**"
+      - ".github/actionlint.yaml"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,27 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Temporary compensating check for actionlint upstream issue #713.
+      # Keep the exception in .github/actionlint.yaml limited to Workflow 27.
+      - name: Validate Workflow 27 token permissions
+        shell: bash
+        run: |
+          ruby -ryaml - <<'RUBY'
+          path = ".github/workflows/27-dependabot-alerts-to-issues.yml"
+          workflow = YAML.safe_load_file(path)
+          expected = {
+            "contents" => "read",
+            "issues" => "write",
+            "vulnerability-alerts" => "read"
+          }
+
+          unless workflow.fetch("permissions") == expected &&
+                 workflow.fetch("jobs").values.none? { |job| job.key?("permissions") }
+            abort "#{path}: expected exact least-privilege permissions and no job overrides"
+          end
+          puts "Workflow 27 token permissions OK"
+          RUBY
 
       - name: Run actionlint
         uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0

@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
   issues: write
-  security-events: read
+  vulnerability-alerts: read
 
 concurrency:
   group: dependabot-alerts-to-issues
