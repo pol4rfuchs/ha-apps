@@ -1,5 +1,5 @@
 # Upstream version is kept as its own ARG so the update workflow (07-update-upstream-candidate) can detect it.
-ARG LINKWARDEN_VERSION=2.17.0
+ARG LINKWARDEN_VERSION=2.18.0
 ARG BUILD_ARCH
 # Official multi-arch manifest (aarch64 + amd64), so no ${BUILD_ARCH} is needed in the tag (§16.1).
 # It must be the same Debian release as the upstream image (bookworm, glibc 2.36): the Node.js and monolith
