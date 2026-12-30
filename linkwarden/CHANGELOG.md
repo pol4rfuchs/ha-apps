@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/pol4rfuchs/ha-apps/compare/linkwarden-v0.3.1...linkwarden-v0.3.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **linkwarden:** update upstream to 2.18.0 ([#1181](https://github.com/pol4rfuchs/ha-apps/issues/1181)) ([5724a36](https://github.com/pol4rfuchs/ha-apps/commit/5724a369ed72ce2383b00341e30915a67331545e))
+
 ## [0.3.1](https://github.com/pol4rfuchs/ha-apps/compare/linkwarden-v0.3.0...linkwarden-v0.3.1) (2026-12-05)
 
 
