@@ -311,6 +311,10 @@
     "2026-12-27": {
       "count": 7,
       "uniques": 3
+    },
+    "2026-12-28": {
+      "count": 7,
+      "uniques": 3
     }
   },
   "downloads": {
@@ -325,16 +329,16 @@
     "matrix_synapse": 1262,
     "matrix_telegram_bridge": 389,
     "matrix_whatsapp_bridge": 333,
-    "navidrome": 628,
+    "navidrome": 632,
     "netbox": 140,
     "nextcloud": 335,
     "nginx_proxy_manager": 200,
-    "ntfy": 1900,
+    "ntfy": 1908,
     "ntfy_manager": 777,
     "restic_backup": 185,
-    "searxng": 4207,
-    "teamspeak6": 1055,
-    "ts6_manager": 973,
+    "searxng": 4223,
+    "teamspeak6": 1059,
+    "ts6_manager": 977,
     "unbound": 644,
     "unifi_os_control_center": 392,
     "unifi_toolkit": 118,
