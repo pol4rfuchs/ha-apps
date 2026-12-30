@@ -3,7 +3,7 @@
 <div align="center">
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-ha--apps-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/pol4rfuchs/ha-apps)
-[![Linkwarden Version](https://img.shields.io/badge/Linkwarden-2.17.0-1E88E5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/linkwarden/linkwarden)
+[![Linkwarden Version](https://img.shields.io/badge/Linkwarden-2.18.0-1E88E5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/linkwarden/linkwarden)
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/addons/)
 
 </div>
@@ -15,7 +15,7 @@
 | Property | Value |
 |---|---|
 | **Upstream image** | `ghcr.io/linkwarden/linkwarden` |
-| **Linkwarden version** | `2.17.0` |
+| **Linkwarden version** | `2.18.0` |
 | **Default port** | `3200` |
 | **Arch** | `amd64`, `aarch64` |
 
