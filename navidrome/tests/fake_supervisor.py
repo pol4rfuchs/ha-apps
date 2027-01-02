@@ -1,5 +1,7 @@
 """Synthetic read-only Supervisor API for the container smoke test."""
 import json
+import sys
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
@@ -13,6 +15,8 @@ class FakeSupervisor(BaseHTTPRequestHandler):
                 "version_latest": "2.1.18",
                 "update_available": False,
             }
+        elif self.path == "/addons/self/options/config":
+            data = json.loads(Path(sys.argv[1]).read_text())
         elif self.path == "/info":
             data = {
                 "operating_system": "CI",

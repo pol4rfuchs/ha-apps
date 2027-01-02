@@ -36,7 +36,7 @@ docker run --rm --entrypoint /usr/bin/ffmpeg -v "$work/share:/share" "$image" \
   -ac 2 -metadata title=SecurityFixture -metadata artist=CI -metadata album=CI \
   "/share/Music With Space/fixture.flac"
 
-/usr/bin/python3 navidrome/tests/fake_supervisor.py &
+/usr/bin/python3 navidrome/tests/fake_supervisor.py "$work/data/options.json" &
 mock_pid=$!
 sudo apparmor_parser --replace --skip-cache navidrome/apparmor.txt
 common=(--security-opt apparmor=navidrome_addon
@@ -52,6 +52,7 @@ start() {
 }
 ready() {
   for _ in $(seq 1 90); do
+    [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == true ]] || return 1
     if curl -sf "$base/ping" >/dev/null && \
        [[ "$(docker inspect -f '{{.State.Health.Status}}' "$name")" == healthy ]]; then
       local pid
