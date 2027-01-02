@@ -45,6 +45,13 @@ configuration:
   ND_ENABLEGRAVATAR:
     name: Enable Gravatar
     description: Use Gravatar as the profile picture (requires an email on the user account).
+  ND_ENABLEEXTERNALSERVICES:
+    name: External services
+    description: >-
+      Master switch for upstream external metadata and scrobbling services.
+      Enabled for backwards compatibility; turn off for stricter privacy.
+      Individual scrobbling and telemetry options remain off by default. Not a
+      network firewall.
   ND_MAXSIDEBARPLAYLISTS:
     name: Max Sidebar Playlists
     description: Maximum number of playlists shown in the sidebar.

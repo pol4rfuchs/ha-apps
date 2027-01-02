@@ -82,3 +82,37 @@ A data folder in the cache folder whose path does not end like a pattern, for ex
 **Access scope:** use port `4533` only in your LAN or over a VPN. The app has no Ingress, so this port is the only way in.
 
 **External (internet):** recommendation **ok, but only through a reverse proxy with TLS.** Never forward port `4533` directly. Public share links stay off (`ND_ENABLESHARING: false` by default), and the outgoing services (Last.fm, ListenBrainz, insights collector, Gravatar) are all off by default; keep them opt-in.
+
+## Security hardening
+
+The AppArmor profile separates the Home Assistant initialization shell from the
+long-running Navidrome process. The latter transitions into a dedicated child
+profile, where FFmpeg, FFprobe and MPV are allowed for transcoding, scanning and
+Jukebox. General-purpose shells, curl, wget, SQLite CLI and direct execution of
+the musl loader are explicitly denied. The runtime cannot use chown, fowner,
+fsetid or kill capabilities. DAC capabilities remain available for existing
+libraries and database files with non-default ownership.
+
+Core credential paths `/homeassistant/secrets.yaml`, `/homeassistant/.storage`
+and `/homeassistant/.ssh` are denied in both profiles. The runtime cannot read
+the Supervisor options JSON or the initialization environment file, and the
+wrapper removes Supervisor token variables before launching Navidrome. This is
+defense in depth, not a complete isolation boundary: other HA files can contain
+credentials, the existing writable mount points remain available for flexible
+data paths and library functionality, and the server still runs as root.
+
+- `ND_ENABLEEXTERNALSERVICES` is a master privacy switch (default true for
+  backwards-compatible metadata behavior). Set it to false to disable the
+  upstream external service integrations. Existing individual Last.fm,
+  ListenBrainz, Gravatar and insight settings remain off by default. This is
+  not a network firewall; plugins and other outbound requests may still work.
+- Extra folder symlinks no longer overwrite existing paths; spaces inside
+  folder names are preserved. Existing symlinks are left untouched.
+- The upstream multi-architecture image digest is pinned. Update the version
+  and digest together; the dedicated native CI workflow verifies the pair
+  against the upstream registry. The normal GHCR publication and Release
+  Please process are unchanged.
+
+Before promoting a hardening change, verify the enforced profile, actual audio
+hardware, all configured data locations, migration, backup/restore and rollback
+on a non-production HAOS installation. See [security validation](SECURITY-VALIDATION.md).

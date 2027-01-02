@@ -46,6 +46,13 @@ configuration:
   ND_ENABLEGRAVATAR:
     name: Gravatar aktivieren
     description: Gravatar als Profilbild nutzen (benötigt E-Mail beim User).
+  ND_ENABLEEXTERNALSERVICES:
+    name: Externe Dienste
+    description: >-
+      Hauptschalter für externe Metadaten- und Scrobbling-Dienste. Aus
+      Kompatibilitätsgründen aktiviert; für strengeren Datenschutz deaktivieren.
+      Einzelne Scrobbling- und Telemetrie-Optionen bleiben standardmäßig aus.
+      Keine Netzwerk-Firewall.
   ND_MAXSIDEBARPLAYLISTS:
     name: Max. Playlists in Sidebar
     description: Maximale Anzahl Playlists in der Seitenleiste.

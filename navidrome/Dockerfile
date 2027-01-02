@@ -3,7 +3,8 @@
 # Adds: bash, jq, bashio for HA Supervisor integration
 ARG NAVIDROME_VERSION=0.66.0
 ARG BUILD_VERSION
-FROM deluan/navidrome:${NAVIDROME_VERSION}
+# Update the version and manifest digest together; CI verifies the pair.
+FROM deluan/navidrome:${NAVIDROME_VERSION}@sha256:3df0fca81d2b81d3ccff31ab654dff091f87925aaf88ff1724fc4a6baed2e04f
 ARG BUILD_VERSION
 LABEL \
   io.hass.name="Navidrome" \

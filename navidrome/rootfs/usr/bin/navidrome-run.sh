@@ -29,5 +29,8 @@ echo "[run] ND_CACHEFOLDER = ${ND_CACHEFOLDER:-<not set>}"
 echo "[run] ND_BASEURL     = ${ND_BASEURL:-<not set>}"
 
 # Navidrome in the foreground (exec = correct PID 1 signal handling)
+# Only bashio initialization needs Supervisor credentials; do not inherit them
+# into the long-running network server or its transcoder/player children.
+unset SUPERVISOR_TOKEN HASSIO_TOKEN
 echo "[run] Starting Navidrome..."
 exec /app/navidrome

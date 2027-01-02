@@ -1,0 +1,65 @@
+---
+name: 34 Navidrome Security
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "navidrome/**"
+      - ".github/workflows/34-navidrome-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: navidrome-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Navidrome runtime (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends apparmor gcc libc6-dev ffmpeg python3-yaml
+          sudo apparmor_status --enabled
+
+      - name: Verify upstream manifest pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^ARG NAVIDROME_VERSION=//p' navidrome/Dockerfile)"
+          pinned="$(sed -n 's/^FROM deluan\/navidrome:.*@\(sha256:[a-f0-9]\{64\}\)$/\1/p' navidrome/Dockerfile)"
+          [[ -n "$version" && -n "$pinned" ]]
+          manifest="$(docker buildx imagetools inspect "deluan/navidrome:$version")"
+          actual="$(awk '/^Digest:/{print $2; exit}' <<<"$manifest")"
+          [[ "$actual" == "$pinned" ]]
+          grep -q 'linux/amd64' <<<"$manifest"
+          grep -q 'linux/arm64' <<<"$manifest"
+
+      - name: Build unpublished test container
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          docker build --build-arg BUILD_ARCH="$BUILD_ARCH" \
+            --build-arg BUILD_VERSION=ci -t navidrome-security:ci navidrome
+
+      - name: Test app and enforced runtime profile
+        run: bash navidrome/tests/security_smoke.sh navidrome-security:ci
