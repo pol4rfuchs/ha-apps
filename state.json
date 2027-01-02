@@ -323,13 +323,17 @@
     "2026-12-30": {
       "count": 3,
       "uniques": 3
+    },
+    "2026-12-31": {
+      "count": 9,
+      "uniques": 2
     }
   },
   "downloads": {
     "cortendesk": 305,
-    "forgejo": 536,
+    "forgejo": 540,
     "homelab_storybook": 58,
-    "intiface_central": 180,
+    "intiface_central": 184,
     "linkwarden": 113,
     "matrix_auth_service": 311,
     "matrix_ketesa": 189,
@@ -341,12 +345,12 @@
     "netbox": 140,
     "nextcloud": 335,
     "nginx_proxy_manager": 200,
-    "ntfy": 1920,
+    "ntfy": 1924,
     "ntfy_manager": 785,
     "restic_backup": 185,
-    "searxng": 4424,
-    "teamspeak6": 1063,
-    "ts6_manager": 977,
+    "searxng": 4436,
+    "teamspeak6": 1067,
+    "ts6_manager": 981,
     "unbound": 648,
     "unifi_os_control_center": 392,
     "unifi_toolkit": 118,
