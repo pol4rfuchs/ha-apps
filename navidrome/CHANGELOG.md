@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.19](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.18...navidrome-v2.1.19) (2027-01-02)
+
+
+### Bug Fixes
+
+* **navidrome:** harden runtime isolation without feature loss ([#1190](https://github.com/pol4rfuchs/ha-apps/issues/1190)) ([cdcec32](https://github.com/pol4rfuchs/ha-apps/commit/cdcec32922149bfb8e64c4537fa53b23f0e13351))
+
 ## [2.1.18](https://github.com/pol4rfuchs/ha-apps/compare/navidrome-v2.1.17...navidrome-v2.1.18) (2026-12-23)
 
 
