@@ -139,15 +139,19 @@ if bashio::config.has_value 'ND_EXTRA_MUSIC_FOLDERS'; then
   EXTRA="$(bashio::config 'ND_EXTRA_MUSIC_FOLDERS')"
   IFS=',' read -ra EXTRA_DIRS <<< "${EXTRA}"
   for DIR in "${EXTRA_DIRS[@]}"; do
-    DIR="${DIR// /}"
+    # Trim surrounding whitespace, not spaces inside a valid path.
+    DIR="${DIR#"${DIR%%[![:space:]]*}"}"
+    DIR="${DIR%"${DIR##*[![:space:]]}"}"
     [ -z "${DIR}" ] && continue
     LINKNAME="${ND_MUSICFOLDER}/$(basename "${DIR}")"
     if [ -d "${DIR}" ]; then
-      if [ ! -L "${LINKNAME}" ]; then
-        ln -sf "${DIR}" "${LINKNAME}"
+      # Never overwrite an existing file or create nested links in a directory.
+      if [ -e "${LINKNAME}" ] || [ -L "${LINKNAME}" ]; then
+        bashio::log.info "Extra music folder path already exists (left unchanged): ${LINKNAME}"
+      elif ln -sT -- "${DIR}" "${LINKNAME}"; then
         bashio::log.info "Extra music folder: ${DIR} -> ${LINKNAME}"
       else
-        bashio::log.info "Symlink exists: ${LINKNAME}"
+        bashio::log.warning "Could not link extra music folder: ${DIR}"
       fi
     else
       bashio::log.warning "Extra music folder not found: ${DIR} (skipped)"
@@ -157,14 +161,16 @@ fi
 
 # --- Initialize the ENV file ---
 mkdir -p /run
-: > "${ENVFILE}"
-chmod 600 "${ENVFILE}"
+# Create privately before writing; never truncate a pre-existing symlink.
+ENV_TMP="$(mktemp /run/navidrome.env.XXXXXX)"
+trap 'rm -f -- "${ENV_TMP}"' EXIT
+chmod 600 "${ENV_TMP}"
 
 _env_write() {
   local KEY="$1"
   local VALUE="$2"
   export "${KEY}=${VALUE}"
-  printf '%s=%s\n' "${KEY}" "$(printf '%q' "${VALUE}")" >> "${ENVFILE}"
+  printf '%s=%s\n' "${KEY}" "$(printf '%q' "${VALUE}")" >> "${ENV_TMP}"
 }
 
 # Always set the required fields
@@ -185,11 +191,13 @@ bashio::log.info "Exporting Navidrome variables:"
 mapfile -t ALL_KEYS < <(jq -r 'keys[]' "${JSONSOURCE}")
 
 for KEY in "${ALL_KEYS[@]}"; do
-  [[ "${KEY}" != ND_* ]] && continue
+  [[ "${KEY}" =~ ^ND_[A-Z0-9_]+$ ]] || continue
   [[ "${KEY}" == "ND_MUSICFOLDER" ]]           && continue
   [[ "${KEY}" == "ND_DATAFOLDER" ]]            && continue
   [[ "${KEY}" == "ND_EXTRA_MUSIC_FOLDERS" ]]   && continue
   [[ "${KEY}" == "ND_LOGLEVEL" ]]              && continue  # comes from log_level
+  # Wrapper-owned settings must not be overwritten by stray raw JSON keys.
+  case "${KEY}" in ND_CACHEFOLDER|ND_ADDRESS|ND_PORT) continue ;; esac
 
   # jq: boolean false → "false", null → "", empty → ""
   VALUE="$(jq -r --arg k "${KEY}" '
@@ -220,5 +228,7 @@ for KEY in "${ALL_KEYS[@]}"; do
   fi
 done
 
+mv -fT -- "${ENV_TMP}" "${ENVFILE}"
+trap - EXIT
 bashio::log.info "ENV file written: ${ENVFILE}"
 bashio::log.info "Navidrome listens on 0.0.0.0:4533"

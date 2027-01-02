@@ -18,7 +18,7 @@ bashio::log.blue "  System : $(bashio::info.operating_system) ($(bashio::info.ar
 bashio::log.blue "  HA Core     : $(bashio::info.homeassistant)"
 bashio::log.blue "  Supervisor  : $(bashio::info.supervisor)"
 bashio::log.blue "-----------------------------------------------------------"
-bashio::log.blue "  Navidrome binary: $(/app/navidrome --version 2>&1 | head -1 || echo 'n/a')"
+bashio::log.blue "  Navidrome binary: $( (unset SUPERVISOR_TOKEN HASSIO_TOKEN; exec /app/navidrome --version) 2>&1 | head -1 || echo 'n/a')"
 bashio::log.blue "-----------------------------------------------------------"
 
 bashio::log.blue "-----------------------------------------------------------"
