@@ -30,10 +30,10 @@ options.update(ND_EXTRA_MUSIC_FOLDERS="/share/Music With Space",
 with open(sys.argv[1], "w") as f:
     json.dump(options, f)
 PY
-# Original music test fixture: a synthetic tone, not copyrighted content.
+# Synthetic noise fixture, no real music or user files.
 docker run --rm --entrypoint /usr/bin/ffmpeg -v "$work/share:/share" "$image" \
-  -v error -f lavfi -i "sine=frequency=440:duration=5" \
-  -metadata title=SecurityFixture -metadata artist=CI -metadata album=CI \
+  -v error -f lavfi -i "anoisesrc=d=10:r=44100" \
+  -ac 2 -metadata title=SecurityFixture -metadata artist=CI -metadata album=CI \
   "/share/Music With Space/fixture.flac"
 
 /usr/bin/python3 navidrome/tests/fake_supervisor.py &
@@ -86,7 +86,7 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 [[ -n "$song" ]]
-# Preserve the four existing selectable transcoding formats.
+# Exercise all four existing choices. Upstream may resolve OGG to Opus.
 for format in mp3 opus aac ogg; do
   curl -sf "$base/rest/stream?$auth&id=$song&maxBitRate=128&format=$format" -o "$work/$format"
   [[ "$(stat -c %s "$work/$format")" -gt 1000 ]]

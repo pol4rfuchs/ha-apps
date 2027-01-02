@@ -66,6 +66,7 @@ int main(int argc, char **argv) {
     writable("/config/probe");
     writable("/homeassistant/probe");
     require(chown("/data/probe", 12345, 12345) == -1 && errno == EPERM, "CAP_CHOWN");
+    execute("/app/navidrome", 0);
     execute("/usr/bin/ffmpeg", 0);
     execute("/usr/bin/ffprobe", 0);
     execute("/usr/bin/mpv", 0);

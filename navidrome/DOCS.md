@@ -88,7 +88,8 @@ A data folder in the cache folder whose path does not end like a pattern, for ex
 The AppArmor profile separates the Home Assistant initialization shell from the
 long-running Navidrome process. The latter transitions into a dedicated child
 profile, where FFmpeg, FFprobe and MPV are allowed for transcoding, scanning and
-Jukebox. General-purpose shells, curl, wget, SQLite CLI and direct execution of
+Jukebox. The built-in external scanner can re-execute Navidrome itself, without
+leaving the child profile. General-purpose shells, curl, wget, SQLite CLI and direct execution of
 the musl loader are explicitly denied. The runtime cannot use chown, fowner,
 fsetid or kill capabilities. DAC capabilities remain available for existing
 libraries and database files with non-default ownership.

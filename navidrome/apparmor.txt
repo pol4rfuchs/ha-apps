@@ -122,9 +122,10 @@ profile navidrome_addon flags=(attach_disconnected,mediate_deleted) {
     audit deny /{,usr/}bin/{bash,sh,ash,busybox,curl,wget,sqlite3} x,
     audit deny /{,usr/}lib/ld-musl-*.so.1 x,
 
-    # Navidrome binary
+    # The upstream external scanner re-execs the exact same server binary.
+    # Inherit the child confinement, never transition back to initialization.
     /app/                                 r,
-    /app/navidrome                        mr,
+    /app/navidrome                        mrix,
 
     # Runtime never needs the wrapper's environment or Supervisor options
     /run/{,**}                            rwk,

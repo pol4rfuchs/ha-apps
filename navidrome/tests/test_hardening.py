@@ -87,6 +87,7 @@ source "$ENV"
         self.assertNotRegex(runtime, r"/(?:usr/)?(?:s?bin)/\*\*\s+.*x")
         for cap in ("chown", "fowner", "fsetid", "kill"):
             self.assertIn(f"audit deny capability {cap},", runtime)
+        self.assertRegex(runtime, r"/app/navidrome\s+mrix,")
         for binary in ("ffmpeg", "ffprobe", "mpv"):
             self.assertIn(binary, runtime)
         self.assertNotIn("complain", profile)
